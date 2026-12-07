@@ -22,16 +22,19 @@ class LogNormalizer
         $fileSize = filesize($filePath);
         $extension = strtolower(pathinfo($originalFilename, PATHINFO_EXTENSION));
 
-        // 1. Register raw file record
-        $fileId = self::registerRawFile($investigationId, $originalFilename, $extension, $sha256, $fileSize);
-
-        // 2. Parse records depending on format
+        // 1. Parse & validate records before registering file in Evidence Manifest
         $parsedRecords = [];
         if ($extension === 'json') {
             $parsedRecords = self::parseJson($fileContent);
+            if (empty($parsedRecords)) {
+                throw new \RuntimeException("Malformed or empty JSON file '{$originalFilename}'. Expected a JSON array of event objects.");
+            }
         } else {
             $parsedRecords = self::parseCsv($filePath);
         }
+
+        // 2. Register raw file record
+        $fileId = self::registerRawFile($investigationId, $originalFilename, $extension, $sha256, $fileSize);
 
         // 3. Normalize each record into unified event schema
         $normalizedEvents = [];
@@ -84,20 +87,53 @@ class LogNormalizer
     private static function parseCsv(string $filePath): array
     {
         $rows = [];
-        if (($handle = fopen($filePath, 'r')) !== false) {
-            $headers = fgetcsv($handle);
-            if (!$headers) return [];
-
-            // Clean header strings
-            $headers = array_map(fn($h) => strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $h))), $headers);
-
-            while (($data = fgetcsv($handle)) !== false) {
-                if (count($data) === count($headers)) {
-                    $rows[] = array_combine($headers, $data);
-                }
-            }
-            fclose($handle);
+        $handle = fopen($filePath, 'r');
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to read uploaded CSV file.');
         }
+
+        $headers = fgetcsv($handle);
+        if (!$headers || count(array_filter($headers, fn($h) => trim((string)$h) !== '')) === 0) {
+            fclose($handle);
+            throw new \RuntimeException('The uploaded CSV file is empty or missing a header row. Expected columns: timestamp, account, ip_address, device_id, action, status, details.');
+        }
+
+        // Clean header strings (strip BOM / non-ASCII control chars)
+        $headers = array_map(fn($h) => strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', (string)$h))), $headers);
+
+        $hasTimestamp = count(array_intersect($headers, ['timestamp', 'time', 'datetime', 'date'])) > 0;
+        $hasForensicSignal = count(array_intersect($headers, [
+            'account', 'user', 'username', 'user_name', 'src_user',
+            'ip_address', 'ip', 'src_ip', 'client_ip', 'source_ip',
+            'action', 'event', 'event_type', 'activity'
+        ])) > 0;
+
+        if (!$hasTimestamp || !$hasForensicSignal) {
+            fclose($handle);
+            throw new \RuntimeException(
+                'Unrecognized CSV schema. TraceLab requires a timestamp column (timestamp/time/datetime) and at least one activity column (account, ip_address, action). Found headers: ' . implode(', ', $headers)
+            );
+        }
+
+        $malformedCount = 0;
+        while (($data = fgetcsv($handle)) !== false) {
+            // Skip completely blank lines
+            if ($data === [null] || (count($data) === 1 && trim((string)$data[0]) === '')) {
+                continue;
+            }
+            if (count($data) === count($headers)) {
+                $rows[] = array_combine($headers, $data);
+            } else {
+                $malformedCount++;
+            }
+        }
+        fclose($handle);
+
+        if (empty($rows)) {
+            $detail = $malformedCount > 0 ? " ({$malformedCount} row(s) had mismatched column counts)" : '';
+            throw new \RuntimeException("No valid event rows were found in the CSV file{$detail}. Please verify the delimiter is a comma and each row matches the header columns.");
+        }
+
         return $rows;
     }
 

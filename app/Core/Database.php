@@ -32,6 +32,8 @@ class Database
 
                     if ($isNew || filesize($dbPath) === 0) {
                         self::initializeSchema(self::$instance);
+                    } else {
+                        self::ensureMigrations(self::$instance);
                     }
                 } else {
                     $dsn = "mysql:host={$dbConfig['host']};port={$dbConfig['port']};charset={$dbConfig['charset']}";
@@ -60,6 +62,28 @@ class Database
         if (file_exists($seedFile)) {
             $seedSql = file_get_contents($seedFile);
             $pdo->exec($seedSql);
+        }
+    }
+
+    /**
+     * Apply idempotent schema migrations for existing SQLite databases.
+     */
+    private static function ensureMigrations(PDO $pdo): void
+    {
+        try {
+            $cols = $pdo->query("PRAGMA table_info(investigations)")->fetchAll(PDO::FETCH_ASSOC);
+            $hasUserId = false;
+            foreach ($cols as $col) {
+                if (($col['name'] ?? '') === 'user_id') {
+                    $hasUserId = true;
+                    break;
+                }
+            }
+            if (!$hasUserId) {
+                $pdo->exec("ALTER TABLE investigations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1");
+            }
+        } catch (\Throwable $e) {
+            // Ignore if table doesn't exist yet
         }
     }
 

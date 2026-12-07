@@ -1,0 +1,10 @@
+timestamp,account,ip_address,device_id,action,status,details
+2026-11-13T09:05:11,treasury.svc,10.30.1.12,SRV-LEDGER-01,login_success,success,Scheduled morning ACH batch reconciliation service start
+2026-11-13T10:30:45,victor.kane,10.30.2.55,WS-TREAS-003,login_success,success,Smartcard authentication to SAP Treasury Portal
+2026-11-13T11:42:18,victor.kane,10.30.2.55,WS-TREAS-003,file_access,success,Opened Q4_Wire_Approval_Matrix.xlsx (read-only)
+2026-11-13T15:18:09,victor.kane,10.30.2.55,WS-TREAS-003,logout,success,Standard end-of-shift sign out
+2026-11-13T23:41:12,victor.kane,203.0.113.92,VPN-GW-03,login_success,success,Off-hours SSL VPN session established from residential ISP
+2026-11-13T23:44:20,victor.kane,203.0.113.92,SRV-LEDGER-01,database_query,success,Executed full dump: SELECT * FROM wire_beneficiaries_2026
+2026-11-13T23:47:55,victor.kane,203.0.113.92,SRV-LEDGER-01,data_export,success,Bulk archive staged: treasury_iban_export_3.4gb.tar.gz
+2026-11-13T23:51:10,victor.kane,203.0.113.92,FW-EDGE-01,firewall_egress,success,Outbound HTTPS transfer 3.4 GB to unverified bucket 45.33.32.156
+2026-11-13T23:54:02,victor.kane,203.0.113.92,SRV-LEDGER-01,logout,success,VPN tunnel disconnected abruptly

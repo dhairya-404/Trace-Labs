@@ -13,10 +13,8 @@ class GraphController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -32,6 +30,11 @@ class GraphController extends Controller
     public function data(Request $request, array $params): void
     {
         $id = (int)$params['id'];
+        $investigation = $this->requireOwnedInvestigation($id, true);
+        if (!$investigation) {
+            return;
+        }
+
         $elements = Entity::getCytoscapeElements($id);
         $this->json($elements);
     }

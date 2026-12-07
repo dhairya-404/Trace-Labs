@@ -1,0 +1,14 @@
+timestamp,account,ip_address,device_id,action,status,details
+2026-11-12T08:45:10,elena.vance,10.20.4.18,WS-FIN-014,login_success,success,SSO SAML token issued via corporate Okta IdP
+2026-11-12T09:12:33,marcus.reed,10.20.4.42,WS-OPS-009,login_success,success,Kerberos TGT granted on internal domain controller DC-02
+2026-11-12T10:05:19,elena.vance,10.20.4.18,WS-FIN-014,session_token_refresh,success,OAuth2 refresh token rotated normally
+2026-11-12T13:20:44,priya.nair,10.20.8.71,MBP-SEC-022,login_success,success,Hardware YubiKey MFA verified for SOC console
+2026-11-12T17:50:02,marcus.reed,10.20.4.42,WS-OPS-009,logout,success,Interactive workstation session closed
+2026-11-12T22:14:05,elena.vance,185.220.101.47,EXT-TOR-NODE04,login_failed,failure,Invalid passkey attempt 1 via external Tor exit relay
+2026-11-12T22:14:19,elena.vance,185.220.101.47,EXT-TOR-NODE04,login_failed,failure,Invalid passkey attempt 2 via external Tor exit relay
+2026-11-12T22:14:36,elena.vance,185.220.101.47,EXT-TOR-NODE04,login_failed,failure,Invalid passkey attempt 3 via external Tor exit relay
+2026-11-12T22:14:51,elena.vance,185.220.101.47,EXT-TOR-NODE04,login_failed,failure,Invalid passkey attempt 4 via external Tor exit relay
+2026-11-12T22:15:08,elena.vance,185.220.101.47,EXT-TOR-NODE04,login_success,success,Credential stuffing succeeded after 4 rapid failures
+2026-11-12T22:16:40,elena.vance,185.220.101.47,SRV-AUTH-01,privilege_escalation,success,Added account to Enterprise Vault Admin group
+2026-11-12T22:19:12,elena.vance,185.220.101.47,SRV-MAIL-02,network_connection,success,IMAP/SMTP relay opened to external host 198.51.100.88:587
+2026-11-12T22:24:55,elena.vance,185.220.101.47,SRV-MAIL-02,logout,success,Remote session terminated after mailbox rule creation

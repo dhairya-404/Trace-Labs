@@ -14,17 +14,27 @@ class InvestigationController extends Controller
 {
     public function index(Request $request): void
     {
+        $userId = $this->requireAuth();
+        if ($userId === null) {
+            return;
+        }
+
         User::seedDefaultUser();
-        $investigations = Investigation::getAll();
+        Investigation::ensurePersonalDeskForUser($userId, (string)($_SESSION['user_name'] ?? 'Investigator'));
+        $investigations = Investigation::getAll($userId);
 
         $this->view('investigations/index', [
-            'pageTitle' => 'Investigation Workspaces',
+            'pageTitle' => 'Detective\'s Desk — Workspaces',
             'investigations' => $investigations
         ]);
     }
 
     public function create(Request $request): void
     {
+        if ($this->requireAuth() === null) {
+            return;
+        }
+
         $this->view('investigations/create', [
             'pageTitle' => 'Create New Investigation Workspace'
         ]);
@@ -32,15 +42,21 @@ class InvestigationController extends Controller
 
     public function store(Request $request): void
     {
+        $userId = $this->requireAuth();
+        if ($userId === null) {
+            return;
+        }
+
         $title = trim((string)$request->post('title'));
         $description = trim((string)$request->post('description'));
-        $analyst = trim((string)$request->post('lead_analyst', 'Lead Investigator'));
+        $analyst = trim((string)$request->post('lead_analyst', (string)($_SESSION['user_name'] ?? 'Lead Investigator')));
 
         if (empty($title)) {
             $title = 'Incident Investigation - ' . date('Y-m-d H:i');
         }
 
         $id = Investigation::create([
+            'user_id' => $userId,
             'title' => $title,
             'description' => $description,
             'lead_analyst' => $analyst,
@@ -53,10 +69,8 @@ class InvestigationController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 

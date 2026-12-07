@@ -15,10 +15,8 @@ class ReportController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -43,10 +41,8 @@ class ReportController extends Controller
     public function exportJson(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id, true);
         if (!$investigation) {
-            $this->json(['error' => 'Investigation not found'], 404);
             return;
         }
 

@@ -26,7 +26,7 @@ INSERT OR IGNORE INTO users (id, name, email, password_hash, role)
 VALUES (8, 'Sarah Sterling, Esq.', 'auditor@tracelabs.local', '$2y$10$7Wo7gHaI4i6I7t2x9z2m8M0u7l9pX6W0s1t2Z3m4D9y8C0k2n9cJ', 'Legal Auditor');
 
 -- 2. Initial Investigation Workspace
-INSERT OR IGNORE INTO investigations (id, title, description, lead_analyst, status)
-VALUES (1, 'Incident Alpha: Credential Stuffing & Exfiltration', 
+INSERT OR IGNORE INTO investigations (id, user_id, title, description, lead_analyst, status)
+VALUES (1, 1, 'Incident Alpha: Credential Stuffing & Exfiltration', 
 'Multi-source log triage investigating unauthorized remote access, lateral movement, and outbound sensitive data transfer.',
 'Lead Investigator', 'Active');

@@ -1,0 +1,9 @@
+timestamp,account,ip_address,device_id,action,status,details
+2026-11-14T08:30:00,sys.backup,10.40.0.10,SRV-BACKUP-01,login_success,success,Automated daily snapshot agent authenticated
+2026-11-14T12:15:22,hannah.cho,10.40.3.29,WS-ENG-112,login_success,success,Local domain workstation unlock
+2026-11-14T14:02:40,hannah.cho,10.40.3.29,WS-ENG-112,file_access,success,Accessed /srv/repos/core-crypto/keys_manifest.json
+2026-11-14T22:50:14,svc.deploy,192.0.2.177,SRV-PROD-07,login_success,success,SSH key login from unrecognized external build runner
+2026-11-14T22:52:03,svc.deploy,192.0.2.177,SRV-PROD-07,service_restart,success,Stopped auditd & Windows Event Collector logging daemon
+2026-11-14T22:53:48,svc.deploy,192.0.2.177,SRV-PROD-07,shadow_copy_delete,success,Executed vssadmin delete shadows /all /quiet on host
+2026-11-14T22:55:19,svc.deploy,192.0.2.177,SRV-PROD-07,network_connection,success,Reverse TLS beacon established to 198.51.100.205:443
+2026-11-14T22:58:01,svc.deploy,192.0.2.177,SRV-PROD-07,file_access,success,Staged encrypted payload /tmp/.cache_updater.bin

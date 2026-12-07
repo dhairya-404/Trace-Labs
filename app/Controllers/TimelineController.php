@@ -13,10 +13,8 @@ class TimelineController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -42,6 +40,11 @@ class TimelineController extends Controller
     public function data(Request $request, array $params): void
     {
         $id = (int)$params['id'];
+        $investigation = $this->requireOwnedInvestigation($id, true);
+        if (!$investigation) {
+            return;
+        }
+
         $items = Event::getVisTimelineItems($id);
 
         $groups = [
@@ -70,10 +73,16 @@ class TimelineController extends Controller
 
     public function eventDetails(Request $request, array $params): void
     {
+        $id = (int)$params['id'];
+        $investigation = $this->requireOwnedInvestigation($id, true);
+        if (!$investigation) {
+            return;
+        }
+
         $eventId = (int)$params['eventId'];
         $event = Event::findById($eventId);
 
-        if (!$event) {
+        if (!$event || (int)$event['investigation_id'] !== $id) {
             $this->json(['error' => 'Event not found'], 404);
             return;
         }

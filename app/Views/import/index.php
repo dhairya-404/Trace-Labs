@@ -1,3 +1,19 @@
+<?php if (!empty($welcome)): ?>
+    <div class="alert py-3 px-4 rounded-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2"
+         style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7;">
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-shield-check fs-4 text-success"></i>
+            <div>
+                <div class="fw-bold font-sans text-light">Welcome to your isolated Detective's Desk!</div>
+                <div class="small font-mono text-secondary" style="font-size: 0.76rem;">
+                    Your workspace is private to your account. Upload any sample CSV below or click a 1-click scenario to begin.
+                </div>
+            </div>
+        </div>
+        <span class="badge border border-success border-opacity-40 bg-success bg-opacity-10 text-success font-mono">ISOLATED WORKSPACE</span>
+    </div>
+<?php endif; ?>
+
 <div class="row g-4">
     <!-- Left Column: Upload Form & 1-Click Demo Scenarios -->
     <div class="col-lg-7">

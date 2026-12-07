@@ -15,10 +15,8 @@ class ImportController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -29,17 +27,16 @@ class ImportController extends Controller
             'investigation' => $investigation,
             'files' => $files,
             'summary' => null,
-            'error' => null
+            'error' => null,
+            'welcome' => ($request->get('welcome') === '1')
         ]);
     }
 
     public function upload(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -98,12 +95,24 @@ class ImportController extends Controller
         }
 
         // Process, calculate SHA-256 fingerprint, normalize records
-        $importResult = LogNormalizer::process($id, $tempPath, $filename);
+        try {
+            $importResult = LogNormalizer::process($id, $tempPath, $filename);
 
-        // Run Rule checks and ML detection
-        RuleEngine::analyze($id);
-        MLServiceClient::scoreInvestigation($id);
+            // Run Rule checks and ML detection
+            RuleEngine::analyze($id);
+            MLServiceClient::scoreInvestigation($id);
 
-        $this->redirect("/investigations/{$id}/timeline?imported=1&sha256=" . $importResult['sha256_hash']);
+            $this->redirect("/investigations/{$id}/timeline?imported=1&sha256=" . $importResult['sha256_hash']);
+        } catch (\Throwable $e) {
+            $files = Investigation::getFiles($id);
+            $this->view('import/index', [
+                'pageTitle' => "Import & Normalize Logs",
+                'investigation' => $investigation,
+                'files' => $files,
+                'summary' => null,
+                'error' => $e->getMessage(),
+                'welcome' => false
+            ]);
+        }
     }
 }

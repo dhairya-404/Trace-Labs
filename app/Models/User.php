@@ -90,6 +90,29 @@ class User
         return $valid ? $user : null;
     }
 
+    public static function create(array $data): int
+    {
+        $name = trim((string)($data['name'] ?? ''));
+        $email = strtolower(trim((string)($data['email'] ?? '')));
+        $password = (string)($data['password'] ?? '');
+        $role = trim((string)($data['role'] ?? 'Investigator'));
+
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        Database::query(
+            "INSERT INTO users (name, email, password_hash, role)
+             VALUES (:name, :email, :hash, :role)",
+            [
+                'name' => $name,
+                'email' => $email,
+                'hash' => $hash,
+                'role' => $role
+            ]
+        );
+
+        return (int)Database::lastInsertId();
+    }
+
     public static function seedDefaultUser(): void
     {
         $users = [

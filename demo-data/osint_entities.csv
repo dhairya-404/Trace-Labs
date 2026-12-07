@@ -1,0 +1,10 @@
+timestamp,account,ip_address,device_id,action,status,details
+2026-11-15T10:00:05,osint.bot,10.50.1.5,INTEL-NODE-01,dns_lookup,success,Passive DNS pivot on suspect domain vault-sync-cdn.net
+2026-11-15T10:04:18,actor.phantom,198.51.100.77,EXT-VPS-NL01,firewall_blocked,failure,Port scan (22, 445, 3389) blocked by perimeter firewall
+2026-11-15T10:08:42,actor.phantom,198.51.100.77,EXT-VPS-NL01,auth_challenge,failure,SSH public key rejected for root on bastion-01
+2026-11-15T10:15:10,kyle.mercer,10.50.2.88,MBP-DEV-041,login_success,success,Developer workstation authenticated to GitLab
+2026-11-15T10:22:35,kyle.mercer,198.51.100.77,MBP-DEV-041,network_connection,success,Outbound DNS query to C2 indicator vault-sync-cdn.net
+2026-11-15T10:25:19,kyle.mercer,198.51.100.77,SRV-FILE-04,file_access,success,Mounted shared volume \\NAS01\Engineering_IP
+2026-11-15T10:28:44,actor.phantom,203.0.113.19,EXT-VPS-SG02,login_success,success,Shared session token replayed from secondary Singapore VPS
+2026-11-15T10:31:02,actor.phantom,203.0.113.19,SRV-FILE-04,firewall_egress,success,Outbound transfer 1.9 GB to 203.0.113.19:8443
+2026-11-15T10:34:50,osint.bot,10.50.1.5,INTEL-NODE-01,network_traffic,success,Correlated IOC hash & ASN AS14061 across 3 endpoints

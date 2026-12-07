@@ -14,10 +14,8 @@ class DetectionController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = Investigation::findById($id);
-
+        $investigation = $this->requireOwnedInvestigation($id);
         if (!$investigation) {
-            $this->redirect('/investigations');
             return;
         }
 
@@ -44,6 +42,11 @@ class DetectionController extends Controller
     public function rerun(Request $request, array $params): void
     {
         $id = (int)$params['id'];
+        $investigation = $this->requireOwnedInvestigation($id);
+        if (!$investigation) {
+            return;
+        }
+
         RuleEngine::analyze($id);
         MLServiceClient::scoreInvestigation($id);
         $this->redirect("/investigations/{$id}/detections?analyzed=1");
