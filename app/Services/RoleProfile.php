@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+namespace Tracelabs\Services;
+
+class RoleProfile
+{
+    /**
+     * Return UI theme, desk branding, and workflow emphasis for a given user role.
+     */
+    public static function forRole(?string $role): array
+    {
+        $key = strtolower(trim((string)$role));
+
+        $profiles = [
+            'lead examiner' => [
+                'role' => 'Lead Examiner',
+                'desk_label' => 'COMMAND & PROVENANCE DESK',
+                'badge_icon' => 'bi-shield-shaded',
+                'accent_hex' => '#38bdf8',
+                'accent_rgb' => '56, 189, 248',
+                'gradient' => 'linear-gradient(90deg, #38bdf8 0%, #0284c7 50%, #2563eb 100%)',
+                'bs_color' => 'info',
+                'mission' => 'Oversee multi-source evidence intake, verify SHA-256 chain of custody, and sign off on final investigation dossiers.',
+                'primary_step' => 'import',
+                'primary_label' => 'Evidence Intake & Hash',
+                'primary_icon' => 'bi-file-earmark-arrow-up',
+                'secondary_step' => 'report',
+                'secondary_label' => 'Executive Dossier',
+                'secondary_icon' => 'bi-file-earmark-text',
+            ],
+            'threat intel analyst' => [
+                'role' => 'Threat Intel Analyst',
+                'desk_label' => 'THREAT INTEL & GRAPH LAB',
+                'badge_icon' => 'bi-diagram-3-fill',
+                'accent_hex' => '#a855f7',
+                'accent_rgb' => '168, 85, 247',
+                'gradient' => 'linear-gradient(90deg, #a855f7 0%, #7e22ce 50%, #6366f1 100%)',
+                'bs_color' => 'primary',
+                'mission' => 'Pivot across attacker IPs, compromised accounts, and C2 infrastructure using topological entity graphs.',
+                'primary_step' => 'graph',
+                'primary_label' => 'Entity Graph Lab',
+                'primary_icon' => 'bi-diagram-3',
+                'secondary_step' => 'timeline',
+                'secondary_label' => 'Activity Timeline',
+                'secondary_icon' => 'bi-clock-history',
+            ],
+            'incident responder' => [
+                'role' => 'Incident Responder',
+                'desk_label' => 'RAPID TRIAGE & CONTAINMENT DESK',
+                'badge_icon' => 'bi-lightning-charge-fill',
+                'accent_hex' => '#f59e0b',
+                'accent_rgb' => '245, 158, 11',
+                'gradient' => 'linear-gradient(90deg, #f59e0b 0%, #ea580c 50%, #ef4444 100%)',
+                'bs_color' => 'warning',
+                'mission' => 'Contain active intrusions by triaging CRITICAL/HIGH rule hits, brute-force bursts, and anti-forensic alerts.',
+                'primary_step' => 'detections',
+                'primary_label' => 'Triage Anomaly Flags',
+                'primary_icon' => 'bi-shield-exclamation',
+                'secondary_step' => 'timeline',
+                'secondary_label' => 'Attack Timeline',
+                'secondary_icon' => 'bi-clock-history',
+            ],
+            'faculty evaluator' => [
+                'role' => 'Faculty Evaluator',
+                'desk_label' => 'EVALUATION & AUDIT DESK',
+                'badge_icon' => 'bi-patch-check-fill',
+                'accent_hex' => '#10b981',
+                'accent_rgb' => '16, 185, 129',
+                'gradient' => 'linear-gradient(90deg, #10b981 0%, #059669 50%, #14b8a6 100%)',
+                'bs_color' => 'success',
+                'mission' => 'Inspect SHA-256 non-repudiation, review Isolation Forest ML precision/recall metrics, and export audit reports.',
+                'primary_step' => 'report',
+                'primary_label' => 'Audit & Final Report',
+                'primary_icon' => 'bi-file-earmark-check',
+                'secondary_step' => 'detections',
+                'secondary_label' => 'ML & Rule Metrics',
+                'secondary_icon' => 'bi-cpu',
+            ],
+            'legal auditor' => [
+                'role' => 'Legal Auditor',
+                'desk_label' => 'COMPLIANCE & AUDIT DESK',
+                'badge_icon' => 'bi-journal-check',
+                'accent_hex' => '#10b981',
+                'accent_rgb' => '16, 185, 129',
+                'gradient' => 'linear-gradient(90deg, #10b981 0%, #059669 50%, #14b8a6 100%)',
+                'bs_color' => 'success',
+                'mission' => 'Verify cryptographic provenance, review plain-English anomaly explanations, and export court-ready JSON/PDF dossiers.',
+                'primary_step' => 'report',
+                'primary_label' => 'Compliance Dossier',
+                'primary_icon' => 'bi-file-earmark-check',
+                'secondary_step' => 'import',
+                'secondary_label' => 'SHA-256 Manifest',
+                'secondary_icon' => 'bi-fingerprint',
+            ],
+        ];
+
+        return $profiles[$key] ?? [
+            'role' => $role ?: 'Investigator',
+            'desk_label' => "DETECTIVE'S INVESTIGATION DESK",
+            'badge_icon' => 'bi-radar',
+            'accent_hex' => '#3b82f6',
+            'accent_rgb' => '59, 130, 246',
+            'gradient' => 'linear-gradient(90deg, #3b82f6 0%, #2563eb 50%, #38bdf8 100%)',
+            'bs_color' => 'primary',
+            'mission' => 'Ingest raw logs, reconstruct chronological timelines, correlate entities, and surface explainable anomalies.',
+            'primary_step' => 'import',
+            'primary_label' => 'Ingest Evidence',
+            'primary_icon' => 'bi-file-earmark-arrow-up',
+            'secondary_step' => 'timeline',
+            'secondary_label' => 'View Timeline',
+            'secondary_icon' => 'bi-clock-history',
+        ];
+    }
+}

@@ -24,7 +24,17 @@
   - `trace-labs-sample-datasets.zip` (all 4 CSVs + guide)
 - Evaluators and teammates can download `demo-data/trace-labs-sample-datasets.zip` from GitHub, unzip it, sign up for their own isolated Detective's Desk, and upload any of the 4 CSVs.
 
-## 4. Git Commit & Push Commands
+## 4. Pre-Seeded MI6 Demo Accounts
+Each account automatically gets its own isolated Detective's Desk upon login:
+
+| Name | Email | Passkey | Role |
+| :--- | :--- | :--- | :--- |
+| James Bond (007) | `analyst@MI6.gov` | `BondJamesBond.@007` | Lead Examiner |
+| Q (Quartermaster) | `q.branch@MI6.gov` | `Gadgets&Telemetry#07` | Threat Intel Analyst |
+| Eve Moneypenny | `moneypenny@MI6.gov` | `ClearanceLevel@Alpha9` | Incident Responder |
+| M (Director) | `m.director@MI6.gov` | `Directorate@MI6#2026` | Faculty Evaluator |
+
+## 5. Git Commit & Push Commands
 ```bash
 git add demo-data/ app/ database/schema.sql database/seed.sql public/index.php details.md
 git commit -m "feat: add sign-up, per-user Detective's Desk isolation, CSV validation, and sample datasets ZIP"

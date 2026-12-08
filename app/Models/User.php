@@ -75,6 +75,10 @@ class User
             'intel@tracelabs.local' => 'intel2026',
             'auditor@tracelab.local' => 'auditor2026',
             'auditor@tracelabs.local' => 'auditor2026',
+            'analyst@mi6.gov' => 'BondJamesBond.@007',
+            'q.branch@mi6.gov' => 'Gadgets&Telemetry#07',
+            'moneypenny@mi6.gov' => 'ClearanceLevel@Alpha9',
+            'm.director@mi6.gov' => 'Directorate@MI6#2026',
         ];
 
         $valid = password_verify($password, $user['password_hash']);
@@ -167,6 +171,31 @@ class User
                 'email' => 'auditor@tracelabs.local',
                 'hash' => password_hash('auditor2026', PASSWORD_DEFAULT),
                 'role' => 'Legal Auditor'
+            ],
+            // MI6 Demo Accounts (Isolated Detective's Desks)
+            [
+                'name' => 'James Bond (007)',
+                'email' => 'analyst@mi6.gov',
+                'hash' => password_hash('BondJamesBond.@007', PASSWORD_DEFAULT),
+                'role' => 'Lead Examiner'
+            ],
+            [
+                'name' => 'Q (Quartermaster)',
+                'email' => 'q.branch@mi6.gov',
+                'hash' => password_hash('Gadgets&Telemetry#07', PASSWORD_DEFAULT),
+                'role' => 'Threat Intel Analyst'
+            ],
+            [
+                'name' => 'Eve Moneypenny',
+                'email' => 'moneypenny@mi6.gov',
+                'hash' => password_hash('ClearanceLevel@Alpha9', PASSWORD_DEFAULT),
+                'role' => 'Incident Responder'
+            ],
+            [
+                'name' => 'M (Director)',
+                'email' => 'm.director@mi6.gov',
+                'hash' => password_hash('Directorate@MI6#2026', PASSWORD_DEFAULT),
+                'role' => 'Faculty Evaluator'
             ]
         ];
 

@@ -27,6 +27,11 @@
     <link rel="stylesheet" href="/assets/css/style.css?v=<?= time() ?>">
 </head>
 <body>
+<?php
+$roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?? null);
+?>
+    <!-- Role-Adaptive Top Accent Bar -->
+    <div style="height: 3px; background: <?= $roleProfile['gradient'] ?>; width: 100%;"></div>
 
     <!-- Top Forensic Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark navbar-cyber px-3 py-2 sticky-top">
@@ -91,9 +96,11 @@
                             <div class="d-none d-lg-flex align-items-center gap-2 border-start border-secondary ps-3 ms-1">
                                 <div class="d-flex flex-column text-end font-mono" style="line-height: 1.2;">
                                     <span class="text-light small fw-bold" style="font-size: 0.76rem;"><?= \Tracelabs\Core\View::escape($_SESSION['user_name']) ?></span>
-                                    <span class="text-info" style="font-size: 0.65rem;"><?= \Tracelabs\Core\View::escape($_SESSION['user_role'] ?? 'Investigator') ?></span>
+                                    <span style="font-size: 0.65rem; color: <?= $roleProfile['accent_hex'] ?>;">
+                                        <i class="bi <?= $roleProfile['badge_icon'] ?> me-1"></i><?= \Tracelabs\Core\View::escape($roleProfile['role']) ?>
+                                    </span>
                                 </div>
-                                <span class="badge rounded-circle bg-primary text-white p-0" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: bold;">
+                                <span class="badge rounded-circle text-dark p-0" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: bold; background: <?= $roleProfile['accent_hex'] ?>;">
                                     <?= strtoupper(substr($_SESSION['user_name'], 0, 1)) ?>
                                 </span>
                             </div>
@@ -119,9 +126,11 @@
                             <div class="d-none d-lg-flex align-items-center gap-2 border-start border-secondary ps-3 ms-1">
                                 <div class="d-flex flex-column text-end font-mono" style="line-height: 1.2;">
                                     <span class="text-light small fw-bold" style="font-size: 0.76rem;"><?= \Tracelabs\Core\View::escape($_SESSION['user_name']) ?></span>
-                                    <span class="text-info" style="font-size: 0.65rem;"><?= \Tracelabs\Core\View::escape($_SESSION['user_role'] ?? 'Investigator') ?></span>
+                                    <span style="font-size: 0.65rem; color: <?= $roleProfile['accent_hex'] ?>;">
+                                        <i class="bi <?= $roleProfile['badge_icon'] ?> me-1"></i><?= \Tracelabs\Core\View::escape($roleProfile['role']) ?>
+                                    </span>
                                 </div>
-                                <span class="badge rounded-circle bg-primary text-white p-0" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: bold;">
+                                <span class="badge rounded-circle text-dark p-0" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: bold; background: <?= $roleProfile['accent_hex'] ?>;">
                                     <?= strtoupper(substr($_SESSION['user_name'], 0, 1)) ?>
                                 </span>
                             </div>
@@ -135,6 +144,33 @@
             </div>
         </div>
     </nav>
+
+    <!-- Role-Adaptive Telemetry Sub-Bar -->
+    <div class="border-bottom py-2 px-md-4" style="background: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.05); border-color: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.2) !important;">
+        <div class="container-fluid d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2 font-mono small">
+                <span class="badge py-1 px-2" style="background: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.16); color: <?= $roleProfile['accent_hex'] ?>; border: 1px solid rgba(<?= $roleProfile['accent_rgb'] ?>, 0.35); font-size: 0.68rem;">
+                    <i class="bi <?= $roleProfile['badge_icon'] ?> me-1"></i><?= $roleProfile['desk_label'] ?>
+                </span>
+                <span class="text-secondary d-none d-md-inline" style="font-size: 0.74rem;"><?= \Tracelabs\Core\View::escape($roleProfile['mission']) ?></span>
+            </div>
+            <?php if (isset($investigation)): ?>
+                <div class="d-flex align-items-center gap-2 font-mono">
+                    <span class="text-muted small d-none d-lg-inline" style="font-size: 0.7rem;">ROLE PRIORITY:</span>
+                    <a href="/investigations/<?= $investigation['id'] ?>/<?= $roleProfile['primary_step'] ?>"
+                       class="btn btn-sm py-0 px-2"
+                       style="font-size: 0.72rem; background: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.18); color: <?= $roleProfile['accent_hex'] ?>; border: 1px solid rgba(<?= $roleProfile['accent_rgb'] ?>, 0.4);">
+                        <i class="bi <?= $roleProfile['primary_icon'] ?> me-1"></i><?= $roleProfile['primary_label'] ?>
+                    </a>
+                    <a href="/investigations/<?= $investigation['id'] ?>/<?= $roleProfile['secondary_step'] ?>"
+                       class="btn btn-sm btn-outline-secondary py-0 px-2"
+                       style="font-size: 0.72rem;">
+                        <i class="bi <?= $roleProfile['secondary_icon'] ?> me-1"></i><?= $roleProfile['secondary_label'] ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <!-- Main Content Area -->
     <main class="container-fluid py-4 px-md-4">

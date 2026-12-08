@@ -1,11 +1,16 @@
+<?php
+$roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?? null);
+?>
 <div class="row align-items-center mb-4">
     <div class="col-md-8">
         <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge border border-info border-opacity-30 bg-info bg-opacity-10 text-info font-mono">SOC WORKSPACES</span>
-            <span class="text-secondary small font-mono">&bull; Active Telemetry Desks</span>
+            <span class="badge font-mono" style="background: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.14); color: <?= $roleProfile['accent_hex'] ?>; border: 1px solid rgba(<?= $roleProfile['accent_rgb'] ?>, 0.35);">
+                <i class="bi <?= $roleProfile['badge_icon'] ?> me-1"></i><?= $roleProfile['desk_label'] ?>
+            </span>
+            <span class="text-secondary small font-mono">&bull; Isolated Personal Telemetry</span>
         </div>
-        <h2 class="fw-bold mb-1 font-sans text-light">Forensic Investigation Workspaces</h2>
-        <p class="text-secondary mb-0 font-sans">Select an active digital incident workspace or initialize a new forensic evidence dossier.</p>
+        <h2 class="fw-bold mb-1 font-sans text-light"><?= \Tracelabs\Core\View::escape($_SESSION['user_name'] ?? 'Analyst') ?>'s Detective's Desk</h2>
+        <p class="text-secondary mb-0 font-sans"><?= \Tracelabs\Core\View::escape($roleProfile['mission']) ?></p>
     </div>
     <div class="col-md-4 text-md-end mt-3 mt-md-0">
         <a href="/investigations/create" class="btn btn-cyber-primary shadow-sm">
@@ -37,7 +42,7 @@
             <div class="col-lg-6">
                 <div class="card hover-card-elevate h-100 d-flex flex-column" style="border-radius: 12px; overflow: hidden;">
                     <!-- Card Top Accent Bar -->
-                    <div style="height: 3px; background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 50%, #818cf8 100%);"></div>
+                    <div style="height: 3px; background: <?= $roleProfile['gradient'] ?>;"></div>
                     
                     <div class="card-body p-4 d-flex flex-column">
                         <!-- Header with Title & Status -->
@@ -92,6 +97,12 @@
                                 <i class="bi bi-shield-person text-info"></i> <?= \Tracelabs\Core\View::escape($inv['lead_analyst']) ?>
                             </span>
                             <div class="btn-group btn-group-sm">
+                                <a href="/investigations/<?= $inv['id'] ?>/<?= $roleProfile['primary_step'] ?>"
+                                   class="btn font-mono"
+                                   style="background: rgba(<?= $roleProfile['accent_rgb'] ?>, 0.16); color: <?= $roleProfile['accent_hex'] ?>; border: 1px solid rgba(<?= $roleProfile['accent_rgb'] ?>, 0.35);"
+                                   title="Role Priority: <?= $roleProfile['primary_label'] ?>">
+                                    <i class="bi <?= $roleProfile['primary_icon'] ?>"></i> <?= $roleProfile['primary_label'] ?>
+                                </a>
                                 <a href="/investigations/<?= $inv['id'] ?>/timeline" class="btn btn-outline-secondary font-mono" title="View Unified Timeline">
                                     <i class="bi bi-clock-history"></i> Timeline
                                 </a>
