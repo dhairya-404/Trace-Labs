@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+// Security Headers
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
 /**
  * TraceLab Front Controller & HTTP Dispatcher
  * 6th-Semester Degree Capstone Project
@@ -72,6 +77,11 @@ $request = new Request();
 $router->get('/', [LandingController::class, 'index']);
 $router->get('/health', [LandingController::class, 'health']);
 $router->get('/api/health', [LandingController::class, 'health']);
+$router->get('/health', function () {
+    header('Content-Type: application/json');
+    echo json_encode(['status' => 'ok', 'service' => 'tracelabs-web', 'php' => PHP_VERSION]);
+});
+
 $router->get('/playground', [LandingController::class, 'playground']);
 $router->get('/logs', [LandingController::class, 'logsIndex']);
 $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);
@@ -84,6 +94,7 @@ $router->post('/register', [AuthController::class, 'register']);
 $router->get('/logout', [AuthController::class, 'logout']);
 
 // Investigation Workspace Routes
+$router->get('/dashboard', [InvestigationController::class, 'index']);
 $router->get('/investigations', [InvestigationController::class, 'index']);
 $router->get('/investigations/create', [InvestigationController::class, 'create']);
 $router->post('/investigations', [InvestigationController::class, 'store']);

@@ -65,7 +65,7 @@ class RuleEngine
                         $count = count($recentFailures);
                         $reason = "Brute Force Pattern: Account '{$account}' experienced {$count} authentication failures within 2 minutes from IP {$ev['ip_address']}, immediately followed by a successful login. Matches automated credential stuffing.";
                         
-                        $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-01: Brute-Force & Credential Stuffing', 'CRITICAL', $reason);
+                        $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-01: Brute-Force & Credential Stuffing [MITRE T1110]', 'CRITICAL', $reason);
                     }
                     // Reset failure buffer for this account
                     unset($failuresByAccount[$account]);
@@ -103,7 +103,7 @@ class RuleEngine
                 $reason = "Off-Hours Anomaly: Event '{$ev['action']}' was executed at " . date('H:i:s', strtotime($ev['timestamp'])) . " by '{$ev['account']}' from external IP {$ev['ip_address']}. Standard activity should occur within 08:00–18:00 local time.";
                 $severity = $isSensitive ? 'HIGH' : 'MEDIUM';
 
-                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-02: Anomalous Off-Hours Activity', $severity, $reason);
+                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-02: Anomalous Off-Hours Activity [MITRE T1078]', $severity, $reason);
             }
         }
 
@@ -126,10 +126,10 @@ class RuleEngine
 
             if ($isVssPurge) {
                 $reason = "Anti-Forensics Alert: Volume Shadow Copy deletion detected on host '{$ev['device_id']}'. Threat actors commonly purge restore points prior to deploying ransomware payloads to prevent data recovery.";
-                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-03: Anti-Forensic Tampering (Shadow Copy Purge)', 'CRITICAL', $reason);
+                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-03: Anti-Forensic Tampering (Shadow Copy Purge) [MITRE T1490]', 'CRITICAL', $reason);
             } elseif ($isExfil) {
                 $reason = "Data Exfiltration Indicator: Large volume bulk data transfer ({$ev['details']}) initiated by '{$ev['account']}'. Potential intellectual property or sensitive database staging.";
-                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-03: Data Exfiltration Indicator', 'HIGH', $reason);
+                $findings[] = self::recordFinding($invId, (int)$ev['id'], 'RULE_BASED', 'RULE-03: Data Exfiltration Indicator [MITRE T1041]', 'HIGH', $reason);
             }
         }
 
@@ -167,5 +167,30 @@ class RuleEngine
             'severity' => $severity,
             'plain_english_reason' => $reason
         ];
+    }
+
+    /**
+     * Group repeated findings by rule + severity to reduce analyst alert fatigue.
+     */
+    public static function groupFindings(array $findings): array
+    {
+        $groups = [];
+        foreach ($findings as $f) {
+            $key = ($f['rule_name'] ?? 'UNKNOWN') . '|' . ($f['severity'] ?? 'INFO');
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'rule_name' => $f['rule_name'] ?? 'UNKNOWN',
+                    'severity' => $f['severity'] ?? 'INFO',
+                    'occurrence_count' => 0,
+                    'event_ids' => [],
+                    'sample_reason' => $f['plain_english_reason'] ?? '',
+                ];
+            }
+            $groups[$key]['occurrence_count']++;
+            if (isset($f['event_id'])) {
+                $groups[$key]['event_ids'][] = (int)$f['event_id'];
+            }
+        }
+        return array_values($groups);
     }
 }

@@ -727,3 +727,40 @@ div.vis-tooltip,
     box-shadow: 0 0 16px rgba(56, 189, 248, 0.5) !important;
     transform: scale(1.06);
 }
+
+
+/* === TraceLabs Design System Tokens & WCAG 2.2 AA (v1.1.0) === */
+:root {
+  --bg-canvas: #0b1120;
+  --bg-surface: #111827;
+  --accent-primary: #38bdf8;
+  --severity-critical: #ef4444;
+  --severity-high: #f97316;
+  --severity-medium: #eab308;
+  --severity-low: #22c55e;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.mitre-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent-primary);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.incident-group-card {
+  background: var(--bg-surface);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "generate_project_requirements_analysis",
+  "version": "1.0.0",
+  "description": "> **Digital Activity Log Normalization, Chronological Timeline Reconstruction, Entity Linking & Dual-Engine Anomaly Triage**  \r > *A forensic investigator's workbench for ingesting, standardizing, visualizing, and triaging security event logs.*",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

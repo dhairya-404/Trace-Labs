@@ -16,6 +16,8 @@ env/
 *.log
 cache/
 tmp/
+test-results/
+playwright-report/
 
 # OS metadata
 .DS_Store
