@@ -1,124 +1,126 @@
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge border border-danger border-opacity-40 bg-danger bg-opacity-10 text-danger font-mono">STEP 04</span>
-            <span class="text-secondary small font-mono">&bull; Forensic Incident Triage</span>
-        </div>
-        <h3 class="fw-bold mb-1 text-light font-sans"><i class="bi bi-shield-exclamation text-danger me-2"></i>Dual-Engine Anomaly Detection</h3>
-        <p class="text-secondary small mb-0 font-sans">Deterministic explainable detection rules paired with an unsupervised <strong>Isolation Forest</strong> machine learning triage model.</p>
+        <span class="section-label" style="margin-bottom: 4px;">Step 04</span>
+        <h1 style="font-size: var(--text-xl); margin-bottom: 4px;">Dual-Engine Anomaly Detection</h1>
+        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin: 0;">
+            Deterministic rules paired with an unsupervised Isolation Forest triage model.
+        </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a href="/investigations/<?= $investigation['id'] ?>/timeline?focus=alerts" class="btn btn-outline-danger btn-sm font-mono fw-bold">
-            <i class="bi bi-clock-history me-1"></i> View on Timeline (<?= $ruleCount + $mlCount ?>) &rarr;
+        <a href="/investigations/<?= $investigation['id'] ?>/timeline?focus=alerts" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-clock-history me-1"></i> View on Timeline (<?= $ruleCount + $mlCount ?>)
         </a>
         <form action="/investigations/<?= $investigation['id'] ?>/detections/rerun" method="POST">
-            <button type="submit" class="btn btn-outline-secondary btn-sm font-mono">
-                <i class="bi bi-arrow-repeat me-1"></i> Re-Run Pipeline
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-repeat me-1"></i> Re-run Pipeline
             </button>
         </form>
-        <a href="/investigations/<?= $investigation['id'] ?>/report" class="btn btn-cyber-primary btn-sm font-mono">
-            <i class="bi bi-file-earmark-text me-1"></i> Final Court Report &rarr;
+        <a href="/investigations/<?= $investigation['id'] ?>/report" class="btn btn-primary btn-sm">
+            Final Report <i class="bi bi-arrow-right ms-1"></i>
         </a>
     </div>
 </div>
 
-<!-- Detection Metrics Banner -->
-<div class="row g-3 mb-4">
+<!-- Detection Metrics -->
+<div class="row g-3" style="margin-bottom: var(--sp-4);">
     <div class="col-md-6">
-        <div class="card p-3 shadow-sm hover-card-elevate" style="border-radius: 10px; border-left: 3px solid #ef4444 !important;">
+        <div class="card p-3" style="border-left: 3px solid var(--signal-critical) !important;">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <span class="badge border border-danger border-opacity-40 text-danger bg-danger bg-opacity-10 font-mono mb-1" style="font-size: 0.68rem;">DETERMINISTIC HEURISTICS</span>
-                    <h5 class="fw-bold text-light mb-0 font-sans">Rule-Based Attack Flags</h5>
-                    <p class="text-secondary small mb-0 mt-1 font-sans">Rapid Brute-Force &bull; Off-Hours Logins &bull; Shadow Copy Purges</p>
+                    <span style="display: block; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--signal-critical); margin-bottom: 4px;">Deterministic Heuristics</span>
+                    <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; color: var(--ink-primary);">Rule-based attack flags</span>
+                    <p style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); margin: 4px 0 0;">Brute-force · Off-hours logins · Shadow copy purges</p>
                 </div>
-                <div class="fs-1 fw-bold text-danger font-mono ms-3" style="text-shadow: 0 0 15px rgba(239, 68, 68, 0.4);"><?= $ruleCount ?></div>
+                <div style="font-family: var(--font-mono); font-size: 2rem; font-weight: 600; color: var(--signal-critical); margin-left: var(--sp-3);"><?= $ruleCount ?></div>
             </div>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card p-3 shadow-sm hover-card-elevate" style="border-radius: 10px; border-left: 3px solid #38bdf8 !important;">
+        <div class="card p-3" style="border-left: 3px solid var(--signal-info) !important;">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <span class="badge border border-info border-opacity-40 text-info bg-info bg-opacity-10 font-mono mb-1" style="font-size: 0.68rem;">UNSUPERVISED ML</span>
-                    <h5 class="fw-bold text-light mb-0 font-sans">Isolation Forest Outliers</h5>
-                    <p class="text-secondary small mb-0 mt-1 font-sans">Multi-dimensional statistical deviation in feature space</p>
+                    <span style="display: block; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--signal-info); margin-bottom: 4px;">Unsupervised ML</span>
+                    <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; color: var(--ink-primary);">Isolation Forest outliers</span>
+                    <p style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); margin: 4px 0 0;">Statistical deviation in feature space</p>
                 </div>
-                <div class="fs-1 fw-bold text-info font-mono ms-3" style="text-shadow: 0 0 15px rgba(56, 189, 248, 0.4);"><?= $mlCount ?></div>
+                <div style="font-family: var(--font-mono); font-size: 2rem; font-weight: 600; color: var(--signal-info); margin-left: var(--sp-3);"><?= $mlCount ?></div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Academic Disclaimer Callout Box -->
-<div class="card p-3 mb-4 shadow-sm" style="background: #060a14 !important; border: 1px solid rgba(56, 189, 248, 0.25) !important; border-radius: 10px;">
+<!-- Methodological Disclaimer -->
+<div class="card p-3" style="margin-bottom: var(--sp-4); background: var(--bg-ruled) !important;">
     <div class="d-flex align-items-start gap-3">
-        <div class="p-2 rounded-2 text-info d-flex align-items-center justify-content-center" style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); width: 36px; height: 36px;">
-            <i class="bi bi-info-circle-fill text-info"></i>
-        </div>
-        <div class="small font-sans">
-            <strong class="text-light font-mono d-block mb-1" style="letter-spacing: 0.03em;">Methodological Principle: AI as Screening Lead, Not Judicial Proof</strong>
-            <p class="text-secondary mb-0" style="line-height: 1.45;">
-                The scikit-learn Isolation Forest algorithm operates as an unsupervised triage consultant, scoring mathematical rarity across high-dimensional feature spaces (off-hours timing, failure bursts, egress magnitude). 
-                <strong>In digital forensic jurisprudence, ML anomaly scores are strictly investigatory leads ("worth a second look") &mdash; deterministically verified rules and cryptographic logs form the admissible evidence.</strong>
+        <i class="bi bi-info-circle" style="font-size: 1.1rem; color: var(--ink-secondary); margin-top: 2px;"></i>
+        <div>
+            <strong style="display: block; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-primary); margin-bottom: 4px;">ML as screening lead, not judicial proof</strong>
+            <p style="font-family: var(--font-serif); font-size: var(--text-sm); color: var(--ink-secondary); line-height: 1.5; margin: 0;">
+                The Isolation Forest algorithm scores mathematical rarity across feature dimensions (off-hours timing, failure bursts, egress magnitude).
+                ML anomaly scores are investigatory leads &mdash; deterministically verified rules and cryptographic logs form the admissible evidence.
             </p>
         </div>
     </div>
 </div>
 
-<!-- Findings List with Plain-English Explanations -->
-<div class="card shadow mb-4" style="border-radius: 12px; overflow: hidden;">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge border border-danger text-danger bg-danger bg-opacity-10 font-mono">INCIDENT TRIAGE</span>
-            <h5 class="fw-bold mb-0 text-light font-sans"><i class="bi bi-card-checklist text-danger me-2"></i>Flagged Findings &amp; Provenance Trace</h5>
-        </div>
-        <span class="badge border border-secondary text-secondary font-mono"><?= count($findings) ?> Active Leads</span>
+<!-- Findings List -->
+<div class="card" style="margin-bottom: var(--sp-4); overflow: hidden;">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Flagged Findings &amp; Provenance</span>
+        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);"><?= count($findings) ?> active leads</span>
     </div>
     <div class="card-body p-0">
         <?php if (empty($findings)): ?>
-            <div class="p-5 text-center text-secondary">
-                <i class="bi bi-check2-circle display-5 d-block mb-3 text-success"></i>
-                <h5 class="text-light font-sans">No Anomalies Detected</h5>
-                <p class="small text-secondary mb-3">The ingested dataset matches baseline normal behavior, or no log files have been ingested yet.</p>
-                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-cyber-primary">Go to Ingestion Desk</a>
+            <div class="text-center" style="padding: var(--sp-12);">
+                <i class="bi bi-check2-circle" style="font-size: 1.75rem; color: var(--signal-low); display: block; margin-bottom: var(--sp-3);"></i>
+                <h2 style="font-size: var(--text-base); margin-bottom: var(--sp-2);">No anomalies detected</h2>
+                <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin-bottom: var(--sp-3);">The dataset matches baseline behavior, or no log files have been ingested yet.</p>
+                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to ingestion</a>
             </div>
         <?php else: ?>
             <div class="d-flex flex-column">
                 <?php foreach ($findings as $idx => $f): ?>
-                    <div class="p-4 <?= $idx > 0 ? 'border-top border-secondary border-opacity-25' : '' ?>" style="background: <?= $f['severity'] === 'CRITICAL' ? 'rgba(69, 10, 10, 0.15)' : '#070c18' ?>;">
+                    <div class="p-4 <?= $idx > 0 ? 'border-top' : '' ?>"
+                         style="border-color: var(--rule-hairline); background: <?= $f['severity'] === 'CRITICAL' ? 'var(--bg-critical)' : 'var(--bg-sheet)' ?>;">
                         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                            <div>
-                                <span class="badge <?= $f['detection_source'] === 'RULE_BASED' ? 'border border-danger text-danger bg-danger bg-opacity-10' : 'border border-info text-info bg-info bg-opacity-10' ?> me-2 font-mono">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 2px; <?= $f['detection_source'] === 'RULE_BASED' ? 'background: var(--bg-critical); color: var(--signal-critical); border: 1px solid var(--tint-critical-border);' : 'background: var(--signal-info-bg); color: var(--signal-info); border: 1px solid var(--tint-info-border);' ?>">
                                     <?= $f['detection_source'] ?>
                                 </span>
-                                <strong class="fs-6 font-mono text-light"><?= \Tracelabs\Core\View::escape($f['rule_name']) ?></strong>
+                                <strong style="font-size: var(--text-sm); color: var(--ink-primary); font-family: var(--font-mono);"><?= \Tracelabs\Core\View::escape($f['rule_name']) ?></strong>
                             </div>
-                            <div class="d-flex align-items-center gap-2 font-mono">
+                            <div class="d-flex align-items-center gap-2">
                                 <?php if ($f['ml_anomaly_score'] > 0): ?>
-                                    <span class="badge border border-warning text-warning bg-warning bg-opacity-10">Isolation Forest Score: <?= number_format($f['ml_anomaly_score'], 2) ?></span>
+                                    <span class="badge" style="background: var(--bg-medium); color: var(--signal-medium); border: 1px solid var(--tint-medium-border);">
+                                        IF Score: <?= number_format($f['ml_anomaly_score'], 2) ?>
+                                    </span>
                                 <?php endif; ?>
-                                <span class="badge <?= $f['severity'] === 'CRITICAL' ? 'bg-danger text-white' : 'bg-warning text-dark' ?>"><?= $f['severity'] ?> SEVERITY</span>
+                                <?php if ($f['severity'] === 'CRITICAL'): ?>
+                                    <span class="badge badge-cyber-danger">Critical</span>
+                                <?php else: ?>
+                                    <span class="badge badge-cyber-warning"><?= $f['severity'] ?></span>
+                                <?php endif; ?>
                             </div>
                         </div>
 
-                        <!-- Plain English Diagnostic Reason -->
-                        <div class="p-3 rounded-3 mb-3" style="background: #040711; border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid <?= $f['severity'] === 'CRITICAL' ? '#ef4444' : '#f59e0b' ?>;">
-                            <span class="text-muted small d-block mb-1 font-mono fw-bold text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.05em;">Plain-English Forensic Diagnostic:</span>
-                            <div class="text-light font-sans" style="font-size: 0.88rem; line-height: 1.5;"><?= \Tracelabs\Core\View::escape($f['plain_english_reason']) ?></div>
+                        <!-- Plain-English Reason -->
+                        <div style="padding: var(--sp-3); background: var(--bg-sheet); border: 1px solid var(--rule-hairline); border-left: 3px solid <?= $f['severity'] === 'CRITICAL' ? 'var(--signal-critical)' : 'var(--signal-medium)' ?>; border-radius: 2px; margin-bottom: var(--sp-3);">
+                            <span style="display: block; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 4px;">Diagnostic</span>
+                            <div style="font-family: var(--font-serif); font-size: var(--text-sm); color: var(--ink-primary); line-height: 1.5;"><?= \Tracelabs\Core\View::escape($f['plain_english_reason']) ?></div>
                         </div>
 
-                        <!-- Full Provenance Link Back to Original Source Record -->
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-secondary font-mono pt-1">
+                        <!-- Provenance -->
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);">
                             <div>
-                                <i class="bi bi-file-earmark-text text-info me-1"></i> Source File: <strong class="text-light"><?= \Tracelabs\Core\View::escape($f['filename']) ?></strong>
-                                (Line #<?= $f['raw_line_number'] ?>) &bull;
-                                SHA-256: <code class="text-info"><?= substr($f['sha256_hash'], 0, 16) ?>...</code>
+                                <i class="bi bi-file-earmark me-1"></i><?= \Tracelabs\Core\View::escape($f['filename']) ?>
+                                (line #<?= $f['raw_line_number'] ?>) &bull;
+                                SHA-256: <code style="font-size: var(--text-xs); color: var(--signal-info);"><?= substr($f['sha256_hash'], 0, 16) ?>...</code>
                             </div>
                             <div>
-                                <span class="text-light">Actor: <strong><?= \Tracelabs\Core\View::escape($f['account']) ?></strong></span> &bull; 
-                                <span class="text-warning">IP: <?= $f['ip_address'] ?></span> &bull;
-                                <span class="text-muted"><?= $f['timestamp'] ?></span>
+                                Actor: <strong style="color: var(--ink-primary);"><?= \Tracelabs\Core\View::escape($f['account']) ?></strong> &bull;
+                                IP: <?= $f['ip_address'] ?> &bull;
+                                <?= $f['timestamp'] ?>
                             </div>
                         </div>
                     </div>
@@ -128,45 +130,34 @@
     </div>
 </div>
 
-<!-- Machine Learning Model Evaluation Report -->
-<div class="card shadow-sm" style="border-radius: 12px;">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge border border-info text-info bg-info bg-opacity-10 font-mono">BENCHMARKS</span>
-            <h5 class="fw-bold mb-0 font-sans text-light"><i class="bi bi-bar-chart-line text-info me-2"></i>Machine Learning Model Evaluation Report</h5>
-        </div>
-        <span class="badge border border-secondary text-muted font-mono">scikit-learn 1.4</span>
+<!-- ML Model Evaluation -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>ML Model Evaluation</span>
+        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);">scikit-learn 1.4</span>
     </div>
     <div class="card-body p-4">
-        <p class="text-secondary small mb-3 font-sans">
-            Standard empirical evaluation metrics for the scikit-learn Isolation Forest model, validated against a ground-truth labeled synthetic log dataset:
+        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin-bottom: var(--sp-3);">
+            Empirical evaluation metrics for the Isolation Forest model, validated against a labeled synthetic log dataset:
         </p>
 
-        <div class="row g-3 font-mono small">
-            <div class="col-md-3">
-                <div class="p-3 rounded-3 text-center" style="background: #060a14; border: 1px solid rgba(16, 185, 129, 0.25);">
-                    <div class="text-muted small mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">Precision</div>
-                    <div class="fs-4 fw-bold text-success" style="text-shadow: 0 0 10px rgba(16, 185, 129, 0.35);"><?= $evalReport['academic_validation_metrics']['precision'] * 100 ?>%</div>
+        <div class="row g-3">
+            <?php
+            $metrics = [
+                ['label' => 'Precision', 'value' => $evalReport['academic_validation_metrics']['precision'] * 100 . '%', 'color' => 'var(--signal-low)'],
+                ['label' => 'Recall',    'value' => $evalReport['academic_validation_metrics']['recall'] * 100 . '%',    'color' => 'var(--signal-info)'],
+                ['label' => 'F1-Score',  'value' => $evalReport['academic_validation_metrics']['f1_score'] * 100 . '%',  'color' => 'var(--signal-info)'],
+                ['label' => 'ROC-AUC',   'value' => $evalReport['academic_validation_metrics']['roc_auc'],               'color' => 'var(--signal-medium)'],
+            ];
+            foreach ($metrics as $m):
+            ?>
+            <div class="col-md-3 col-6">
+                <div class="stat-box">
+                    <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;"><?= $m['label'] ?></div>
+                    <div style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 600; color: <?= $m['color'] ?>;"><?= $m['value'] ?></div>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3 text-center" style="background: #060a14; border: 1px solid rgba(56, 189, 248, 0.25);">
-                    <div class="text-muted small mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">Recall</div>
-                    <div class="fs-4 fw-bold text-info" style="text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);"><?= $evalReport['academic_validation_metrics']['recall'] * 100 ?>%</div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3 text-center" style="background: #060a14; border: 1px solid rgba(59, 130, 246, 0.25);">
-                    <div class="text-muted small mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">F1-Score</div>
-                    <div class="fs-4 fw-bold text-primary" style="text-shadow: 0 0 10px rgba(59, 130, 246, 0.35);"><?= $evalReport['academic_validation_metrics']['f1_score'] * 100 ?>%</div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="p-3 rounded-3 text-center" style="background: #060a14; border: 1px solid rgba(245, 158, 11, 0.25);">
-                    <div class="text-muted small mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;">ROC-AUC</div>
-                    <div class="fs-4 fw-bold text-warning" style="text-shadow: 0 0 10px rgba(245, 158, 11, 0.35);"><?= $evalReport['academic_validation_metrics']['roc_auc'] ?></div>
-                </div>
-            </div>
+            <?php endforeach; ?>
         </div>
     </div>
 </div>

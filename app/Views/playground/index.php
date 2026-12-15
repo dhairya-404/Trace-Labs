@@ -1,126 +1,117 @@
-<div class="container py-4">
+<div class="container" style="padding: var(--sp-6) 0;">
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
         <div>
-            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2 border border-warning border-opacity-50 font-mono small" style="background: rgba(234, 179, 8, 0.1);">
-                <i class="bi bi-play-circle-fill text-warning"></i>
-                <span class="text-warning fw-bold">FREE CLIENT-SIDE DFIR UTILITY</span>
-            </div>
-            <h2 class="fw-bold text-light mb-1 font-sans">Interactive Log Timeline Playground</h2>
-            <p class="text-secondary small mb-0 font-mono">
-                Paste raw log records below to instantly calculate the cryptographic SHA-256 digest and reconstruct visual timeline swimlanes.
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--signal-medium); background: var(--bg-medium); border: 1px solid var(--tint-medium-border); padding: 3px 10px; border-radius: 2px; margin-bottom: var(--sp-2);">
+                <i class="bi bi-play-circle"></i> Free client-side DFIR utility
+            </span>
+            <h2 style="font-size: var(--text-xl); font-weight: 600; margin-bottom: 4px;">Timeline playground</h2>
+            <p style="font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-secondary); margin: 0;">
+                Paste raw log records to calculate the SHA-256 digest and reconstruct timeline swimlanes in your browser.
             </p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="/login" class="btn btn-primary btn-sm font-mono fw-bold">
-                <i class="bi bi-folder2-open me-1"></i> Open Full Desk (Graph &amp; ML) &rarr;
-            </a>
-        </div>
+        <a href="/login" class="btn btn-primary btn-sm">
+            <i class="bi bi-folder2-open me-1"></i> Open full workspace &rarr;
+        </a>
     </div>
 
     <!-- Playground Working Grid -->
-    <div class="row g-4 mb-4">
+    <div class="row g-3 mb-3">
         <!-- Left: Input & Preset Selector -->
         <div class="col-lg-5">
-            <div class="card h-100 shadow">
-                <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
-                    <span class="font-mono small text-light fw-bold"><i class="bi bi-terminal me-1 text-info"></i> Raw Log Input</span>
-                    <!-- Quick Snippet Presets -->
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span><i class="bi bi-terminal me-1" style="color: var(--signal-info);"></i> Raw log input</span>
                     <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-xs btn-outline-danger font-mono" onclick="loadPreset('bruteforce')">Brute Force</button>
-                        <button type="button" class="btn btn-xs btn-outline-warning font-mono" onclick="loadPreset('exfil')">Exfiltration</button>
-                        <button type="button" class="btn btn-xs btn-outline-success font-mono" onclick="loadPreset('clean')">Clean Normal</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary" onclick="loadPreset('bruteforce')">Brute force</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary" onclick="loadPreset('exfil')">Exfiltration</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary" onclick="loadPreset('clean')">Clean</button>
                     </div>
                 </div>
-                <div class="card-body p-3 d-flex flex-column">
-                    <textarea id="rawLogInput" class="form-control font-mono small flex-grow-1" rows="12" placeholder="timestamp,account,ip_address,action,status&#10;2026-11-07 02:14:05,admin.finance,198.51.100.44,login_failed,failed&#10;2026-11-07 02:14:22,admin.finance,198.51.100.44,login_failed,failed&#10;2026-11-07 02:15:45,admin.finance,198.51.100.44,login_success,success" style="resize: none; font-size: 0.82rem;"></textarea>
-                    
-                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary border-opacity-25">
-                        <button type="button" class="btn btn-outline-secondary btn-sm font-mono" onclick="clearPlayground()">
+                <div class="card-body d-flex flex-column" style="padding: var(--sp-3);">
+                    <textarea id="rawLogInput" class="form-control flex-grow-1" rows="12" placeholder="timestamp,account,ip_address,action,status&#10;2026-11-07 02:14:05,admin.finance,198.51.100.44,login_failed,failed" style="resize: none; font-size: var(--text-xs); font-family: var(--font-mono);"></textarea>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2" style="border-top: 1px solid var(--rule-hairline);">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearPlayground()">
                             <i class="bi bi-trash3 me-1"></i> Clear
                         </button>
-                        <button type="button" class="btn btn-cyber-primary btn-sm font-mono fw-bold px-3" onclick="processPlayground()">
-                            <i class="bi bi-lightning-charge-fill me-1"></i> Parse &amp; Render Timeline
+                        <button type="button" class="btn btn-primary btn-sm px-3" onclick="processPlayground()">
+                            <i class="bi bi-lightning-charge me-1"></i> Parse &amp; render
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Right: Real-time Cryptographic Provenance & Stats -->
+        <!-- Right: Cryptographic Provenance & Stats -->
         <div class="col-lg-7">
-            <div class="card h-100 shadow p-3">
-                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom border-secondary border-opacity-30 font-mono small">
-                    <span class="text-light fw-bold"><i class="bi bi-shield-check text-success me-1"></i> Evidence Digest &amp; Metadata</span>
-                    <span class="badge badge-cyber-success font-mono d-inline-flex align-items-center gap-1" style="background: rgba(16, 185, 129, 0.18) !important; color: #a7f3d0 !important; border: 1px solid rgba(16, 185, 129, 0.5) !important;">
-                        <i class="bi bi-shield-check text-success"></i> CLIENT-SIDE VERIFIED
+            <div class="card h-100" style="padding: var(--sp-3);">
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 flex-wrap gap-2" style="border-bottom: 1px solid var(--rule-hairline);">
+                    <span style="font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 500;"><i class="bi bi-shield-check me-1" style="color: var(--signal-low);"></i> Evidence digest</span>
+                    <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--signal-low); background: var(--bg-low); border: 1px solid var(--tint-low-border); padding: 2px 8px; border-radius: 2px;">
+                        Client-side verified
                     </span>
                 </div>
 
                 <div class="mb-3">
-                    <label class="text-secondary small font-mono mb-1 d-block" style="font-size: 0.72rem;">SHA-256 Evidence Non-Repudiation Fingerprint:</label>
-                    <div class="p-2 rounded font-mono small text-info text-break border border-secondary border-opacity-30" id="playgroundSha256" style="background: #050812; font-size: 0.78rem;">
+                    <label style="display: block; font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-secondary); margin-bottom: var(--sp-1);">SHA-256 fingerprint</label>
+                    <div id="playgroundSha256" style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--signal-info); word-break: break-all; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px; padding: var(--sp-2) var(--sp-3);">
                         e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
                     </div>
                 </div>
 
-                <div class="row g-2 mb-3 font-mono text-center small">
+                <div class="row g-2 mb-3 text-center">
                     <div class="col-4">
                         <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Parsed Events</div>
-                            <div class="fs-5 fw-bold text-light" id="statEventsCount">0</div>
+                            <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Events</div>
+                            <div id="statEventsCount" style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 600;">0</div>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Unique Entities</div>
-                            <div class="fs-5 fw-bold text-warning" id="statEntitiesCount">0</div>
+                            <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Entities</div>
+                            <div id="statEntitiesCount" style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 600; color: var(--signal-medium);">0</div>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Potential Threats</div>
-                            <div class="fs-5 fw-bold text-danger" id="statThreatsCount">0</div>
+                            <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Threats</div>
+                            <div id="statThreatsCount" style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 600; color: var(--signal-critical);">0</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="alert alert-dark border-secondary p-3 mb-0 mt-auto font-mono small text-secondary">
-                    <div class="d-flex align-items-center gap-2 mb-1 text-light">
-                        <i class="bi bi-info-circle text-info"></i>
-                        <strong>TraceLab Zero-Upload Security Guarantee:</strong>
-                    </div>
-                    Logs pasted in this playground are parsed and hashed strictly inside your browser. No data leaves your machine unless you explicitly import it into an authenticated workspace desk.
+                <div class="alert alert-info p-3 mb-0 mt-auto" style="font-size: var(--text-sm);">
+                    <strong><i class="bi bi-info-circle me-1"></i> Zero-upload guarantee:</strong>
+                    logs pasted here are parsed and hashed strictly inside your browser. Nothing leaves your machine unless you import it into a workspace.
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Live Interactive Timeline Canvas -->
-    <div class="card shadow mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2 font-mono small">
-                <span class="badge bg-primary text-light fw-bold">vis-timeline</span>
-                <span class="text-secondary">Interactive Chronological Swimlanes</span>
-            </div>
+    <div class="card mb-3" style="overflow: hidden;">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="timelinePlaygroundFit()"><i class="bi bi-arrows-angle-expand"></i> Fit All</button>
+                <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--signal-info); background: var(--signal-info-bg); border: 1px solid var(--tint-info-border); padding: 2px 8px; border-radius: 2px;">vis-timeline</span>
+                <span style="font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-secondary);">Chronological swimlanes</span>
             </div>
+            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="timelinePlaygroundFit()"><i class="bi bi-arrows-angle-expand"></i> Fit all</button>
         </div>
-        <div class="card-body p-2" style="background: #050812;">
+        <div class="card-body p-2" style="background: var(--bg-sheet);">
             <div id="playgroundTimeline" style="height: 280px; width: 100%;"></div>
         </div>
     </div>
 
     <!-- CTA Card -->
-    <div class="card p-4 text-center shadow-lg" style="background: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.1) 0%, #070c18 80%); border: 1px solid rgba(56, 189, 248, 0.25);">
-        <h4 class="fw-bold text-light font-sans mb-2">Need Topological Entity Graphing &amp; Isolation Forest ML?</h4>
-        <p class="text-secondary small mx-auto mb-3 font-sans" style="max-width: 600px;">
-            The playground gives you instant timeline reconstruction. The full TraceLab Investigation Desk connects accounts to foreign IPs with Cytoscape.js, runs unsupervised Python ML triage, and exports official PDF incident dossiers.
+    <div class="card text-center" style="padding: var(--sp-8) var(--sp-4); background: var(--bg-paper);">
+        <h4 style="font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--sp-2);">Need entity graphing and ML triage?</h4>
+        <p style="font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-secondary); max-width: 600px; margin: 0 auto var(--sp-3);">
+            The playground gives instant timeline reconstruction. The full workspace connects accounts to IPs with Cytoscape.js, runs unsupervised Python ML triage, and exports incident reports.
         </p>
         <div>
-            <a href="/login" class="btn btn-primary font-mono fw-bold px-4">
-                <i class="bi bi-folder2-open me-1"></i> Enter Full Investigation Workspace &rarr;
+            <a href="/login" class="btn btn-primary px-4">
+                <i class="bi bi-folder2-open me-1"></i> Enter full workspace &rarr;
             </a>
         </div>
     </div>
@@ -219,13 +210,13 @@ async function processPlayground() {
         let icon = '<i class="bi bi-terminal me-1"></i>';
         if (isFail || isCritical) {
             chipClass = 'tl-chip tl-chip-danger';
-            icon = '<i class="bi bi-shield-fill-x text-danger me-1"></i>';
+            icon = '<i class="bi bi-shield-fill-x me-1"></i>';
         } else if (group === 'AUTH') {
             chipClass = 'tl-chip tl-chip-auth';
-            icon = '<i class="bi bi-person-check-fill text-primary me-1"></i>';
+            icon = '<i class="bi bi-person-check-fill me-1"></i>';
         } else if (group === 'NETWORK') {
             chipClass = 'tl-chip tl-chip-network';
-            icon = '<i class="bi bi-hdd-network-fill text-warning me-1"></i>';
+            icon = '<i class="bi bi-hdd-network-fill me-1"></i>';
         }
 
         const chipHtml = `<div class="${chipClass}">${icon}<span class="tl-act">${escapeHtml(action)}</span><span class="tl-sep">&bull;</span><span class="tl-who">${escapeHtml(account)}</span></div>`;
@@ -254,9 +245,9 @@ function renderPlaygroundTimeline(events) {
     if (!container) return;
 
     const groups = [
-        { id: 'AUTH', content: '<div class="tl-group-header"><i class="bi bi-person-badge text-primary me-2"></i><strong>Authentication</strong></div>', order: 1 },
-        { id: 'NETWORK', content: '<div class="tl-group-header"><i class="bi bi-hdd-network text-warning me-2"></i><strong>Network</strong></div>', order: 2 },
-        { id: 'SYSTEM', content: '<div class="tl-group-header"><i class="bi bi-terminal text-info me-2"></i><strong>Host &amp; Files</strong></div>', order: 3 }
+        { id: 'AUTH', content: '<div class="tl-group-header"><i class="bi bi-person-badge me-2"></i><strong>Authentication</strong></div>', order: 1 },
+        { id: 'NETWORK', content: '<div class="tl-group-header"><i class="bi bi-hdd-network me-2"></i><strong>Network</strong></div>', order: 2 },
+        { id: 'SYSTEM', content: '<div class="tl-group-header"><i class="bi bi-terminal me-2"></i><strong>Host &amp; Files</strong></div>', order: 3 }
     ];
 
     if (!pgTimeline) {

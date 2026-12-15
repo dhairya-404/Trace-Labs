@@ -3,135 +3,85 @@ $activeMode = ($mode ?? 'login') === 'register' ? 'register' : 'login';
 $old = $old ?? [];
 ?>
 <div class="auth-card">
-    <!-- Brand Header (Bulletproof Inline Forensic Telemetry Emblem) -->
-    <div class="text-center mb-4">
-        <div class="position-relative d-inline-flex align-items-center justify-content-center mb-3">
-            <div class="brand-glow"></div>
-            <svg class="rounded-3 position-relative" width="56" height="56" viewBox="0 0 64 64" fill="none" style="border: 1px solid rgba(56, 189, 248, 0.4); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.25);">
-                <defs>
-                    <linearGradient id="loginGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#38bdf8"/>
-                        <stop offset="50%" stop-color="#0284c7"/>
-                        <stop offset="100%" stop-color="#2563eb"/>
-                    </linearGradient>
-                    <radialGradient id="loginGlow" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
-                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
-                    </radialGradient>
-                </defs>
-                <rect width="64" height="64" rx="14" fill="#070c18"/>
-                <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#1e293b" stroke-width="1.5"/>
-                <circle cx="32" cy="32" r="24" fill="url(#loginGlow)"/>
-                <line x1="32" y1="12" x2="32" y2="52" stroke="#1e293b" stroke-width="1" stroke-dasharray="2 2"/>
-                <line x1="12" y1="32" x2="52" y2="32" stroke="#1e293b" stroke-width="1" stroke-dasharray="2 2"/>
-                <circle cx="32" cy="32" r="22" stroke="#334155" stroke-width="1.5" stroke-dasharray="8 6"/>
-                <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="url(#loginGrad)" stroke-width="3" stroke-linecap="round"/>
-                <path d="M 22 32 A 10 10 0 0 1 32 22" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-                <circle cx="32" cy="32" r="5" fill="url(#loginGrad)"/>
-                <circle cx="32" cy="32" r="2.5" fill="#ffffff"/>
-                <line x1="32" y1="32" x2="48" y2="16" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="48" cy="16" r="2" fill="#38bdf8"/>
-            </svg>
-        </div>
-        <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
-            <h3 class="fw-bold tracking-wider font-mono mb-0 text-light fs-3" style="letter-spacing: 0.08em;">TRACELAB</h3>
-            <span class="badge border border-info border-opacity-30 bg-info bg-opacity-10 text-info font-mono" style="font-size: 0.65rem;">v1.0</span>
-        </div>
-        <p class="text-secondary small mb-0 font-sans" style="font-size: 0.8rem; letter-spacing: 0.02em;">Digital Forensics &amp; Activity Investigation Platform</p>
+    <!-- Brand Header -->
+    <div class="auth-brand">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="4" fill="#FAFAF9"/>
+            <circle cx="32" cy="32" r="22" stroke="#D6D3D1" stroke-width="2" stroke-dasharray="8 6"/>
+            <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="6" fill="#1D4ED8"/>
+            <circle cx="32" cy="32" r="3" fill="#FFFFFF"/>
+            <line x1="32" y1="32" x2="48" y2="16" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="auth-brand-name">TRACELAB</span>
+        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); border: 1px solid var(--rule-hairline); padding: 1px 5px; border-radius: 2px; margin-left: auto;">v1.0</span>
     </div>
 
-    <!-- Sign-In / Sign-Up Mode Tabs -->
-    <div class="nav nav-pills nav-fill p-1 rounded-3 mb-4 font-mono" role="tablist" style="background: #060b16; border: 1px solid rgba(56, 189, 248, 0.18); font-size: 0.78rem;">
+    <div class="auth-title"><?= $activeMode === 'register' ? 'Create Account' : 'Sign In' ?></div>
+    <div class="auth-subtitle">Digital Forensics &amp; Activity Investigation Platform</div>
+
+    <!-- Mode Tabs -->
+    <div style="display: flex; border: 1px solid var(--rule-hairline); border-radius: 2px; margin-bottom: var(--sp-6); overflow: hidden;">
         <button type="button"
                 id="tabLogin"
-                class="nav-link rounded-2 py-2 <?= $activeMode === 'login' ? 'active bg-info bg-opacity-25 text-info fw-bold border border-info border-opacity-30' : 'text-secondary' ?>"
-                onclick="switchAuthTab('login')">
+                onclick="switchAuthTab('login')"
+                style="flex: 1; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: <?= $activeMode === 'login' ? '600' : '400' ?>; background: <?= $activeMode === 'login' ? 'var(--bg-ruled)' : 'var(--bg-sheet)' ?>; color: <?= $activeMode === 'login' ? 'var(--ink-primary)' : 'var(--ink-secondary)' ?>; border: none; border-right: 1px solid var(--rule-hairline); cursor: pointer; transition: background 0.1s ease;">
             <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
         </button>
         <button type="button"
                 id="tabRegister"
-                class="nav-link rounded-2 py-2 <?= $activeMode === 'register' ? 'active bg-info bg-opacity-25 text-info fw-bold border border-info border-opacity-30' : 'text-secondary' ?>"
-                onclick="switchAuthTab('register')">
-            <i class="bi bi-person-plus-fill me-1"></i> Sign Up
+                onclick="switchAuthTab('register')"
+                style="flex: 1; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: <?= $activeMode === 'register' ? '600' : '400' ?>; background: <?= $activeMode === 'register' ? 'var(--bg-ruled)' : 'var(--bg-sheet)' ?>; color: <?= $activeMode === 'register' ? 'var(--ink-primary)' : 'var(--ink-secondary)' ?>; border: none; cursor: pointer; transition: background 0.1s ease;">
+            <i class="bi bi-person-plus me-1"></i> Sign Up
         </button>
     </div>
 
     <!-- SIGN IN PANEL -->
     <div id="panelLogin" style="display: <?= $activeMode === 'login' ? 'block' : 'none' ?>;">
         <?php if (!empty($error)): ?>
-            <div class="alert alert-danger py-2 px-3 small border-0 rounded-3 mb-3 d-flex align-items-center gap-2" 
-                 style="background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3) !important;">
-                <i class="bi bi-exclamation-circle-fill"></i>
-                <span><?= \Tracelabs\Core\View::escape($error) ?></span>
+            <div class="alert alert-danger" style="margin-bottom: var(--sp-4);">
+                <i class="bi bi-exclamation-circle me-2"></i><?= \Tracelabs\Core\View::escape($error) ?>
             </div>
         <?php endif; ?>
 
         <form action="/login" method="POST" autocomplete="off">
-            <!-- Analyst Email / Account Input -->
-            <div class="mb-3">
-                <label for="email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                    Analyst Identity / Email
-                </label>
-                <div class="position-relative">
-                    <input type="text" 
-                           class="form-control form-control-cyber" 
-                           id="email" 
-                           name="email" 
-                           value="<?= \Tracelabs\Core\View::escape($old['email'] ?? ($_POST['email'] ?? '')) ?>" 
-                           placeholder="analyst@organization.com" 
-                           required 
-                           autofocus
-                           autocomplete="off"
-                           style="padding-left: 38px;">
-                    <i class="bi bi-person-badge position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                </div>
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="email" class="form-label-auth">Email or Username</label>
+                <input type="text"
+                       class="form-control"
+                       id="email"
+                       name="email"
+                       value="<?= \Tracelabs\Core\View::escape($old['email'] ?? ($_POST['email'] ?? '')) ?>"
+                       placeholder="analyst@organization.com"
+                       required
+                       autofocus
+                       autocomplete="off">
             </div>
 
-            <!-- Clearance Passkey Input -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label for="password" class="form-label text-secondary small font-mono mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                        Security Passkey
-                    </label>
-                    <span class="text-muted font-mono" style="font-size: 0.68rem;">Encrypted Entry</span>
+            <div style="margin-bottom: var(--sp-4);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <label for="password" class="form-label-auth" style="margin-bottom: 0;">Password</label>
                 </div>
-                <div class="position-relative">
-                    <input type="password" 
-                           class="form-control form-control-cyber" 
-                           id="password" 
-                           name="password" 
-                           placeholder="Enter security passkey..." 
-                           required 
+                <div style="position: relative;">
+                    <input type="password"
+                           class="form-control"
+                           id="password"
+                           name="password"
+                           placeholder="Enter password..."
+                           required
                            autocomplete="new-password"
-                           style="padding-left: 38px; padding-right: 42px;">
-                    <i class="bi bi-key-fill position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                    <button type="button" 
-                            class="btn position-absolute top-50 end-0 translate-middle-y text-secondary pe-3 border-0 bg-transparent" 
-                            onclick="togglePassword('password', 'eyeIcon')" 
-                            style="cursor: pointer; z-index: 5;"
-                            title="Show/Hide Password">
+                           style="padding-right: 40px;">
+                    <button type="button"
+                            onclick="togglePassword('password', 'eyeIcon')"
+                            style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--ink-muted); padding: 0;"
+                            title="Show/Hide password">
                         <i class="bi bi-eye" id="eyeIcon"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Session Persistence -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="form-check">
-                    <input class="form-check-input bg-dark border-secondary" type="checkbox" id="rememberMe">
-                    <label class="form-check-label text-secondary small font-mono" for="rememberMe" style="font-size: 0.74rem;">
-                        Remember workstation session
-                    </label>
-                </div>
-                <span class="badge border border-secondary text-secondary font-mono" style="font-size: 0.66rem;">
-                    <i class="bi bi-shield-check text-success me-1"></i>Zero Trust
-                </span>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="btn btn-cyber-primary w-100 d-flex align-items-center justify-content-center gap-2 mb-2 py-2">
-                <span>Unlock Investigation Desk</span>
-                <i class="bi bi-arrow-right"></i>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: var(--sp-3);">
+                Sign In <i class="bi bi-arrow-right ms-1"></i>
             </button>
         </form>
     </div>
@@ -139,64 +89,43 @@ $old = $old ?? [];
     <!-- SIGN UP PANEL -->
     <div id="panelRegister" style="display: <?= $activeMode === 'register' ? 'block' : 'none' ?>;">
         <?php if (!empty($registerError)): ?>
-            <div class="alert alert-danger py-2 px-3 small border-0 rounded-3 mb-3 d-flex align-items-center gap-2" 
-                 style="background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3) !important;">
-                <i class="bi bi-exclamation-circle-fill"></i>
-                <span><?= \Tracelabs\Core\View::escape($registerError) ?></span>
+            <div class="alert alert-danger" style="margin-bottom: var(--sp-4);">
+                <i class="bi bi-exclamation-circle me-2"></i><?= \Tracelabs\Core\View::escape($registerError) ?>
             </div>
         <?php endif; ?>
 
-        <div class="p-2 px-3 rounded-3 mb-3 font-mono small d-flex align-items-center gap-2"
-             style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.22); color: #7dd3fc; font-size: 0.72rem;">
-            <i class="bi bi-shield-plus text-info"></i>
-            <span>Creates your own isolated Detective's Desk — zero shared demo conflicts.</span>
+        <div style="background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px; padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-4); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-secondary);">
+            <i class="bi bi-info-circle me-1"></i> Creates your own isolated workspace — no shared demo conflicts.
         </div>
 
         <form action="/register" method="POST" autocomplete="off">
-            <!-- Name / Badge Alias -->
-            <div class="mb-3">
-                <label for="reg_name" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                    Name / Badge Alias
-                </label>
-                <div class="position-relative">
-                    <input type="text"
-                           class="form-control form-control-cyber"
-                           id="reg_name"
-                           name="name"
-                           value="<?= \Tracelabs\Core\View::escape($old['name'] ?? '') ?>"
-                           placeholder="e.g. Det. Jordan Hayes"
-                           minlength="2"
-                           maxlength="80"
-                           required
-                           style="padding-left: 38px;">
-                    <i class="bi bi-person-vcard position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                </div>
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="reg_name" class="form-label-auth">Name</label>
+                <input type="text"
+                       class="form-control"
+                       id="reg_name"
+                       name="name"
+                       value="<?= \Tracelabs\Core\View::escape($old['name'] ?? '') ?>"
+                       placeholder="Your full name"
+                       minlength="2"
+                       maxlength="80"
+                       required>
             </div>
 
-            <!-- Email -->
-            <div class="mb-3">
-                <label for="reg_email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                    Email Address
-                </label>
-                <div class="position-relative">
-                    <input type="email"
-                           class="form-control form-control-cyber"
-                           id="reg_email"
-                           name="email"
-                           value="<?= \Tracelabs\Core\View::escape($old['email'] ?? '') ?>"
-                           placeholder="you@university.edu"
-                           required
-                           style="padding-left: 38px;">
-                    <i class="bi bi-envelope-at position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                </div>
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="reg_email" class="form-label-auth">Email Address</label>
+                <input type="email"
+                       class="form-control"
+                       id="reg_email"
+                       name="email"
+                       value="<?= \Tracelabs\Core\View::escape($old['email'] ?? '') ?>"
+                       placeholder="you@university.edu"
+                       required>
             </div>
 
-            <!-- Role -->
-            <div class="mb-3">
-                <label for="reg_role" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                    Analyst Role
-                </label>
-                <select class="form-select form-control-cyber font-mono" id="reg_role" name="role" style="font-size: 0.85rem;">
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="reg_role" class="form-label-auth">Role</label>
+                <select class="form-select" id="reg_role" name="role">
                     <?php
                     $selectedRole = $old['role'] ?? 'Investigator';
                     $roles = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst', 'Faculty Evaluator'];
@@ -207,95 +136,74 @@ $old = $old ?? [];
                 </select>
             </div>
 
-            <!-- Password -->
-            <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label for="reg_password" class="form-label text-secondary small font-mono mb-0" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                        Security Passkey
-                    </label>
-                    <span class="text-muted font-mono" style="font-size: 0.68rem;">Min 8 chars</span>
-                </div>
-                <div class="position-relative">
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="reg_password" class="form-label-auth">Password</label>
+                <div style="position: relative;">
                     <input type="password"
-                           class="form-control form-control-cyber"
+                           class="form-control"
                            id="reg_password"
                            name="password"
-                           placeholder="Create passkey (8+ chars)..."
+                           placeholder="Min 8 characters"
                            minlength="8"
                            required
                            autocomplete="new-password"
-                           style="padding-left: 38px; padding-right: 42px;">
-                    <i class="bi bi-key-fill position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
+                           style="padding-right: 40px;">
                     <button type="button"
-                            class="btn position-absolute top-50 end-0 translate-middle-y text-secondary pe-3 border-0 bg-transparent"
                             onclick="togglePassword('reg_password', 'regEyeIcon')"
-                            style="cursor: pointer; z-index: 5;"
-                            title="Show/Hide Password">
+                            style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--ink-muted); padding: 0;"
+                            title="Show/Hide password">
                         <i class="bi bi-eye" id="regEyeIcon"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Confirm Password -->
-            <div class="mb-3">
-                <label for="reg_password_confirm" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                    Confirm Passkey
-                </label>
-                <div class="position-relative">
-                    <input type="password"
-                           class="form-control form-control-cyber"
-                           id="reg_password_confirm"
-                           name="password_confirm"
-                           placeholder="Re-enter passkey..."
-                           minlength="8"
-                           required
-                           autocomplete="new-password"
-                           style="padding-left: 38px;">
-                    <i class="bi bi-shield-lock-fill position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size: 0.85rem;"></i>
-                </div>
+            <div style="margin-bottom: var(--sp-4);">
+                <label for="reg_password_confirm" class="form-label-auth">Confirm Password</label>
+                <input type="password"
+                       class="form-control"
+                       id="reg_password_confirm"
+                       name="password_confirm"
+                       placeholder="Re-enter password"
+                       minlength="8"
+                       required
+                       autocomplete="new-password">
             </div>
 
-            <button type="submit" class="btn btn-cyber-primary w-100 d-flex align-items-center justify-content-center gap-2 mb-2 py-2">
-                <span>Initialize My Detective's Desk</span>
-                <i class="bi bi-rocket-takeoff"></i>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: var(--sp-3);">
+                Create Account <i class="bi bi-arrow-right ms-1"></i>
             </button>
         </form>
     </div>
 
-    <!-- Subtle Enterprise Footer Verification -->
-    <div class="text-center pt-3 mt-2 border-top border-secondary border-opacity-25">
-        <span class="text-muted font-mono" style="font-size: 0.7rem;">
-            <i class="bi bi-shield-lock text-info me-1"></i> End-to-End Cryptographic Provenance &bull; SHA-256 Non-Repudiation
-        </span>
+    <div class="auth-footer-text">
+        <i class="bi bi-shield-lock me-1"></i>SHA-256 Provenance &bull; Zero-Trust Session
     </div>
 </div>
 
 <script>
 function switchAuthTab(mode) {
     const isReg = (mode === 'register');
-    document.getElementById('panelLogin').style.display = isReg ? 'none' : 'block';
+    document.getElementById('panelLogin').style.display    = isReg ? 'none'  : 'block';
     document.getElementById('panelRegister').style.display = isReg ? 'block' : 'none';
 
-    const tabLogin = document.getElementById('tabLogin');
+    const tabLogin    = document.getElementById('tabLogin');
     const tabRegister = document.getElementById('tabRegister');
 
-    const activeCls = ['active', 'bg-info', 'bg-opacity-25', 'text-info', 'fw-bold', 'border', 'border-info', 'border-opacity-30'];
+    const activeStyle = 'flex: 1; padding: 8px 12px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; background: var(--bg-ruled); color: var(--ink-primary); border: none; cursor: pointer;';
+    const inactiveStyle = 'flex: 1; padding: 8px 12px; font-family: var(--font-mono); font-size: 13px; font-weight: 400; background: var(--bg-sheet); color: var(--ink-secondary); border: none; cursor: pointer;';
+
     if (isReg) {
-        tabLogin.classList.remove(...activeCls);
-        tabLogin.classList.add('text-secondary');
-        tabRegister.classList.remove('text-secondary');
-        tabRegister.classList.add(...activeCls);
+        tabLogin.setAttribute('style', inactiveStyle + ' border-right: 1px solid var(--rule-hairline);');
+        tabRegister.setAttribute('style', activeStyle);
     } else {
-        tabRegister.classList.remove(...activeCls);
-        tabRegister.classList.add('text-secondary');
-        tabLogin.classList.remove('text-secondary');
-        tabLogin.classList.add(...activeCls);
+        tabLogin.setAttribute('style', activeStyle + ' border-right: 1px solid var(--rule-hairline);');
+        tabRegister.setAttribute('style', inactiveStyle);
     }
 }
 
 function togglePassword(inputId, iconId) {
     const input = document.getElementById(inputId);
-    const icon = document.getElementById(iconId);
+    const icon  = document.getElementById(iconId);
     if (input.type === 'password') {
         input.type = 'text';
         icon.classList.remove('bi-eye');

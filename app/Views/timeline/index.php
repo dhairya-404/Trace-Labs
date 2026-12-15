@@ -2,153 +2,111 @@
 $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])));
 ?>
 
-<style>
-/* Flagged Incident Event Rows: Sleek Obsidian-Crimson */
-#eventsTable tr.is-flagged-row,
-#eventsTable tr.is-flagged-row > td,
-#eventsTable tr.table-danger,
-#eventsTable tr.table-danger > td {
-    background-color: #16080b !important;
-    --bs-table-bg: #16080b !important;
-    --bs-table-color: #f1f5f9 !important;
-    color: #f1f5f9 !important;
-    border-bottom: 1px solid rgba(239, 68, 68, 0.25) !important;
-}
-
-#eventsTable tr.is-flagged-row > td:first-child,
-#eventsTable tr.table-danger > td:first-child {
-    border-left: 3px solid #ef4444 !important;
-}
-
-#eventsTable tr.is-flagged-row:hover,
-#eventsTable tr.is-flagged-row:hover > td,
-#eventsTable tr.table-danger:hover,
-#eventsTable tr.table-danger:hover > td {
-    background-color: #240d13 !important;
-    --bs-table-hover-bg: #240d13 !important;
-}
-</style>
-
-<!-- Ingestion Confirmation Alert (Step 2 in Demo Flow) -->
+<!-- Ingestion Confirmation Alert -->
 <?php if (!empty($importedSha256)): ?>
-    <div class="alert alert-success border-success bg-dark text-light d-flex align-items-center justify-content-between p-3 mb-4 shadow" role="alert">
+    <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2" style="margin-bottom: var(--sp-4);" role="alert">
         <div class="d-flex align-items-center gap-3">
-            <i class="bi bi-shield-fill-check fs-2 text-success"></i>
+            <i class="bi bi-shield-check" style="font-size: 1.25rem;"></i>
             <div>
-                <strong class="d-block text-success font-mono">FILE INGESTION & NORMALIZATION COMPLETE</strong>
-                <span class="small text-secondary font-mono">SHA-256 Digital Fingerprint: <code class="text-info"><?= \Tracelabs\Core\View::escape($importedSha256) ?></code></span>
+                <strong style="display: block; font-size: var(--text-sm);">File ingested and normalized</strong>
+                <span style="font-size: var(--text-xs); color: var(--ink-secondary);">SHA-256: <code style="font-size: var(--text-xs);"><?= \Tracelabs\Core\View::escape($importedSha256) ?></code></span>
             </div>
         </div>
-        <span class="badge bg-success-subtle text-success border border-success-subtle font-mono px-3 py-2">TAMPER PROOF</span>
+        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--signal-low); border: 1px solid var(--tint-low-border); background: var(--bg-low); padding: 2px 8px; border-radius: 2px;">TAMPER PROOF</span>
     </div>
 <?php endif; ?>
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h3 class="fw-bold mb-1"><i class="bi bi-clock-history text-info me-2"></i>Unified Chronological Timeline</h3>
-        <p class="text-secondary small mb-0">Interactive <code>vis-timeline</code> engine consolidating multi-source logs into a singular, synchronized time sequence.</p>
+        <span class="section-label" style="margin-bottom: 4px;">Step 02</span>
+        <h1 style="font-size: var(--text-xl); margin-bottom: 4px;">Unified Chronological Timeline</h1>
+        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin: 0;">
+            Multi-source logs consolidated into a synchronized time sequence. Click any event to inspect its provenance.
+        </p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm font-mono fw-bold">
-            <i class="bi bi-shield-exclamation"></i> View Anomaly Deck (<?= $flaggedCount ?>) &rarr;
+        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
+            Anomaly Flags (<?= $flaggedCount ?>) <i class="bi bi-arrow-right ms-1"></i>
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/graph" class="btn btn-outline-warning btn-sm font-mono">
-            <i class="bi bi-diagram-3"></i> Entity Graph &rarr;
+        <a href="/investigations/<?= $investigation['id'] ?>/graph" class="btn btn-outline-secondary btn-sm">
+            Entity Graph <i class="bi bi-arrow-right ms-1"></i>
         </a>
     </div>
 </div>
 
-<!-- Prominent Active Security Threat Alert Banner (SOC Tier-1 Active Incident) -->
+<!-- Threat Alert Banner -->
 <?php if ($flaggedCount > 0): ?>
-    <div class="alert p-3 mb-4 rounded-3 d-flex align-items-center justify-content-between flex-wrap gap-3 shadow-lg" 
-         style="background: linear-gradient(90deg, rgba(69, 10, 10, 0.45) 0%, rgba(20, 5, 8, 0.6) 100%) !important; border: 1px solid rgba(239, 68, 68, 0.45) !important; box-shadow: 0 10px 30px -5px rgba(239, 68, 68, 0.15) !important;">
+    <div class="alert alert-danger d-flex align-items-center justify-content-between flex-wrap gap-3" style="margin-bottom: var(--sp-4);">
         <div class="d-flex align-items-center gap-3">
-            <div class="p-2 rounded-2 text-danger fs-3 d-flex align-items-center justify-content-center" 
-                 style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); width: 44px; height: 44px;">
-                <i class="bi bi-shield-fill-exclamation text-danger"></i>
-            </div>
+            <i class="bi bi-shield-exclamation" style="font-size: 1.25rem;"></i>
             <div>
-                <strong class="text-danger font-mono d-block fs-6" style="letter-spacing: 0.04em;">
-                    <i class="bi bi-exclamation-triangle-fill text-danger me-1"></i> <?= $flaggedCount ?> CRITICAL SECURITY THREAT ALERTS ON TIMELINE
-                </strong>
-                <span class="text-secondary small font-mono">
-                    Incident window active on <strong class="text-light">Saturday 7 Nov &bull; 02:14 &ndash; 03:25 UTC</strong>: Credential stuffing, outbound exfiltration &amp; shadow copy deletion.
+                <strong style="display: block; font-size: var(--text-sm);"><?= $flaggedCount ?> flagged events in this workspace</strong>
+                <span style="font-size: var(--text-xs); color: var(--ink-secondary);">
+                    Incident window: Saturday 7 Nov, 02:14–03:25 UTC. Credential stuffing, outbound exfiltration, shadow copy deletion.
                 </span>
             </div>
         </div>
-        <div class="d-flex gap-2">
-            <button type="button" class="btn btn-danger btn-sm font-mono fw-bold px-3 shadow" onclick="showTodaysAlerts()">
-                <i class="bi bi-crosshair me-1"></i> Jump Directly to Today's Alerts &rarr;
-            </button>
-        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="showTodaysAlerts()">
+            <i class="bi bi-crosshair me-1"></i> Jump to alerts
+        </button>
     </div>
 <?php endif; ?>
 
-<!-- vis-timeline Visualization Box with Controls -->
-<div class="card mb-4 shadow">
-    <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
+<!-- Timeline Visualization -->
+<div class="card" style="margin-bottom: var(--sp-4);">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <!-- View Mode Switcher -->
         <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-primary text-dark font-mono fw-bold">vis-timeline</span>
-            <div class="btn-group btn-group-sm ms-1" role="group" aria-label="Timeline View Mode">
-                <button type="button" class="btn btn-xs btn-outline-primary active" id="modeSwimlanesBtn" onclick="switchTimelineMode('swimlanes')" title="Categorized Domain Swimlanes">
-                    <i class="bi bi-distribute-vertical"></i> Swimlanes
-                </button>
-                <button type="button" class="btn btn-xs btn-outline-secondary" id="modeUnifiedBtn" onclick="switchTimelineMode('unified')" title="Flat Unified Stream">
-                    <i class="bi bi-water"></i> Flat Stream
-                </button>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Timeline view mode">
+                <button type="button" class="btn btn-sm btn-outline-secondary active" id="modeSwimlanesBtn" onclick="switchTimelineMode('swimlanes')" title="Categorized domain swimlanes">Swimlanes</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="modeUnifiedBtn" onclick="switchTimelineMode('unified')" title="Flat unified stream">Flat</button>
             </div>
         </div>
 
-        <!-- Zoom & Focus Presets -->
+        <!-- Zoom & Focus Controls -->
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-xs btn-danger font-mono fw-bold" onclick="showTodaysAlerts()" title="Jump directly to Today's Alerts (Sat Nov 7)">
-                    <i class="bi bi-shield-fill-exclamation me-1"></i> Today's Alerts (<?= $flaggedCount ?>)
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="showTodaysAlerts()" title="Jump to flagged events">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Alerts (<?= $flaggedCount ?>)
                 </button>
-                <button type="button" class="btn btn-xs btn-outline-danger font-mono" onclick="focusAttackWindow()" title="Focus Attack Burst Window">
-                    <i class="bi bi-crosshair"></i> Focus Window
-                </button>
-                <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="zoomPreset(1)" title="1 Hour Span">1h</button>
-                <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="zoomPreset(24)" title="24 Hour Span">24h</button>
-                <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="timelineFit()" title="Fit all events"><i class="bi bi-arrows-angle-expand"></i> Fit</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="focusAttackWindow()" title="Focus incident window">Window</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="zoomPreset(1)">1h</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="zoomPreset(24)">24h</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineFit()"><i class="bi bi-arrows-angle-expand"></i> Fit</button>
             </div>
 
-            <!-- Navigation Controls -->
             <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-outline-secondary" onclick="timelineMove(-0.3)" title="Pan Left"><i class="bi bi-chevron-left"></i></button>
-                <button type="button" class="btn btn-outline-secondary" onclick="timelineZoom(0.5)" title="Zoom In"><i class="bi bi-zoom-in"></i></button>
-                <button type="button" class="btn btn-outline-secondary" onclick="timelineZoom(-0.5)" title="Zoom Out"><i class="bi bi-zoom-out"></i></button>
-                <button type="button" class="btn btn-outline-secondary" onclick="timelineMove(0.3)" title="Pan Right"><i class="bi bi-chevron-right"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(-0.3)" title="Pan left"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(0.5)" title="Zoom in"><i class="bi bi-zoom-in"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(-0.5)" title="Zoom out"><i class="bi bi-zoom-out"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(0.3)" title="Pan right"><i class="bi bi-chevron-right"></i></button>
             </div>
 
-            <!-- Color Legend Strip -->
-            <div class="d-flex align-items-center gap-2 ms-1 small font-mono d-none d-lg-flex">
-                <span class="badge border border-primary text-info bg-dark py-1 px-2" style="font-size: 0.68rem;"><i class="bi bi-person-badge me-1"></i>Auth</span>
-                <span class="badge border border-warning text-warning bg-dark py-1 px-2" style="font-size: 0.68rem;"><i class="bi bi-hdd-network me-1"></i>Network</span>
-                <span class="badge border bg-dark py-1 px-2" style="font-size: 0.68rem; color: #2dd4bf; border-color: #0f766e;"><i class="bi bi-terminal me-1"></i>System</span>
-                <span class="badge border border-danger text-danger bg-dark py-1 px-2" style="font-size: 0.68rem;"><i class="bi bi-shield-x me-1"></i>Anomaly</span>
+            <!-- Legend -->
+            <div class="d-none d-lg-flex align-items-center gap-2" style="font-family: var(--font-mono); font-size: var(--text-xs);">
+                <span style="color: var(--cat-auth);"><i class="bi bi-person-badge me-1"></i>Auth</span>
+                <span style="color: var(--cat-network);"><i class="bi bi-hdd-network me-1"></i>Network</span>
+                <span style="color: var(--cat-system);"><i class="bi bi-terminal me-1"></i>System</span>
+                <span style="color: var(--signal-critical);"><i class="bi bi-exclamation-triangle me-1"></i>Anomaly</span>
             </div>
         </div>
     </div>
-    <div class="card-body p-2" style="background: #050812;">
+    <div class="card-body p-2" style="background: var(--bg-sheet);">
         <div id="visualization" style="height: 360px; width: 100%;"></div>
     </div>
 </div>
 
-<!-- Dynamic Real-Time Live Search & Instant Filter Bar -->
-<div class="card p-3 mb-4 shadow-sm">
+<!-- Live Search & Filter Bar -->
+<div class="card p-3" style="margin-bottom: var(--sp-4);">
     <div class="row g-2 align-items-center">
-        <!-- Live Instant Search Input -->
         <div class="col-lg-6">
             <div class="input-group">
-                <span class="input-group-text bg-black text-info font-mono" style="border-color: rgba(255, 255, 255, 0.1);">
-                    <i class="bi bi-search"></i>
-                </span>
-                <input type="text" 
-                       id="liveSearchInput" 
-                       class="form-control font-mono" 
-                       placeholder="Search events by user (e.g. 'alice'), IP, or action..." 
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text"
+                       id="liveSearchInput"
+                       class="form-control"
+                       placeholder="Search by user, IP, or action..."
                        autocomplete="off">
                 <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" onclick="clearLiveSearch()" style="display: none;" title="Clear search (Esc)">
                     <i class="bi bi-x-lg"></i>
@@ -156,48 +114,40 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
             </div>
         </div>
 
-        <!-- Quick 1-Click Filter Preset Chips -->
         <div class="col-lg-6 d-flex align-items-center justify-content-lg-end gap-1 flex-wrap">
-            <span class="text-secondary small font-mono me-1 d-none d-md-inline">Quick:</span>
-            <button type="button" class="btn btn-xs btn-danger font-mono py-1 px-2 fw-bold" id="flaggedOnlyBtn" onclick="showTodaysAlerts()" title="Jump to Today's Alerts (Sat Nov 7)">
-                <i class="bi bi-shield-fill-exclamation me-1"></i> Today's Alerts (<?= $flaggedCount ?>)
-            </button>
-            <button type="button" class="btn btn-xs btn-outline-secondary font-mono py-1 px-2" onclick="setQuickSearch('alice')">alice</button>
-            <button type="button" class="btn btn-xs btn-outline-secondary font-mono py-1 px-2" onclick="setQuickSearch('admin.finance')">admin.finance</button>
-            <button type="button" class="btn btn-xs btn-outline-secondary font-mono py-1 px-2" onclick="setQuickSearch('198.51')">198.51.x</button>
-            <button type="button" class="btn btn-xs btn-outline-secondary font-mono py-1 px-2" onclick="setQuickSearch('login_failed')">failed_logins</button>
-            <button type="button" class="btn btn-xs btn-outline-info font-mono py-1 px-2" onclick="clearLiveSearch()">Reset</button>
+            <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);" class="d-none d-md-inline me-1">Quick:</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="flaggedOnlyBtn" onclick="showTodaysAlerts()">Alerts (<?= $flaggedCount ?>)</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('alice')">alice</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('admin.finance')">admin.finance</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('198.51')">198.51.x</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('login_failed')">failed_logins</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearLiveSearch()">Reset</button>
         </div>
     </div>
 
-    <!-- Real-time Synchronization Status Bar -->
-    <div class="d-flex justify-content-between align-items-center mt-2 px-1 font-mono small text-secondary">
-        <span id="matchCounterText" class="text-light">
-            Showing all <strong class="text-info"><?= count($events) ?></strong> events
+    <div class="d-flex justify-content-between align-items-center mt-2 px-1" style="font-family: var(--font-mono); font-size: var(--text-xs);">
+        <span id="matchCounterText" style="color: var(--ink-secondary);">
+            Showing all <strong style="color: var(--signal-info);"><?= count($events) ?></strong> events
         </span>
-        <span class="text-muted small" style="font-size: 0.72rem;">
-            <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Live filter synced with vis-timeline
-        </span>
+        <span style="color: var(--ink-muted);" class="d-none d-md-inline">Filter synced with timeline</span>
     </div>
 </div>
 
-<!-- Normalized Events Tabular View with Provenance Links -->
-<div class="card shadow">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <h5 class="fw-bold mb-0 font-mono">
-            <i class="bi bi-list-columns-reverse text-info me-2"></i>Normalized Event Sequence
-        </h5>
-        <span class="text-secondary small font-mono">Click any row to open the Event Provenance Inspector</span>
+<!-- Normalized Events Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Normalized Event Sequence</span>
+        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);">Click a row to open the provenance inspector</span>
     </div>
     <div class="card-body p-0">
         <?php if (empty($events)): ?>
-            <div class="p-5 text-center text-secondary">
-                <p>No events found in this investigation workspace yet.</p>
-                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to Ingestion Desk</a>
+            <div class="text-center" style="padding: var(--sp-12); color: var(--ink-secondary);">
+                <p style="margin-bottom: var(--sp-3);">No events ingested. Ingest a log file to begin.</p>
+                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to ingestion</a>
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="table table-cyber table-hover mb-0 align-middle" id="eventsTable">
+                <table class="table table-cyber mb-0 align-middle" id="eventsTable">
                     <thead>
                         <tr>
                             <th>#</th>
@@ -207,13 +157,13 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                             <th>Device</th>
                             <th>Action</th>
                             <th>Status</th>
-                            <th>Detection Flag</th>
+                            <th>Flag</th>
                             <th>Provenance</th>
                         </tr>
                     </thead>
-                    <tbody class="font-mono small" id="eventsTableBody">
+                    <tbody id="eventsTableBody">
                         <?php foreach ($events as $ev): ?>
-                            <tr class="event-row <?= $ev['is_flagged'] ? 'is-flagged-row' : '' ?>" 
+                            <tr class="event-row <?= $ev['is_flagged'] ? 'is-flagged-row' : '' ?>"
                                 data-id="<?= $ev['id'] ?>"
                                 data-account="<?= strtolower($ev['account']) ?>"
                                 data-ip="<?= strtolower($ev['ip_address']) ?>"
@@ -221,51 +171,53 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                                 data-action="<?= strtolower($ev['action']) ?>"
                                 data-details="<?= strtolower(htmlspecialchars($ev['details'], ENT_QUOTES)) ?>"
                                 data-flagged="<?= $ev['is_flagged'] ? '1' : '0' ?>"
-                                onclick="openEventModal(<?= $ev['id'] ?>)">
-                                <td><?= $ev['id'] ?></td>
-                                <td class="text-info col-ts"><?= $ev['timestamp'] ?></td>
-                                <td class="fw-semibold text-light col-account"><?= \Tracelabs\Core\View::escape($ev['account']) ?></td>
+                                onclick="openEventModal(<?= $ev['id'] ?>)"
+                                style="cursor: pointer;">
+                                <td style="color: var(--ink-muted);"><?= $ev['id'] ?></td>
+                                <td class="col-ts" style="color: var(--signal-info);"><?= $ev['timestamp'] ?></td>
+                                <td class="col-account" style="font-weight: 500;"><?= \Tracelabs\Core\View::escape($ev['account']) ?></td>
                                 <td class="col-ip">
                                     <?php if (!str_starts_with($ev['ip_address'], '10.') && $ev['ip_address'] !== '127.0.0.1' && $ev['ip_address'] !== '0.0.0.0'): ?>
-                                        <span class="badge badge-cyber-danger font-mono"><?= $ev['ip_address'] ?></span>
+                                        <span class="badge badge-cyber-danger"><?= $ev['ip_address'] ?></span>
                                     <?php else: ?>
-                                        <span class="text-secondary"><?= $ev['ip_address'] ?></span>
+                                        <span style="color: var(--ink-secondary);"><?= $ev['ip_address'] ?></span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="text-secondary col-device"><?= \Tracelabs\Core\View::escape($ev['device_id']) ?></td>
+                                <td class="col-device" style="color: var(--ink-secondary);"><?= \Tracelabs\Core\View::escape($ev['device_id']) ?></td>
                                 <td class="col-action">
-                                    <span class="badge <?= in_array($ev['action'], ['privilege_escalation', 'data_export', 'shadow_copy_delete', 'file_download_bulk']) ? 'badge-cyber-danger' : 'border border-secondary border-opacity-40 text-secondary bg-dark' ?> font-mono">
+                                    <span class="badge <?= in_array($ev['action'], ['privilege_escalation', 'data_export', 'shadow_copy_delete', 'file_download_bulk']) ? 'badge-cyber-danger' : '' ?>"
+                                          style="<?= in_array($ev['action'], ['privilege_escalation', 'data_export', 'shadow_copy_delete', 'file_download_bulk']) ? '' : 'background: var(--bg-ruled); color: var(--ink-secondary); border: 1px solid var(--rule-hairline);' ?>">
                                         <?= \Tracelabs\Core\View::escape($ev['action']) ?>
                                     </span>
                                 </td>
                                 <td>
-                                    <span class="badge <?= str_contains($ev['status'], 'fail') ? 'badge-cyber-danger' : 'badge-cyber-success' ?> font-mono">
+                                    <span class="badge <?= str_contains($ev['status'], 'fail') ? 'badge-cyber-danger' : 'badge-cyber-success' ?>">
                                         <?= \Tracelabs\Core\View::escape($ev['status']) ?>
                                     </span>
                                 </td>
                                 <td>
                                     <?php if ($ev['is_flagged']): ?>
-                                        <span class="badge badge-cyber-danger font-mono d-inline-flex align-items-center gap-1" title="<?= \Tracelabs\Core\View::escape($ev['flag_rule']) ?>">
-                                            <i class="bi bi-exclamation-triangle-fill"></i> Flagged
+                                        <span class="badge badge-cyber-danger" title="<?= \Tracelabs\Core\View::escape($ev['flag_rule']) ?>">
+                                            <i class="bi bi-exclamation-triangle"></i> Flagged
                                         </span>
                                     <?php else: ?>
-                                        <span class="badge border border-secondary border-opacity-30 text-muted font-mono">Normal</span>
+                                        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);">Normal</span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <button class="btn btn-xs btn-outline-info py-0 px-2 small font-mono" onclick="event.stopPropagation(); openEventModal(<?= $ev['id'] ?>)">
-                                        <i class="bi bi-eye"></i> Line <?= $ev['raw_line_number'] ?>
+                                    <button class="btn btn-sm btn-outline-secondary" style="padding: 1px 8px; font-size: var(--text-xs);" onclick="event.stopPropagation(); openEventModal(<?= $ev['id'] ?>)">
+                                        Line <?= $ev['raw_line_number'] ?>
                                     </button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
-                        
-                        <!-- Empty match message (hidden by default) -->
+
+                        <!-- Empty match message -->
                         <tr id="noMatchRow" style="display: none;">
-                            <td colspan="9" class="text-center py-5 text-secondary">
-                                <i class="bi bi-search display-6 d-block mb-2 text-muted"></i>
-                                <div class="text-light fw-bold font-mono">No events match your search query</div>
-                                <div class="small text-muted mt-1">Try another keyword or <button type="button" class="btn btn-link p-0 text-info font-mono small" onclick="clearLiveSearch()">click here to reset</button>.</div>
+                            <td colspan="9" class="text-center" style="padding: var(--sp-12); color: var(--ink-secondary);">
+                                <i class="bi bi-search" style="font-size: 1.5rem; display: block; margin-bottom: var(--sp-2); color: var(--ink-muted);"></i>
+                                <div style="font-weight: 600; color: var(--ink-primary);">No events match your search</div>
+                                <div style="font-size: var(--text-xs); color: var(--ink-muted); margin-top: 4px;">Try another keyword or <button type="button" style="background: none; border: none; color: var(--signal-info); cursor: pointer; text-decoration: underline; font-family: var(--font-mono); font-size: var(--text-xs); padding: 0;" onclick="clearLiveSearch()">reset</button>.</div>
                             </td>
                         </tr>
                     </tbody>
@@ -275,19 +227,19 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
     </div>
 </div>
 
-<!-- Modal: Event Provenance & Raw Record Inspector -->
+<!-- Event Provenance Modal -->
 <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title font-mono fw-bold" id="eventModalLabel"><i class="bi bi-file-earmark-code text-primary me-2"></i>Event Provenance Inspector</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="eventModalLabel">Event Provenance Inspector</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4" id="eventModalBody">
-                <div class="text-center py-4 text-secondary"><div class="spinner-border spinner-border-sm" role="status"></div> Loading event metadata...</div>
+                <div class="text-center" style="padding: var(--sp-8) 0; color: var(--ink-secondary);"><div class="spinner-border spinner-border-sm" role="status"></div> Loading event metadata...</div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close Inspector</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -304,7 +256,6 @@ const totalEventsCount = <?= count($events) ?>;
 let filterFlaggedOnly = false;
 
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Initialize vis-timeline with Swimlanes & Chips
     const container = document.getElementById('visualization');
     if (container) {
         fetch('/investigations/<?= $investigation['id'] ?>/timeline/data')
@@ -320,7 +271,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
 
                 if (items.length === 0) {
-                    container.innerHTML = '<div class="text-center py-5 text-secondary">No timeline events recorded yet.</div>';
+                    container.innerHTML = '<div class="text-center" style="padding: var(--sp-8); color: var(--ink-secondary);">No timeline events recorded yet.</div>';
                     return;
                 }
 
@@ -328,13 +279,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 rawTimelineGroups = groups;
                 timelineDataSet = new vis.DataSet(items);
                 timelineGroupsDataSet = new vis.DataSet(groups);
-                
+
                 const options = {
                     height: '350px',
                     stack: true,
                     showCurrentTime: false,
-                    zoomMin: 1000 * 10, // 10 seconds
-                    zoomMax: 1000 * 60 * 60 * 24 * 60, // 60 days
+                    zoomMin: 1000 * 10,
+                    zoomMax: 1000 * 60 * 60 * 24 * 60,
                     margin: { item: { horizontal: 6, vertical: 8 }, axis: 8 },
                     orientation: 'top',
                     groupHeightMode: 'auto',
@@ -342,16 +293,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     multiselect: false
                 };
 
-                // Initialize with swimlane groups
                 timelineInstance = new vis.Timeline(container, timelineDataSet, timelineGroupsDataSet, options);
-                
+
                 timelineInstance.on('select', function(properties) {
                     if (properties.items.length > 0) {
                         openEventModal(properties.items[0]);
                     }
                 });
 
-                // Auto-fit or focus alerts if requested
                 const urlParams = new URLSearchParams(window.location.search);
                 if (urlParams.get('focus') === 'alerts' || urlParams.get('filter') === 'flagged') {
                     setTimeout(showTodaysAlerts, 250);
@@ -362,14 +311,11 @@ document.addEventListener('DOMContentLoaded', function() {
             .catch(err => console.error('Timeline error:', err));
     }
 
-    // 2. Setup Real-time Dynamic Live Search Listener
     const searchInput = document.getElementById('liveSearchInput');
     if (searchInput) {
         searchInput.addEventListener('input', function() {
             performLiveFilter();
         });
-
-        // Esc key to clear
         searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 clearLiveSearch();
@@ -378,7 +324,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Switch between Categorized Swimlanes and Flat Stream
 function switchTimelineMode(mode) {
     if (!timelineInstance) return;
     currentViewMode = mode;
@@ -387,49 +332,38 @@ function switchTimelineMode(mode) {
 
     if (mode === 'swimlanes') {
         timelineInstance.setGroups(timelineGroupsDataSet);
-        if (swimBtn) { swimBtn.classList.add('active', 'btn-outline-primary'); swimBtn.classList.remove('btn-outline-secondary'); }
-        if (uniBtn) { uniBtn.classList.remove('active', 'btn-outline-primary'); uniBtn.classList.add('btn-outline-secondary'); }
+        if (swimBtn) { swimBtn.classList.add('active'); swimBtn.classList.remove('btn-outline-secondary'); swimBtn.classList.add('btn-primary'); }
+        if (uniBtn) { uniBtn.classList.remove('active'); uniBtn.classList.add('btn-outline-secondary'); uniBtn.classList.remove('btn-primary'); }
     } else {
         timelineInstance.setGroups(null);
-        if (uniBtn) { uniBtn.classList.add('active', 'btn-outline-primary'); uniBtn.classList.remove('btn-outline-secondary'); }
-        if (swimBtn) { swimBtn.classList.remove('active', 'btn-outline-primary'); swimBtn.classList.add('btn-outline-secondary'); }
+        if (uniBtn) { uniBtn.classList.add('active'); uniBtn.classList.remove('btn-outline-secondary'); uniBtn.classList.add('btn-primary'); }
+        if (swimBtn) { swimBtn.classList.remove('active'); swimBtn.classList.add('btn-outline-secondary'); swimBtn.classList.remove('btn-primary'); }
     }
 }
 
-// 🎯 Jump straight to Today's Active Security Alerts (Saturday 7 Nov)
 function showTodaysAlerts() {
-    // 1. Clear any conflicting search query (such as 'alice') that would filter out the Saturday threats
     const searchInput = document.getElementById('liveSearchInput');
-    if (searchInput) {
-        searchInput.value = '';
-    }
-    
-    // 2. Activate flagged-only mode
+    if (searchInput) searchInput.value = '';
+
     filterFlaggedOnly = true;
     const btn = document.getElementById('flaggedOnlyBtn');
     if (btn) {
-        btn.classList.add('btn-danger', 'text-light');
         btn.classList.remove('btn-outline-danger');
+        btn.classList.add('btn-danger');
     }
 
-    // 3. Re-filter both table and vis-timeline
     performLiveFilter();
-
-    // 4. Smoothly pan and zoom directly into the Saturday 7 Nov attack window
     focusAttackWindow();
 }
 
-// 🎯 Focus directly into the anomaly/attack burst window (eliminates stacking & spreading events cleanly)
 function focusAttackWindow() {
     if (!timelineInstance || rawTimelineItems.length === 0) return;
-    
-    // Locate flagged anomaly events
+
     const flagged = rawTimelineItems.filter(i => i.is_flagged === true);
     if (flagged.length > 0) {
         const times = flagged.map(i => new Date(i.start).getTime());
         const minTime = Math.min(...times);
         const maxTime = Math.max(...times);
-        // Add 15-minute padding before and after so rapid bursts spread out across the viewport
         const pad = 1000 * 60 * 15;
         timelineInstance.setWindow(new Date(minTime - pad), new Date(maxTime + pad), {
             animation: { duration: 600, easingFunction: 'easeInOutQuad' }
@@ -439,7 +373,6 @@ function focusAttackWindow() {
     }
 }
 
-// Zoom into a specific hour span around current viewport center
 function zoomPreset(hours) {
     if (!timelineInstance || rawTimelineItems.length === 0) return;
     const range = timelineInstance.getWindow();
@@ -452,7 +385,6 @@ function zoomPreset(hours) {
     );
 }
 
-// Real-time Instant Filter Engine
 function performLiveFilter() {
     const searchInput = document.getElementById('liveSearchInput');
     const query = (searchInput.value || '').trim().toLowerCase();
@@ -460,7 +392,6 @@ function performLiveFilter() {
     const counterText = document.getElementById('matchCounterText');
     const noMatchRow = document.getElementById('noMatchRow');
 
-    // Toggle clear button
     clearBtn.style.display = (query.length > 0 || filterFlaggedOnly) ? 'inline-block' : 'none';
 
     let visibleCount = 0;
@@ -475,15 +406,13 @@ function performLiveFilter() {
         const details = row.getAttribute('data-details') || '';
         const isFlagged = row.getAttribute('data-flagged') === '1';
 
-        // Check search match
-        const matchesQuery = !query || 
-            account.includes(query) || 
-            ip.includes(query) || 
-            device.includes(query) || 
-            action.includes(query) || 
+        const matchesQuery = !query ||
+            account.includes(query) ||
+            ip.includes(query) ||
+            device.includes(query) ||
+            action.includes(query) ||
             details.includes(query);
 
-        // Check flagged-only filter
         const matchesFlagged = !filterFlaggedOnly || isFlagged;
 
         if (matchesQuery && matchesFlagged) {
@@ -495,27 +424,20 @@ function performLiveFilter() {
         }
     });
 
-    // Handle empty table state
     if (noMatchRow) {
         noMatchRow.style.display = (visibleCount === 0) ? '' : 'none';
     }
 
     const totalAlertsCount = rawTimelineItems.filter(i => i.is_flagged).length;
 
-    // Update Counter Feedback with Smart Guidance
     if (query) {
-        if (visibleCount > 0 && flaggedInResults === 0) {
-            counterText.innerHTML = `Showing <strong class="text-warning">${visibleCount}</strong> events for "<span class="text-info">${escapeHtml(query)}</span>" <span class="badge bg-secondary-subtle text-secondary ms-1">0 Security Alerts</span> &bull; <button type="button" class="btn btn-link btn-xs p-0 text-danger font-mono fw-bold text-decoration-none" onclick="showTodaysAlerts()"><i class="bi bi-shield-fill-exclamation text-danger me-1"></i>View Today's ${totalAlertsCount} Alerts (Sat Nov 7) &rarr;</button>`;
-        } else {
-            counterText.innerHTML = `Showing <strong class="text-warning">${visibleCount}</strong> of ${totalEventsCount} events matching "<span class="text-info">${escapeHtml(query)}</span>" ${flaggedInResults > 0 ? `<span class="badge bg-danger ms-1">⚠️ ${flaggedInResults} Alerts</span>` : ''}`;
-        }
+        counterText.innerHTML = 'Showing <strong style="color: var(--signal-critical);">' + visibleCount + '</strong> of ' + totalEventsCount + ' events matching "<strong style="color: var(--signal-info);">' + escapeHtml(query) + '</strong>"' + (flaggedInResults > 0 ? ' <span style="color: var(--signal-critical);">(' + flaggedInResults + ' flagged)</span>' : '');
     } else if (filterFlaggedOnly) {
-        counterText.innerHTML = `Showing all <strong class="text-danger">${visibleCount}</strong> Security Alerts on <strong class="text-light font-mono">Saturday 7 Nov 2026 (Today's Incident)</strong> &bull; <button type="button" class="btn btn-link btn-xs p-0 text-info font-mono" onclick="clearLiveSearch()">Reset to All Events</button>`;
+        counterText.innerHTML = 'Showing <strong style="color: var(--signal-critical);">' + visibleCount + '</strong> flagged events &bull; <button type="button" style="background: none; border: none; color: var(--signal-info); cursor: pointer; text-decoration: underline; font-family: var(--font-mono); font-size: var(--text-xs); padding: 0;" onclick="clearLiveSearch()">reset</button>';
     } else {
-        counterText.innerHTML = `Showing all <strong class="text-info">${totalEventsCount}</strong> events across timeline &bull; <button type="button" class="btn btn-link btn-xs p-0 text-danger font-mono fw-bold text-decoration-none" onclick="showTodaysAlerts()"><i class="bi bi-shield-fill-exclamation text-danger me-1"></i>Jump to Today's ${totalAlertsCount} Alerts (Sat Nov 7) &rarr;</button>`;
+        counterText.innerHTML = 'Showing all <strong style="color: var(--signal-info);">' + totalEventsCount + '</strong> events';
     }
 
-    // 3. Synchronize with vis-timeline visualization dynamically
     if (timelineInstance && timelineDataSet && rawTimelineItems.length > 0) {
         const filteredTimelineData = rawTimelineItems.filter(item => {
             const acc = (item.account || '').toLowerCase();
@@ -525,11 +447,11 @@ function performLiveFilter() {
             const dev = (item.device || '').toLowerCase();
             const isFlag = item.is_flagged === true;
 
-            const matchesQuery = !query || 
-                acc.includes(query) || 
-                ip.includes(query) || 
-                act.includes(query) || 
-                det.includes(query) || 
+            const matchesQuery = !query ||
+                acc.includes(query) ||
+                ip.includes(query) ||
+                act.includes(query) ||
+                det.includes(query) ||
                 dev.includes(query);
 
             const matchesFlagged = !filterFlaggedOnly || isFlag;
@@ -546,13 +468,12 @@ function performLiveFilter() {
     }
 }
 
-// Quick Preset Filter setter
 function setQuickSearch(val) {
     const input = document.getElementById('liveSearchInput');
     filterFlaggedOnly = false;
     const btn = document.getElementById('flaggedOnlyBtn');
     if (btn) {
-        btn.classList.remove('btn-danger', 'text-light');
+        btn.classList.remove('btn-danger');
         btn.classList.add('btn-outline-danger');
     }
     input.value = val;
@@ -560,42 +481,33 @@ function setQuickSearch(val) {
     performLiveFilter();
 }
 
-// Toggle Flagged-Only Filter
 function toggleFlaggedOnly() {
     filterFlaggedOnly = !filterFlaggedOnly;
     const btn = document.getElementById('flaggedOnlyBtn');
     const searchInput = document.getElementById('liveSearchInput');
-    
-    // If activating flagged only and current search has no alerts, clear the text so alerts show up!
+
     if (filterFlaggedOnly && searchInput && searchInput.value) {
         searchInput.value = '';
     }
 
     if (filterFlaggedOnly) {
-        if (btn) {
-            btn.classList.remove('btn-outline-danger');
-            btn.classList.add('btn-danger', 'text-light');
-        }
+        if (btn) { btn.classList.remove('btn-outline-danger'); btn.classList.add('btn-danger'); }
         performLiveFilter();
         focusAttackWindow();
     } else {
-        if (btn) {
-            btn.classList.remove('btn-danger', 'text-light');
-            btn.classList.add('btn-outline-danger');
-        }
+        if (btn) { btn.classList.remove('btn-danger'); btn.classList.add('btn-outline-danger'); }
         performLiveFilter();
         timelineFit();
     }
 }
 
-// Reset / Clear Live Search
 function clearLiveSearch() {
     const input = document.getElementById('liveSearchInput');
     if (input) input.value = '';
     filterFlaggedOnly = false;
     const btn = document.getElementById('flaggedOnlyBtn');
     if (btn) {
-        btn.classList.remove('btn-danger', 'text-light');
+        btn.classList.remove('btn-danger');
         btn.classList.add('btn-outline-danger');
     }
     performLiveFilter();
@@ -643,7 +555,7 @@ function timelineFit() {
 function openEventModal(eventId) {
     const modal = new bootstrap.Modal(document.getElementById('eventModal'));
     const body = document.getElementById('eventModalBody');
-    body.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border spinner-border-sm" role="status"></div> Fetching raw record provenance...</div>';
+    body.innerHTML = '<div class="text-center" style="padding: 32px 0; color: var(--ink-secondary);"><div class="spinner-border spinner-border-sm" role="status"></div> Fetching record...</div>';
     modal.show();
 
     fetch(`/investigations/<?= $investigation['id'] ?>/events/${eventId}`)
@@ -652,49 +564,49 @@ function openEventModal(eventId) {
             let anomalyHtml = '';
             if (ev.rule_name) {
                 anomalyHtml = `
-                    <div class="alert alert-danger border-danger bg-danger bg-opacity-10 p-3 mb-3">
-                        <div class="fw-bold text-danger mb-1 font-mono"><i class="bi bi-shield-exclamation"></i> ${ev.rule_name}</div>
-                        <div class="small">${ev.plain_english_reason}</div>
-                        ${ev.ml_anomaly_score > 0 ? `<div class="badge bg-danger mt-2 font-mono">Isolation Forest Outlier Score: ${ev.ml_anomaly_score}</div>` : ''}
+                    <div class="alert alert-danger" style="margin-bottom: 16px;">
+                        <strong style="display: block; margin-bottom: 4px;"><i class="bi bi-exclamation-triangle me-1"></i>${ev.rule_name}</strong>
+                        <div style="font-size: var(--text-sm);">${ev.plain_english_reason}</div>
+                        ${ev.ml_anomaly_score > 0 ? `<div style="margin-top: 8px; font-family: var(--font-mono); font-size: var(--text-xs);">Isolation Forest outlier score: ${ev.ml_anomaly_score}</div>` : ''}
                     </div>
                 `;
             }
 
             body.innerHTML = `
                 ${anomalyHtml}
-                <div class="row g-3 mb-3 font-mono small">
+                <div class="row g-3 mb-3" style="font-family: var(--font-mono); font-size: var(--text-sm);">
                     <div class="col-md-6">
-                        <div class="p-2 bg-black rounded border border-secondary">
-                            <span class="text-secondary d-block">Origin Log File:</span>
-                            <strong class="text-info">${ev.filename}</strong>
+                        <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
+                            <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">Origin log file</span>
+                            <strong style="color: var(--signal-info);">${ev.filename}</strong>
                         </div>
                     </div>
                     <div class="col-md-6">
-                        <div class="p-2 bg-black rounded border border-secondary">
-                            <span class="text-secondary d-block">File SHA-256 Fingerprint:</span>
-                            <code class="text-light text-break">${ev.sha256_hash.substring(0, 24)}...</code>
+                        <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
+                            <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">SHA-256 fingerprint</span>
+                            <code style="font-size: var(--text-xs); word-break: break-all;">${ev.sha256_hash.substring(0, 24)}...</code>
                         </div>
                     </div>
                 </div>
 
-                <div class="table-responsive mb-3 font-mono small">
-                    <table class="table table-bordered table-dark border-secondary">
-                        <tr><th class="w-25 text-secondary">Normalized Timestamp</th><td class="text-info">${ev.timestamp}</td></tr>
-                        <tr><th class="text-secondary">Identified Account</th><td class="text-light fw-bold">${ev.account}</td></tr>
-                        <tr><th class="text-secondary">Source IP Address</th><td><code>${ev.ip_address}</code></td></tr>
-                        <tr><th class="text-secondary">Target Device / Host</th><td>${ev.device_id}</td></tr>
-                        <tr><th class="text-secondary">Normalized Action</th><td><span class="badge bg-primary">${ev.action}</span></td></tr>
-                        <tr><th class="text-secondary">Operation Status</th><td><span class="badge bg-secondary">${ev.status}</span></td></tr>
-                        <tr><th class="text-secondary">Details</th><td>${ev.details}</td></tr>
+                <div class="table-responsive mb-3" style="font-family: var(--font-mono); font-size: var(--text-sm);">
+                    <table class="table table-cyber mb-0">
+                        <tr><th style="width: 30%;">Timestamp (UTC)</th><td style="color: var(--signal-info);">${ev.timestamp}</td></tr>
+                        <tr><th>Account</th><td style="font-weight: 500;">${ev.account}</td></tr>
+                        <tr><th>Source IP</th><td><code>${ev.ip_address}</code></td></tr>
+                        <tr><th>Device</th><td>${ev.device_id}</td></tr>
+                        <tr><th>Action</th><td><span class="badge" style="background: var(--signal-info-bg); color: var(--signal-info); border: 1px solid var(--tint-info-border);">${ev.action}</span></td></tr>
+                        <tr><th>Status</th><td><span class="badge" style="background: var(--bg-ruled); color: var(--ink-secondary); border: 1px solid var(--rule-hairline);">${ev.status}</span></td></tr>
+                        <tr><th>Details</th><td>${ev.details}</td></tr>
                     </table>
                 </div>
 
-                <div class="small text-secondary mb-1 font-mono">Original Raw Record in Source (Line #${ev.raw_line_number}):</div>
-                <pre class="bg-black text-light p-3 rounded border border-secondary font-mono small mb-0">${ev.raw_data_json || 'Raw record archived'}</pre>
+                <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Original raw record (line #${ev.raw_line_number})</div>
+                <pre style="margin: 0;">${ev.raw_data_json || 'Raw record archived'}</pre>
             `;
         })
         .catch(err => {
-            body.innerHTML = '<div class="alert alert-danger font-mono">Error retrieving event record.</div>';
+            body.innerHTML = '<div class="alert alert-danger">Error retrieving event record.</div>';
         });
 }
 </script>

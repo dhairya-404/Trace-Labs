@@ -1,80 +1,77 @@
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge border border-warning border-opacity-40 bg-warning bg-opacity-10 text-warning font-mono">STEP 03</span>
-            <span class="text-secondary small font-mono">&bull; Structural Topology</span>
-        </div>
-        <h3 class="fw-bold mb-0 text-light font-sans"><i class="bi bi-diagram-3 text-warning me-2"></i>Interactive Entity-Relationship Graph</h3>
-        <p class="text-secondary small mb-0 font-sans">Topological network correlating identity accounts, internal workstations, perimeter firewalls, and remote IP addresses.</p>
+        <span class="section-label" style="margin-bottom: 4px;">Step 03</span>
+        <h1 style="font-size: var(--text-xl); margin-bottom: 4px;">Entity Relationship Graph</h1>
+        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin: 0;">
+            Topological network correlating identity accounts, internal hosts, and remote IP addresses.
+        </p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="btn btn-outline-info btn-sm font-mono">
+        <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-clock-history me-1"></i> Timeline
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm font-mono fw-bold">
-            <i class="bi bi-shield-exclamation me-1"></i> Anomaly Deck &rarr;
+        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
+            Anomaly Flags <i class="bi bi-arrow-right ms-1"></i>
         </a>
     </div>
 </div>
 
 <div class="row g-3">
-    <!-- Graph Canvas Column -->
+    <!-- Graph Canvas -->
     <div class="col-lg-9">
-        <div class="card shadow-sm" style="border-radius: 12px; overflow: hidden;">
-            <!-- Clean Header with Controls and Minimal Legend -->
-            <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
-                <!-- Legend directly in header (Clean, unobtrusive, no floating box) -->
-                <div class="d-flex align-items-center gap-3 font-mono small text-secondary" style="font-size: 0.72rem;">
+        <div class="card" style="overflow: hidden;">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <!-- Legend -->
+                <div class="d-flex align-items-center gap-3" style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-secondary);">
                     <span class="d-flex align-items-center gap-1">
-                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #3b82f6;"></span> Account
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cat-auth); display: inline-block;"></span> Account
                     </span>
                     <span class="d-flex align-items-center gap-1">
-                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #64748b;"></span> Internal IP
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); display: inline-block;"></span> Internal IP
                     </span>
                     <span class="d-flex align-items-center gap-1">
-                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #d97706;"></span> External IP
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cat-network); display: inline-block;"></span> External IP
                     </span>
                     <span class="d-flex align-items-center gap-1">
-                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #8b5cf6;"></span> Endpoint
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--cat-system); display: inline-block;"></span> Endpoint
                     </span>
-                    <span class="d-flex align-items-center gap-1 text-danger">
-                        <span class="rounded-circle d-inline-block" style="width: 8px; height: 8px; background: #dc2626;"></span> Flagged
+                    <span class="d-flex align-items-center gap-1" style="color: var(--signal-critical);">
+                        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--signal-critical); display: inline-block;"></span> Flagged
                     </span>
                 </div>
 
                 <!-- Graph Actions -->
                 <div class="d-flex align-items-center gap-2">
                     <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-outline-secondary" onclick="cyZoom(0.25)" title="Zoom In"><i class="bi bi-zoom-in"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" onclick="cyZoom(-0.25)" title="Zoom Out"><i class="bi bi-zoom-out"></i></button>
-                        <button type="button" class="btn btn-outline-secondary font-mono" onclick="cyFit()" title="Fit">Fit</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cyZoom(0.25)" title="Zoom in"><i class="bi bi-zoom-in"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cyZoom(-0.25)" title="Zoom out"><i class="bi bi-zoom-out"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cyFit()">Fit</button>
                     </div>
-                    <div class="btn-group btn-group-sm font-mono">
-                        <button type="button" class="btn btn-outline-secondary active" onclick="changeLayout('concentric')">Concentric</button>
-                        <button type="button" class="btn btn-outline-secondary" onclick="changeLayout('cose')">Force</button>
-                        <button type="button" class="btn btn-outline-secondary" onclick="changeLayout('breadthfirst')">Tree</button>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-sm btn-outline-secondary active" onclick="changeLayout('concentric')">Concentric</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changeLayout('cose')">Force</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changeLayout('breadthfirst')">Tree</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Canvas with Subtle Radar Grid -->
-            <div class="card-body p-0 position-relative" style="background-color: #040812; background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px); background-size: 24px 24px;">
+            <div class="card-body p-0" style="background-color: var(--bg-sheet);">
                 <div id="cy" style="height: 560px; width: 100%;"></div>
             </div>
         </div>
     </div>
 
-    <!-- Right Column: Clean Entity Inspector -->
+    <!-- Entity Inspector -->
     <div class="col-lg-3">
-        <div class="card h-100 shadow-sm" style="border-radius: 12px;">
-            <div class="card-header py-2 d-flex justify-content-between align-items-center">
-                <span class="fw-semibold small font-mono text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">Entity Inspector</span>
-                <span class="badge border border-secondary text-muted font-mono" style="font-size: 0.65rem;">TELEMETRY</span>
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Entity Inspector</span>
             </div>
-            <div class="card-body p-3 font-mono" id="inspectorContent">
-                <div class="text-center text-muted py-5">
-                    <i class="bi bi-crosshair display-6 d-block mb-2 text-secondary opacity-50"></i>
-                    <p class="small mb-0">Click any entity node on the graph to inspect forensic properties and linked attack edges.</p>
+            <div class="card-body p-3" id="inspectorContent" style="font-family: var(--font-mono);">
+                <div class="text-center" style="padding: var(--sp-8) 0; color: var(--ink-muted);">
+                    <i class="bi bi-crosshair" style="font-size: 1.5rem; display: block; margin-bottom: var(--sp-2);"></i>
+                    <p style="font-size: var(--text-sm); margin: 0;">Click any node on the graph to inspect forensic properties and linked edges.</p>
                 </div>
             </div>
         </div>
@@ -84,74 +81,94 @@
 <script>
 let cyInstance = null;
 
+/* Theme-aware palette: reads CSS tokens so the graph follows light/dark */
+function graphPalette() {
+    const css = (name, fallback) => (getComputedStyle(document.documentElement).getPropertyValue(name) || fallback).trim();
+    return {
+        label:      css('--ink-secondary', '#57534E'),
+        nodeBorder: css('--bg-sheet', '#FFFFFF'),
+        suspect:    css('--signal-critical', '#B91C1C'),
+        select:     css('--focus-ring', '#1D4ED8'),
+        edge:       css('--rule-strong', '#D6D3D1')
+    };
+}
+
+function cyStyles(p) {
+    return [
+        {
+            selector: 'node',
+            style: {
+                'background-color': 'data(node_color)',
+                'label': 'data(label)',
+                'color': p.label,
+                'font-size': '10px',
+                'font-family': 'JetBrains Mono, monospace',
+                'text-valign': 'bottom',
+                'text-margin-y': 4,
+                'width': 16,
+                'height': 16,
+                'border-width': 2,
+                'border-color': p.nodeBorder
+            }
+        },
+        {
+            selector: 'node[?is_suspect]',
+            style: {
+                'background-color': p.suspect,
+                'border-color': p.suspect,
+                'border-width': 2,
+                'width': 20,
+                'height': 20
+            }
+        },
+        {
+            selector: 'node:selected',
+            style: {
+                'border-color': p.select,
+                'border-width': 3
+            }
+        },
+        {
+            selector: 'edge',
+            style: {
+                'width': 1,
+                'line-color': p.edge,
+                'target-arrow-color': p.edge,
+                'target-arrow-shape': 'triangle',
+                'curve-style': 'bezier',
+                'opacity': 0.8,
+                'arrow-scale': 0.7
+            }
+        },
+        {
+            selector: '.highlighted',
+            style: {
+                'line-color': p.select,
+                'target-arrow-color': p.select,
+                'width': 2,
+                'opacity': 1.0
+            }
+        }
+    ];
+}
+
+window.addEventListener('tracelab-theme-change', function() {
+    if (cyInstance) cyInstance.style(cyStyles(graphPalette()));
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     fetch('/investigations/<?= $investigation['id'] ?>/graph/data')
         .then(res => res.json())
         .then(elements => {
             if (elements.length === 0) {
-                document.getElementById('cy').innerHTML = '<div class="text-center py-5 text-secondary font-mono small">No entities mapped. Ingest an activity file first.</div>';
+                document.getElementById('cy').innerHTML = '<div class="text-center" style="padding: 48px 0; color: var(--ink-secondary); font-size: var(--text-sm);">No entities mapped. Ingest an activity file first.</div>';
                 return;
             }
 
             cyInstance = cytoscape({
                 container: document.getElementById('cy'),
                 elements: elements,
-                style: [
-                    {
-                        selector: 'node',
-                        style: {
-                            'background-color': 'data(node_color)',
-                            'label': 'data(label)',
-                            'color': '#cbd5e1',
-                            'font-size': '10px',
-                            'font-family': 'JetBrains Mono, monospace',
-                            'text-valign': 'bottom',
-                            'text-margin-y': 4,
-                            'width': 18,
-                            'height': 18,
-                            'border-width': 1.5,
-                            'border-color': '#1e293b'
-                        }
-                    },
-                    {
-                        selector: 'node[?is_suspect]',
-                        style: {
-                            'background-color': '#dc2626',
-                            'border-color': '#ef4444',
-                            'border-width': 2.5,
-                            'width': 22,
-                            'height': 22
-                        }
-                    },
-                    {
-                        selector: 'node:selected',
-                        style: {
-                            'border-color': '#38bdf8',
-                            'border-width': 2.5
-                        }
-                    },
-                    {
-                        selector: 'edge',
-                        style: {
-                            'width': 1.2,
-                            'line-color': '#334155',
-                            'target-arrow-color': '#334155',
-                            'target-arrow-shape': 'triangle',
-                            'curve-style': 'bezier',
-                            'opacity': 0.7,
-                            'arrow-scale': 0.8
-                        }
-                    },
-                    {
-                        selector: '.highlighted',
-                        style: {
-                            'line-color': '#38bdf8',
-                            'target-arrow-color': '#38bdf8',
-                            'width': 2.5,
-                            'opacity': 1.0
-                        }
-                    }
-                ],
+                style: cyStyles(graphPalette()),
                 layout: {
                     name: 'concentric',
                     padding: 40,
@@ -159,7 +176,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             });
 
-            // Clean click inspector
             cyInstance.on('tap', 'node', function(evt) {
                 const node = evt.target;
                 const d = node.data();
@@ -172,45 +188,47 @@ document.addEventListener('DOMContentLoaded', function() {
                 neighbors.forEach(n => {
                     const nd = n.data();
                     neighborItems.push(`
-                        <div class="d-flex justify-content-between py-1 border-bottom border-dark text-muted" style="font-size: 0.76rem;">
-                            <span class="text-truncate me-2 text-light">${nd.label}</span>
-                            <span class="text-uppercase font-mono small text-info" style="font-size: 0.65rem;">${nd.type}</span>
+                        <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--rule-hairline); font-size: var(--text-xs);">
+                            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; color: var(--ink-primary);">${nd.label}</span>
+                            <span style="text-transform: uppercase; color: var(--ink-muted); font-size: 10px;">${nd.type}</span>
                         </div>
                     `);
                 });
 
                 const inspector = document.getElementById('inspectorContent');
                 inspector.innerHTML = `
-                    <div class="mb-3">
-                        <div class="text-uppercase text-muted" style="font-size: 0.68rem; letter-spacing: 0.05em;">${d.type}</div>
-                        <div class="fw-semibold text-light text-break" style="font-size: 0.95rem;">${d.label}</div>
-                        <div class="mt-1">
-                            ${d.is_suspect ? '<span class="badge border border-danger border-opacity-40 text-danger bg-danger bg-opacity-10">Flagged Threat Node</span>' : '<span class="badge border border-secondary text-secondary">Normal Entity</span>'}
+                    <div style="margin-bottom: var(--sp-3);">
+                        <div style="text-transform: uppercase; color: var(--ink-muted); font-size: var(--text-xs); letter-spacing: 0.06em; margin-bottom: 2px;">${d.type}</div>
+                        <div style="font-weight: 600; color: var(--ink-primary); word-break: break-all; font-size: var(--text-base);">${d.label}</div>
+                        <div style="margin-top: var(--sp-1);">
+                            ${d.is_suspect
+                                ? '<span style="background: var(--bg-critical); color: var(--signal-critical); border: 1px solid var(--tint-critical-border); font-size: var(--text-xs); font-weight: 600; padding: 2px 8px; border-radius: 2px; text-transform: uppercase;">Flagged</span>'
+                                : '<span style="background: var(--bg-ruled); color: var(--ink-secondary); border: 1px solid var(--rule-hairline); font-size: var(--text-xs); padding: 2px 8px; border-radius: 2px;">Normal</span>'}
                         </div>
                     </div>
 
-                    <div class="py-2 border-top border-bottom border-secondary border-opacity-25 mb-3" style="font-size: 0.78rem;">
-                        <div class="d-flex justify-content-between py-1">
-                            <span class="text-muted">Total Events:</span>
-                            <span class="text-light fw-bold">${d.event_count}</span>
+                    <div style="border-top: 1px solid var(--rule-hairline); border-bottom: 1px solid var(--rule-hairline); padding: var(--sp-2) 0; margin-bottom: var(--sp-3); font-size: var(--text-xs);">
+                        <div style="display: flex; justify-content: space-between; padding: 3px 0;">
+                            <span style="color: var(--ink-muted);">Total events:</span>
+                            <span style="font-weight: 600; color: var(--ink-primary);">${d.event_count}</span>
                         </div>
-                        <div class="d-flex justify-content-between py-1">
-                            <span class="text-muted">First Observed:</span>
-                            <span class="text-light">${d.first_seen.substring(11, 19)}</span>
+                        <div style="display: flex; justify-content: space-between; padding: 3px 0;">
+                            <span style="color: var(--ink-muted);">First observed:</span>
+                            <span style="color: var(--ink-primary);">${d.first_seen.substring(11, 19)}</span>
                         </div>
-                        <div class="d-flex justify-content-between py-1">
-                            <span class="text-muted">Last Observed:</span>
-                            <span class="text-light">${d.last_seen.substring(11, 19)}</span>
+                        <div style="display: flex; justify-content: space-between; padding: 3px 0;">
+                            <span style="color: var(--ink-muted);">Last observed:</span>
+                            <span style="color: var(--ink-primary);">${d.last_seen.substring(11, 19)}</span>
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <div class="text-muted text-uppercase mb-2" style="font-size: 0.68rem; letter-spacing: 0.05em;">Connected Entities (${neighbors.length})</div>
-                        ${neighborItems.length ? neighborItems.join('') : '<div class="text-muted small">No direct links</div>'}
+                    <div style="margin-bottom: var(--sp-3);">
+                        <div style="text-transform: uppercase; color: var(--ink-muted); font-size: var(--text-xs); letter-spacing: 0.06em; margin-bottom: var(--sp-2);">Connected entities (${neighbors.length})</div>
+                        ${neighborItems.length ? neighborItems.join('') : '<div style="color: var(--ink-muted); font-size: var(--text-xs);">No direct links</div>'}
                     </div>
 
-                    <a href="/investigations/<?= $investigation['id'] ?>/timeline?${d.type === 'ip' ? 'ip' : 'account'}=${encodeURIComponent(d.label)}" class="btn btn-cyber-primary btn-sm w-100 font-mono" style="font-size: 0.75rem;">
-                        Filter in Timeline &rarr;
+                    <a href="/investigations/<?= $investigation['id'] ?>/timeline?${d.type === 'ip' ? 'ip' : 'account'}=${encodeURIComponent(d.label)}" class="btn btn-sm btn-outline-secondary w-100" style="font-size: var(--text-xs);">
+                        Filter in Timeline <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 `;
             });
