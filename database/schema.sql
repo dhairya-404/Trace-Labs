@@ -7,7 +7,14 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(128) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(64) DEFAULT 'Investigator',
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    bucket VARCHAR(128) PRIMARY KEY,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    reset_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS investigations (

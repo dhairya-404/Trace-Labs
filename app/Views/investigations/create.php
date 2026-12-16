@@ -15,6 +15,7 @@
             </div>
 
             <form action="/investigations" method="POST" autocomplete="off">
+                <?= \Tracelabs\Core\Security::csrfField() ?>
                 <div class="mb-3">
                     <label for="title" class="form-label small font-mono text-secondary mb-1" style="font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase;">
                         Investigation Title <span class="text-danger">*</span>

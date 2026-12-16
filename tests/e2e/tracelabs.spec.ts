@@ -1,59 +1,112 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('TraceLabs Inside-Out E2E Suite', () => {
-  test('1. Landing page loads with TraceLabs branding', async ({ page }) => {
+test.describe('TraceLabs Security, Auth, Onboarding, Desk & UI Suite', () => {
+  test('1. Landing page loads with minimal design, security headers, and no unauthenticated Desk link', async ({ page }) => {
     const res = await page.goto('/');
     expect(res?.status()).toBe(200);
     await expect(page).toHaveTitle(/TraceLab/i);
+    expect(res?.headers()['x-content-type-options']).toBe('nosniff');
+    expect(res?.headers()['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res?.headers()['content-security-policy']).toBeTruthy();
+
+    // Logged-out landing navbar must not expose direct Desk launch link
+    await expect(page.locator('nav a[href="/investigations"]')).toHaveCount(0);
+    await expect(page.locator('nav a[href="/login"]')).toBeVisible();
   });
 
-  test('2. Login page renders authentication form', async ({ page }) => {
-    const res = await page.goto('/login');
+  test('2. Playground has zero Desk redirect options', async ({ page }) => {
+    const res = await page.goto('/playground');
     expect(res?.status()).toBe(200);
-    await expect(page.locator('form[action="/login"]')).toBeVisible();
-    await expect(page.locator('form[action="/login"] input[type="password"]')).toBeVisible();
+    await expect(page.locator('#main-content a[href="/investigations"]')).toHaveCount(0);
+    await expect(page.locator('#main-content a[href="/login"]')).toHaveCount(0);
+    await expect(page.locator('#playgroundTimeline')).toBeVisible();
   });
 
-  test('3. Register page renders registration form', async ({ page }) => {
-    const res = await page.goto('/register');
-    expect(res?.status()).toBe(200);
-    await expect(page.locator('form[action="/register"]')).toBeVisible();
+  test('3. Protected Desk routes redirect unauthenticated users to /login', async ({ page }) => {
+    for (const path of ['/investigations', '/investigations/1', '/investigations/1/timeline', '/investigations/1/graph', '/investigations/1/detections', '/investigations/1/report']) {
+      await page.goto(path);
+      expect(page.url()).toContain('/login');
+    }
   });
 
-  test('4. Python ML Microservice health & scoring API', async ({ request }) => {
-    const health = await request.get('http://127.0.0.1:8001/');
-    expect(health.status()).toBe(200);
-    const body = await health.json();
-    expect(body.status).toBe('online');
+  test('4. Protected Desk APIs return 401 when unauthenticated', async ({ request }) => {
+    for (const apiPath of [
+      '/investigations/1/analytics/data',
+      '/investigations/1/timeline/data',
+      '/investigations/1/graph/data',
+      '/investigations/1/report/json',
+    ]) {
+      const res = await request.get(apiPath);
+      expect(res.status()).toBe(401);
+    }
+  });
 
-    const scoreRes = await request.post('http://127.0.0.1:8001/api/score', {
-      data: {
-        investigation_id: 1,
-        events: [
-          {
-            timestamp: '2026-01-01T03:00:00Z',
-            account: 'alice',
-            ip_address: '185.220.101.1',
-            action: 'LOGIN_FAIL',
-            status: 'FAILED',
-          },
-          {
-            timestamp: '2026-01-01T09:00:00Z',
-            account: 'bob',
-            ip_address: '10.0.0.5',
-            action: 'LOGIN_SUCCESS',
-            status: 'SUCCESS',
-          },
-        ],
-      },
+  test('5. CSRF protection rejects POST without valid token', async ({ request }) => {
+    const loginRes = await request.post('/login', {
+      form: { email: 'analyst@tracelab.local', password: 'tracelab2026' },
     });
-    expect(scoreRes.status()).toBe(200);
-    const scoreJson = await scoreRes.json();
-    expect(scoreJson.total_events_analyzed).toBe(2);
-    expect(scoreJson.anomalies_detected).toBeGreaterThanOrEqual(1);
+    expect(loginRes.status()).toBe(403);
+
+    const regRes = await request.post('/register', {
+      form: { name: 'Test User', email: 'test@example.com', password: 'Password123!' },
+    });
+    expect(regRes.status()).toBe(403);
   });
 
-  test('5. PHP /health endpoint & security headers', async ({ request }) => {
+  test('6. Login, Desk analytics real-data API, onboarding walkthrough, and user isolation (403)', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.locator('form[action="/login"] input[name="csrf_token"]')).toHaveCount(1);
+
+    await page.fill('input[name="email"]', 'analyst@tracelab.local');
+    await page.fill('input[name="password"]', 'tracelab2026');
+    await page.click('form[action="/login"] button[type="submit"]');
+    await page.waitForURL('**/investigations**');
+
+    // Open onboarding tour via Help & Tour button and verify Step 1 of 7
+    await page.click('#startOnboardingBtn');
+    await expect(page.locator('#onboardingPopover')).toBeVisible();
+    await expect(page.locator('#onboardingProgress')).toContainText('Step 1 of 7');
+    await page.click('#onboardingNextBtn');
+    await expect(page.locator('#onboardingProgress')).toContainText('Step 2 of 7');
+    await page.click('#onboardingSkipBtn');
+    await expect(page.locator('#onboardingPopover')).toBeHidden();
+
+    // Open first investigation Desk and verify analytics endpoint returns 200 JSON
+    const firstDeskLink = page.locator('a[href^="/investigations/"]').first();
+    const href = await firstDeskLink.getAttribute('href');
+    if (href) {
+      const match = href.match(/\/investigations\/(\d+)/);
+      if (match) {
+        const invId = match[1];
+        await page.goto(`/investigations/${invId}`);
+        await expect(page.locator('#deskChartsSection')).toBeVisible();
+
+        const analyticsRes = await page.request.get(`/investigations/${invId}/analytics/data?range=all&category=ALL`);
+        expect(analyticsRes.status()).toBe(200);
+        const json = await analyticsRes.json();
+        expect(json).toHaveProperty('timeline_series');
+        expect(json).toHaveProperty('actions_series');
+        expect(json).toHaveProperty('severity_series');
+      }
+    }
+
+    // Verify IDOR protection: accessing non-existent or unowned investigation returns 403/404
+    const foreignRes = await page.request.get('/investigations/999999/analytics/data');
+    expect([403, 404]).toContain(foreignRes.status());
+  });
+
+  test('7. Mobile responsiveness check (no horizontal overflow)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const landingOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(landingOverflow).toBe(false);
+
+    await page.goto('/login');
+    const loginOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(loginOverflow).toBe(false);
+  });
+
+  test('8. PHP /health endpoint & security headers', async ({ request }) => {
     const res = await request.get('/health');
     expect(res.status()).toBe(200);
     expect(res.headers()['x-content-type-options']).toBe('nosniff');

@@ -35,6 +35,7 @@
             <?php endif; ?>
 
             <form action="/investigations/<?= $investigation['id'] ?>/import" method="POST" enctype="multipart/form-data">
+                <?= \Tracelabs\Core\Security::csrfField() ?>
                 <div class="mb-4">
                     <label for="log_file" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase;">
                         Select Evidence File (.csv or .json)
@@ -73,6 +74,7 @@
                 <!-- Scenario 1: Brute Force Attack -->
                 <div class="col-md-6">
                     <form action="/investigations/<?= $investigation['id'] ?>/import" method="POST">
+                        <?= \Tracelabs\Core\Security::csrfField() ?>
                         <input type="hidden" name="sample_dataset" value="auth">
                         <button type="submit" class="card hover-card-elevate w-100 text-start p-3 h-100" style="border: 1px solid rgba(239, 68, 68, 0.3) !important; background: #080d1a !important; cursor: pointer;">
                             <div class="d-flex justify-content-between align-items-start mb-2">
@@ -90,6 +92,7 @@
                 <!-- Scenario 2: Firewall Flow & Exfil -->
                 <div class="col-md-6">
                     <form action="/investigations/<?= $investigation['id'] ?>/import" method="POST">
+                        <?= \Tracelabs\Core\Security::csrfField() ?>
                         <input type="hidden" name="sample_dataset" value="firewall">
                         <button type="submit" class="card hover-card-elevate w-100 text-start p-3 h-100" style="border: 1px solid rgba(245, 158, 11, 0.3) !important; background: #080d1a !important; cursor: pointer;">
                             <div class="d-flex justify-content-between align-items-start mb-2">
@@ -107,6 +110,7 @@
                 <!-- Scenario 3: Insider Threat -->
                 <div class="col-md-6">
                     <form action="/investigations/<?= $investigation['id'] ?>/import" method="POST">
+                        <?= \Tracelabs\Core\Security::csrfField() ?>
                         <input type="hidden" name="sample_dataset" value="insider">
                         <button type="submit" class="card hover-card-elevate w-100 text-start p-3 h-100" style="border: 1px solid rgba(56, 189, 248, 0.3) !important; background: #080d1a !important; cursor: pointer;">
                             <div class="d-flex justify-content-between align-items-start mb-2">
@@ -124,6 +128,7 @@
                 <!-- Scenario 4: Clean Normal Day -->
                 <div class="col-md-6">
                     <form action="/investigations/<?= $investigation['id'] ?>/import" method="POST">
+                        <?= \Tracelabs\Core\Security::csrfField() ?>
                         <input type="hidden" name="sample_dataset" value="baseline">
                         <button type="submit" class="card hover-card-elevate w-100 text-start p-3 h-100" style="border: 1px solid rgba(16, 185, 129, 0.3) !important; background: #080d1a !important; cursor: pointer;">
                             <div class="d-flex justify-content-between align-items-start mb-2">

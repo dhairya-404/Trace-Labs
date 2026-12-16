@@ -46,6 +46,9 @@ class InvestigationController extends Controller
         if ($userId === null) {
             return;
         }
+        if (!$this->requireCsrf($request)) {
+            return;
+        }
 
         $title = trim((string)$request->post('title'));
         $description = trim((string)$request->post('description'));
@@ -87,6 +90,127 @@ class InvestigationController extends Controller
             'entities' => $entities,
             'events' => array_slice($events, 0, 10),
             'totalEvents' => count($events)
+        ]);
+    }
+
+    /**
+     * Real-data analytics endpoint for Desk charts (authenticated & ownership-checked).
+     */
+    public function analyticsData(Request $request, array $params): void
+    {
+        $id = (int)$params['id'];
+        $investigation = $this->requireOwnedInvestigation($id, true);
+        if (!$investigation) {
+            return;
+        }
+
+        $range = (string)$request->get('range', 'all');
+        $category = strtoupper(trim((string)$request->get('category', 'ALL')));
+
+        $events = Event::getByInvestigation($id);
+        $findings = Investigation::getFindings($id);
+
+        // Optional date range filter relative to latest event timestamp
+        $cutoffTs = null;
+        if ($range !== 'all' && !empty($events)) {
+            $timestamps = array_filter(array_map(fn($e) => strtotime((string)$e['timestamp']), $events));
+            if (!empty($timestamps)) {
+                $maxTs = max($timestamps);
+                $cutoffTs = match ($range) {
+                    '1h' => $maxTs - 3600,
+                    '24h' => $maxTs - 86400,
+                    '7d' => $maxTs - 604800,
+                    default => null
+                };
+            }
+        }
+
+        $filteredEvents = array_values(array_filter($events, function ($e) use ($cutoffTs, $category) {
+            if ($cutoffTs !== null) {
+                $ts = strtotime((string)$e['timestamp']);
+                if ($ts === false || $ts < $cutoffTs) {
+                    return false;
+                }
+            }
+            if ($category !== 'ALL' && $category !== '') {
+                $action = strtoupper((string)($e['action'] ?? ''));
+                $cat = match (true) {
+                    str_contains($action, 'LOGIN') || str_contains($action, 'AUTH') || str_contains($action, 'LOGOUT') => 'AUTH',
+                    str_contains($action, 'FIREWALL') || str_contains($action, 'EXFIL') || str_contains($action, 'OUTBOUND') || str_contains($action, 'NETWORK') => 'NETWORK',
+                    default => 'SYSTEM'
+                };
+                if ($cat !== $category) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        $filteredEventIds = array_flip(array_map(fn($e) => (int)$e['id'], $filteredEvents));
+        $filteredFindings = array_values(array_filter($findings, fn($f) => isset($filteredEventIds[(int)$f['event_id']])));
+
+        // 1. Hourly timeline buckets
+        $buckets = [];
+        foreach ($filteredEvents as $e) {
+            $ts = strtotime((string)$e['timestamp']);
+            $label = $ts ? gmdate('M d H:00', $ts) : substr((string)$e['timestamp'], 0, 13);
+            if (!isset($buckets[$label])) {
+                $buckets[$label] = ['total' => 0, 'flagged' => 0, 'ts' => $ts ?: 0];
+            }
+            $buckets[$label]['total']++;
+            if (!empty($e['is_flagged'])) {
+                $buckets[$label]['flagged']++;
+            }
+        }
+        uasort($buckets, fn($a, $b) => $a['ts'] <=> $b['ts']);
+
+        // 2. Top actions breakdown
+        $actionCounts = [];
+        foreach ($filteredEvents as $e) {
+            $act = (string)($e['action'] ?? 'unknown');
+            $actionCounts[$act] = ($actionCounts[$act] ?? 0) + 1;
+        }
+        arsort($actionCounts);
+        $topActions = array_slice($actionCounts, 0, 8, true);
+
+        // 3. Severity & Detection Source breakdown
+        $severityCounts = ['CRITICAL' => 0, 'HIGH' => 0, 'MEDIUM' => 0, 'LOW' => 0];
+        $sourceCounts = ['RULE_BASED' => 0, 'MACHINE_LEARNING' => 0];
+        foreach ($filteredFindings as $f) {
+            $sev = strtoupper((string)($f['severity'] ?? 'MEDIUM'));
+            if (isset($severityCounts[$sev])) {
+                $severityCounts[$sev]++;
+            }
+            $src = (string)($f['detection_source'] ?? '');
+            if (isset($sourceCounts[$src])) {
+                $sourceCounts[$src]++;
+            }
+        }
+
+        $this->json([
+            'investigation_id' => $id,
+            'filters' => ['range' => $range, 'category' => $category],
+            'summary' => [
+                'events' => count($filteredEvents),
+                'findings' => count($filteredFindings)
+            ],
+            'timeline_series' => [
+                'labels' => array_keys($buckets),
+                'total' => array_values(array_map(fn($b) => $b['total'], $buckets)),
+                'flagged' => array_values(array_map(fn($b) => $b['flagged'], $buckets)),
+            ],
+            'actions_series' => [
+                'labels' => array_keys($topActions),
+                'counts' => array_values($topActions),
+            ],
+            'severity_series' => [
+                'labels' => array_keys($severityCounts),
+                'counts' => array_values($severityCounts),
+            ],
+            'source_series' => [
+                'labels' => ['Rule-Based', 'Isolation Forest ML'],
+                'counts' => [$sourceCounts['RULE_BASED'], $sourceCounts['MACHINE_LEARNING']],
+            ]
         ]);
     }
 }

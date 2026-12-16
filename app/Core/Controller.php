@@ -13,15 +13,17 @@ abstract class Controller
      */
     protected function requireAuth(bool $asJson = false): ?int
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        Security::ensureSession();
 
         if (empty($_SESSION['user_id'])) {
             if ($asJson) {
                 $this->json(['error' => 'Authentication required'], 401);
             } else {
-                $this->redirect('/login');
+                $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+                $nextParam = Security::isSafeRedirectPath($requestUri) && $requestUri !== '/login' && $requestUri !== '/logout'
+                    ? '?next=' . urlencode($requestUri)
+                    : '';
+                $this->redirect('/login' . $nextParam);
             }
             return null;
         }
@@ -31,6 +33,7 @@ abstract class Controller
 
     /**
      * Load an investigation strictly owned by the currently authenticated user.
+     * Returns 401 when unauthenticated, 404 when missing, and 403 when owned by another user.
      */
     protected function requireOwnedInvestigation(int $investigationId, bool $asJson = false): ?array
     {
@@ -40,17 +43,55 @@ abstract class Controller
         }
 
         $investigation = Investigation::findByIdForUser($investigationId, $userId);
-        if (!$investigation) {
+        if ($investigation) {
+            return $investigation;
+        }
+
+        $exists = Investigation::findById($investigationId);
+        if (!$exists) {
             if ($asJson) {
-                $this->json(['error' => 'Investigation workspace not found or access denied'], 404);
+                $this->json(['error' => 'Investigation workspace not found'], 404);
             } else {
-                $this->redirect('/investigations');
+                http_response_code(404);
+                $this->view('errors/404', ['uri' => $_SERVER['REQUEST_URI'] ?? '']);
             }
             return null;
         }
 
-        return $investigation;
+        if ($asJson) {
+            $this->json(['error' => 'Forbidden: You do not have permission to access this investigation'], 403);
+        } else {
+            http_response_code(403);
+            $this->view('errors/403', ['pageTitle' => 'Access Denied — TraceLab']);
+        }
+        return null;
     }
+
+    /**
+     * Verify CSRF token on state-changing POST requests.
+     */
+    protected function requireCsrf(Request $request, bool $asJson = false): bool
+    {
+        $token = $request->post('csrf_token');
+        if ($token === null) {
+            $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        }
+
+        if (!Security::verifyCsrf(is_string($token) ? $token : null)) {
+            if ($asJson) {
+                $this->json(['error' => 'Invalid or missing CSRF token'], 403);
+            } else {
+                http_response_code(403);
+                $this->view('errors/403', [
+                    'pageTitle' => 'Security Check Failed — TraceLab',
+                    'message' => 'Your session security token expired or is invalid. Please refresh the page and try again.'
+                ]);
+            }
+            return false;
+        }
+        return true;
+    }
+
     protected function view(string $template, array $data = [], string $layout = 'main'): void
     {
         View::render($template, $data, $layout);

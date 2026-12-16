@@ -1,42 +1,38 @@
 <!-- Hero Section -->
-<section class="landing-hero overflow-hidden">
-    <div class="container">
-        <div class="row align-items-center g-5">
+<section class="py-5 border-bottom" style="border-color: var(--border-color) !important; background-color: var(--bg-surface-subtle);">
+    <div class="container py-3">
+        <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 border border-info border-opacity-30 font-mono small anim-hero-badge" style="background: rgba(56, 189, 248, 0.08);">
-                    <i class="bi bi-shield-check text-info"></i>
-                    <span class="text-info fw-semibold" style="letter-spacing: 0.04em;">OPEN SOURCE DFIR &amp; ANOMALY TRIAGE WORKBENCH</span>
-                </div>
-                <h1 class="display-4 fw-bold text-light mb-3 font-sans anim-hero-title" style="letter-spacing: -0.03em;">
-                    A Detective's Desk for <br>
-                    <span style="background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 50%, #a78bfa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Digital Activity Logs</span>
+                <p class="font-mono small text-info text-uppercase mb-2">Digital Forensics &amp; Incident Triage</p>
+                <h1 class="h1 fw-bold text-light mb-3" style="letter-spacing: -0.02em;">
+                    A Focused Detective's Desk for Digital Activity Logs
                 </h1>
-                <p class="lead text-secondary mb-4 font-sans anim-hero-sub" style="font-size: 1.15rem; line-height: 1.6; max-width: 620px;">
-                    Ingest messy server, login, and firewall records. Compute immutable <strong>SHA-256 fingerprints</strong>, reconstruct <strong>synchronized timeline swimlanes</strong>, map <strong>entity relationship topologies</strong>, and triage threats with <strong>hybrid rules + Isolation Forest ML</strong>.
+                <p class="text-secondary mb-4" style="max-width: 580px;">
+                    Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 chain-of-custody digests, reconstruct chronological timelines, map entity relationships, and triage threats with deterministic rules and Isolation Forest ML.
                 </p>
 
-                <div class="d-flex align-items-center gap-3 flex-wrap mb-4 anim-hero-cta">
-                    <a href="/playground" class="btn btn-cyber-primary px-4 py-2 font-mono fw-bold">
-                        <i class="bi bi-play-circle-fill me-1"></i> Try Live Playground (Free)
-                    </a>
-                    <a href="/login" class="btn btn-primary px-4 py-2 font-mono fw-bold">
-                        <i class="bi bi-folder2-open me-1"></i> Launch Investigation Desk &rarr;
-                    </a>
-                    <a href="https://github.com/dhairya-404/Trace-Labs" target="_blank" rel="noopener" class="btn btn-outline-secondary px-3 py-2 font-mono">
-                        <i class="bi bi-github me-1"></i> GitHub Star
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+                    <?php if (isset($_SESSION['user_id'])): ?>
+                        <a href="/investigations" class="btn btn-primary px-4">
+                            <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Investigation Desk
+                        </a>
+                    <?php else: ?>
+                        <a href="/login" class="btn btn-primary px-4">
+                            <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i> Sign In to Desk
+                        </a>
+                        <a href="/register" class="btn btn-outline-secondary px-4">
+                            Create Account
+                        </a>
+                    <?php endif; ?>
+                    <a href="/playground" class="btn btn-outline-secondary px-3">
+                        <i class="bi bi-play-circle me-1" aria-hidden="true"></i> Client-Side Playground
                     </a>
                 </div>
 
-                <div class="row g-2 pt-3 border-top border-secondary border-opacity-25 font-mono small text-secondary anim-hero-bullets">
-                    <div class="col-sm-4 d-flex align-items-center gap-2">
-                        <i class="bi bi-check-circle-fill text-success"></i> <span>SHA-256 Chain of Custody</span>
-                    </div>
-                    <div class="col-sm-4 d-flex align-items-center gap-2">
-                        <i class="bi bi-check-circle-fill text-success"></i> <span>vis-timeline Swimlanes</span>
-                    </div>
-                    <div class="col-sm-4 d-flex align-items-center gap-2">
-                        <i class="bi bi-check-circle-fill text-success"></i> <span>Isolation Forest ML</span>
-                    </div>
+                <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary" style="border-color: var(--border-color) !important;">
+                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>SHA-256 Chain of Custody</span>
+                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Timeline Swimlanes</span>
+                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Isolation Forest ML</span>
                 </div>
             </div>
 

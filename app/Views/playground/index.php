@@ -12,8 +12,8 @@
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="/login" class="btn btn-primary btn-sm font-mono fw-bold">
-                <i class="bi bi-folder2-open me-1"></i> Open Full Desk (Graph &amp; ML) &rarr;
+            <a href="/logs" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-book me-1" aria-hidden="true"></i> SIEM Format Directory
             </a>
         </div>
     </div>
@@ -112,17 +112,12 @@
         </div>
     </div>
 
-    <!-- CTA Card -->
-    <div class="card p-4 text-center shadow-lg" style="background: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.1) 0%, #070c18 80%); border: 1px solid rgba(56, 189, 248, 0.25);">
-        <h4 class="fw-bold text-light font-sans mb-2">Need Topological Entity Graphing &amp; Isolation Forest ML?</h4>
-        <p class="text-secondary small mx-auto mb-3 font-sans" style="max-width: 600px;">
-            The playground gives you instant timeline reconstruction. The full TraceLab Investigation Desk connects accounts to foreign IPs with Cytoscape.js, runs unsupervised Python ML triage, and exports official PDF incident dossiers.
+    <!-- Standalone Client-Side Note -->
+    <div class="card p-4 text-center">
+        <h2 class="h5 fw-bold mb-2">Client-Side Log Analysis</h2>
+        <p class="text-secondary small mx-auto mb-0" style="max-width: 560px;">
+            This playground runs entirely in your browser for quick CSV/JSON inspection and SHA-256 verification.
         </p>
-        <div>
-            <a href="/login" class="btn btn-primary font-mono fw-bold px-4">
-                <i class="bi bi-folder2-open me-1"></i> Enter Full Investigation Workspace &rarr;
-            </a>
-        </div>
     </div>
 </div>
 

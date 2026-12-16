@@ -42,7 +42,9 @@ class Database
                     self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
                 }
             } catch (PDOException $e) {
-                die("Forensic Database Connection Failure: " . htmlspecialchars($e->getMessage()));
+                error_log('TraceLab DB connection error: ' . $e->getMessage());
+                http_response_code(503);
+                die("Service temporarily unavailable.");
             }
         }
 
@@ -82,6 +84,24 @@ class Database
             if (!$hasUserId) {
                 $pdo->exec("ALTER TABLE investigations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1");
             }
+
+            $userCols = $pdo->query("PRAGMA table_info(users)")->fetchAll(PDO::FETCH_ASSOC);
+            $hasOnboarding = false;
+            foreach ($userCols as $col) {
+                if (($col['name'] ?? '') === 'onboarding_completed') {
+                    $hasOnboarding = true;
+                    break;
+                }
+            }
+            if (!$hasOnboarding) {
+                $pdo->exec("ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0");
+            }
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS rate_limits (
+                bucket VARCHAR(128) PRIMARY KEY,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                reset_at INTEGER NOT NULL
+            )");
         } catch (\Throwable $e) {
             // Ignore if table doesn't exist yet
         }

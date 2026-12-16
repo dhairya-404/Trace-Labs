@@ -5,16 +5,15 @@ declare(strict_types=1);
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self';");
 
 /**
  * TraceLab Front Controller & HTTP Dispatcher
  * 6th-Semester Degree Capstone Project
  */
 
-// 1. Session start
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+// 1. Secure Session start (moved after autoloader so Security class is available)
 
 // 1.1 Direct static asset dispatch for edge & serverless compatibility
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -61,6 +60,7 @@ spl_autoload_register(function (string $class) {
 
 use Tracelabs\Core\Router;
 use Tracelabs\Core\Request;
+use Tracelabs\Core\Security;
 use Tracelabs\Controllers\AuthController;
 use Tracelabs\Controllers\InvestigationController;
 use Tracelabs\Controllers\ImportController;
@@ -70,6 +70,8 @@ use Tracelabs\Controllers\DetectionController;
 use Tracelabs\Controllers\ReportController;
 use Tracelabs\Controllers\LandingController;
 
+Security::ensureSession();
+
 $router = new Router();
 $request = new Request();
 
@@ -77,21 +79,19 @@ $request = new Request();
 $router->get('/', [LandingController::class, 'index']);
 $router->get('/health', [LandingController::class, 'health']);
 $router->get('/api/health', [LandingController::class, 'health']);
-$router->get('/health', function () {
-    header('Content-Type: application/json');
-    echo json_encode(['status' => 'ok', 'service' => 'tracelabs-web', 'php' => PHP_VERSION]);
-});
 
 $router->get('/playground', [LandingController::class, 'playground']);
 $router->get('/logs', [LandingController::class, 'logsIndex']);
 $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);
 
-// Authentication Routes
+// Authentication & User Onboarding Routes
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/logout', [AuthController::class, 'logout']);
+$router->post('/api/onboarding/complete', [AuthController::class, 'completeOnboarding']);
+$router->post('/api/onboarding/reset', [AuthController::class, 'resetOnboarding']);
 
 // Investigation Workspace Routes
 $router->get('/dashboard', [InvestigationController::class, 'index']);
@@ -99,6 +99,7 @@ $router->get('/investigations', [InvestigationController::class, 'index']);
 $router->get('/investigations/create', [InvestigationController::class, 'create']);
 $router->post('/investigations', [InvestigationController::class, 'store']);
 $router->get('/investigations/{id}', [InvestigationController::class, 'show']);
+$router->get('/investigations/{id}/analytics/data', [InvestigationController::class, 'analyticsData']);
 
 // Step 1: Ingestion & SHA-256 Fingerprint
 $router->get('/investigations/{id}/import', [ImportController::class, 'show']);

@@ -12,6 +12,7 @@
             <i class="bi bi-clock-history me-1"></i> View on Timeline (<?= $ruleCount + $mlCount ?>) &rarr;
         </a>
         <form action="/investigations/<?= $investigation['id'] ?>/detections/rerun" method="POST">
+            <?= \Tracelabs\Core\Security::csrfField() ?>
             <button type="submit" class="btn btn-outline-secondary btn-sm font-mono">
                 <i class="bi bi-arrow-repeat me-1"></i> Re-Run Pipeline
             </button>

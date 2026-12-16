@@ -53,14 +53,6 @@ class User
             }
         }
 
-        // 3. Fallback: fuzzy match on username or name
-        if (!$user) {
-            $user = Database::fetch(
-                "SELECT * FROM users WHERE LOWER(email) LIKE :prefix OR LOWER(name) LIKE :name LIMIT 1",
-                ['prefix' => $id . '%', 'name' => '%' . $id . '%']
-            );
-        }
-
         if (!$user) {
             return null;
         }
@@ -216,5 +208,23 @@ class User
                 } catch (\Throwable $e) {}
             }
         }
+    }
+
+    public static function getOnboardingCompleted(int $userId): bool
+    {
+        try {
+            $row = Database::fetch("SELECT onboarding_completed FROM users WHERE id = :id", ['id' => $userId]);
+            return !empty($row['onboarding_completed']);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    public static function setOnboardingCompleted(int $userId, bool $completed): void
+    {
+        Database::query(
+            "UPDATE users SET onboarding_completed = :val WHERE id = :id",
+            ['val' => $completed ? 1 : 0, 'id' => $userId]
+        );
     }
 }

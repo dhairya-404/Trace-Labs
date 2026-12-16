@@ -67,6 +67,10 @@ $old = $old ?? [];
         <?php endif; ?>
 
         <form action="/login" method="POST" autocomplete="off">
+            <?= \Tracelabs\Core\Security::csrfField() ?>
+            <?php if (!empty($next)): ?>
+                <input type="hidden" name="next" value="<?= \Tracelabs\Core\View::escape($next) ?>">
+            <?php endif; ?>
             <!-- Analyst Email / Account Input -->
             <div class="mb-3">
                 <label for="email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
@@ -153,6 +157,7 @@ $old = $old ?? [];
         </div>
 
         <form action="/register" method="POST" autocomplete="off">
+            <?= \Tracelabs\Core\Security::csrfField() ?>
             <!-- Name / Badge Alias -->
             <div class="mb-3">
                 <label for="reg_name" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">

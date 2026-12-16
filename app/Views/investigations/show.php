@@ -1,159 +1,154 @@
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge border border-info border-opacity-40 bg-info bg-opacity-10 text-info font-mono">
-                #INV-<?= str_pad((string)$investigation['id'], 3, '0', STR_PAD_LEFT) ?>
-            </span>
-            <span class="text-secondary small font-mono">&bull; Forensic Incident Dossier</span>
+            <span class="font-mono small text-info">#INV-<?= str_pad((string)$investigation['id'], 3, '0', STR_PAD_LEFT) ?></span>
+            <span class="text-muted">&bull;</span>
+            <span class="small text-secondary">Lead Analyst: <strong class="text-light"><?= \Tracelabs\Core\View::escape($investigation['lead_analyst']) ?></strong></span>
         </div>
-        <h2 class="fw-bold mb-1 font-sans text-light"><?= \Tracelabs\Core\View::escape($investigation['title']) ?></h2>
-        <div class="d-flex align-items-center gap-3 text-secondary small font-mono">
-            <span><i class="bi bi-person-badge text-info me-1"></i> Lead Analyst: <strong class="text-light"><?= \Tracelabs\Core\View::escape($investigation['lead_analyst']) ?></strong></span>
-            <span>&bull;</span>
-            <span><i class="bi bi-clock-history me-1"></i> Initialized <?= $investigation['created_at'] ?></span>
-            <span>&bull;</span>
-            <span class="badge bg-success-subtle text-success border border-success-subtle font-mono py-0 px-2">EVIDENCE LOCKED</span>
-        </div>
+        <h1 class="h3 fw-bold mb-0 text-light"><?= \Tracelabs\Core\View::escape($investigation['title']) ?></h1>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-file-earmark-plus me-1"></i> Import More Logs
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i> Ingest Logs
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/report" class="btn btn-cyber-primary btn-sm">
-            <i class="bi bi-file-earmark-text me-1"></i> Generate Court Report
+        <a href="/investigations/<?= $investigation['id'] ?>/report" class="btn btn-primary btn-sm">
+            <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i> View Report
         </a>
     </div>
 </div>
 
-<!-- 4 Tactical Detective Workflow Tiles -->
+<!-- Summary Metrics -->
 <div class="row g-3 mb-4">
-    <!-- Step 1: Files & Fingerprints -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card hover-card-elevate h-100 p-3 d-flex flex-column" style="border-radius: 10px;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge border border-secondary border-opacity-40 text-muted font-mono" style="font-size: 0.68rem;">01 // FINGERPRINTS</span>
-                <i class="bi bi-shield-check text-success fs-5"></i>
+    <div class="col-6 col-xl-3">
+        <div class="metric-tile h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-label">Evidence Files</div>
+                <div class="metric-value"><?= count($files) ?></div>
             </div>
-            <div class="fs-2 fw-bold text-light font-mono mb-1"><?= count($files) ?></div>
-            <p class="text-secondary small mb-3 font-sans" style="line-height: 1.4;">
-                Ingested log manifests cryptographically fingerprinted with SHA-256 for non-repudiation.
-            </p>
-            <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-xs btn-outline-secondary font-mono mt-auto w-100">
-                View Manifest &rarr;
-            </a>
+            <a href="/investigations/<?= $investigation['id'] ?>/import" class="small text-info text-decoration-none mt-2">View manifest &rarr;</a>
         </div>
     </div>
-
-    <!-- Step 2: Unified Timeline -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card hover-card-elevate h-100 p-3 d-flex flex-column" style="border-radius: 10px;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge border border-info border-opacity-40 text-info font-mono" style="font-size: 0.68rem;">02 // UNIFIED TIMELINE</span>
-                <i class="bi bi-clock-history text-info fs-5"></i>
+    <div class="col-6 col-xl-3">
+        <div class="metric-tile h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-label">Normalized Events</div>
+                <div class="metric-value text-info"><?= number_format($totalEvents) ?></div>
             </div>
-            <div class="fs-2 fw-bold text-info font-mono mb-1"><?= number_format($totalEvents) ?></div>
-            <p class="text-secondary small mb-3 font-sans" style="line-height: 1.4;">
-                Synchronized millisecond-accurate timeline across all disparate auth, firewall and server streams.
-            </p>
-            <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="btn btn-xs btn-outline-info font-mono mt-auto w-100">
-                Open vis-timeline &rarr;
-            </a>
+            <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="small text-info text-decoration-none mt-2">Open timeline &rarr;</a>
         </div>
     </div>
-
-    <!-- Step 3: Entity Relationships -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card hover-card-elevate h-100 p-3 d-flex flex-column" style="border-radius: 10px;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge border border-warning border-opacity-40 text-warning font-mono" style="font-size: 0.68rem;">03 // ENTITY TOPOLOGY</span>
-                <i class="bi bi-diagram-3 text-warning fs-5"></i>
+    <div class="col-6 col-xl-3">
+        <div class="metric-tile h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-label">Linked Entities</div>
+                <div class="metric-value text-warning"><?= count($entities) ?></div>
             </div>
-            <div class="fs-2 fw-bold text-warning font-mono mb-1"><?= count($entities) ?></div>
-            <p class="text-secondary small mb-3 font-sans" style="line-height: 1.4;">
-                Topological graph interconnecting accounts, IP addresses, domains, and internal endpoints.
-            </p>
-            <a href="/investigations/<?= $investigation['id'] ?>/graph" class="btn btn-xs btn-outline-warning font-mono mt-auto w-100">
-                Explore Cytoscape &rarr;
-            </a>
+            <a href="/investigations/<?= $investigation['id'] ?>/graph" class="small text-info text-decoration-none mt-2">Open entity graph &rarr;</a>
         </div>
     </div>
-
-    <!-- Step 4: Anomaly Findings -->
-    <div class="col-md-6 col-xl-3">
-        <div class="card hover-card-elevate h-100 p-3 d-flex flex-column" style="border-radius: 10px;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="badge border border-danger border-opacity-40 text-danger font-mono" style="font-size: 0.68rem;">04 // ANOMALY LEADS</span>
-                <i class="bi bi-shield-exclamation text-danger fs-5"></i>
+    <div class="col-6 col-xl-3">
+        <div class="metric-tile h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-label">Anomaly Findings</div>
+                <div class="metric-value <?= count($findings) > 0 ? 'text-danger' : 'text-success' ?>"><?= count($findings) ?></div>
             </div>
-            <div class="fs-2 fw-bold text-danger font-mono mb-1"><?= count($findings) ?></div>
-            <p class="text-secondary small mb-3 font-sans" style="line-height: 1.4;">
-                Flags from 3 deterministic rules fused with scikit-learn Isolation Forest unsupervised ML.
-            </p>
-            <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-xs btn-outline-danger font-mono mt-auto w-100">
-                Inspect Findings &rarr;
-            </a>
+            <a href="/investigations/<?= $investigation['id'] ?>/detections" class="small text-info text-decoration-none mt-2">Inspect detections &rarr;</a>
         </div>
     </div>
 </div>
+
+<!-- Rebuilt Desk Telemetry Charts (Real Data) -->
+<section id="deskChartsSection" class="mb-4" aria-label="Investigation Analytics">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="h6 fw-semibold mb-0">Desk Telemetry &amp; Anomaly Breakdown</h2>
+                <span class="small text-secondary" id="analyticsSummaryLabel">Loading real investigation metrics...</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <label for="chartRangeFilter" class="visually-hidden">Time Range</label>
+                <select id="chartRangeFilter" class="form-select form-select-sm" style="width: auto;">
+                    <option value="all">All Time</option>
+                    <option value="1h">Last 1 Hour</option>
+                    <option value="24h">Last 24 Hours</option>
+                    <option value="7d">Last 7 Days</option>
+                </select>
+                <label for="chartCategoryFilter" class="visually-hidden">Event Category</label>
+                <select id="chartCategoryFilter" class="form-select form-select-sm" style="width: auto;">
+                    <option value="ALL">All Categories</option>
+                    <option value="AUTH">Authentication</option>
+                    <option value="NETWORK">Network</option>
+                    <option value="SYSTEM">Host &amp; Files</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="analyticsError" class="alert alert-danger small d-none" role="alert"></div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <h3 class="small font-mono text-secondary text-uppercase mb-2">Event Volume Over Time (Events / Hour)</h3>
+                    <div class="chart-container">
+                        <canvas id="timelineVolumeChart" aria-label="Event volume over time chart" role="img"></canvas>
+                        <div id="timelineVolumeEmpty" class="state-panel small text-secondary d-none">No event timestamps available for this filter.</div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <h3 class="small font-mono text-secondary text-uppercase mb-2">Top Normalized Actions</h3>
+                    <div class="chart-container">
+                        <canvas id="actionsBarChart" aria-label="Top normalized actions chart" role="img"></canvas>
+                        <div id="actionsBarEmpty" class="state-panel small text-secondary d-none">No action records available.</div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <h3 class="small font-mono text-secondary text-uppercase mb-2">Findings by Severity</h3>
+                    <div class="chart-container">
+                        <canvas id="severityChart" aria-label="Findings by severity chart" role="img"></canvas>
+                        <div id="severityEmpty" class="state-panel small text-secondary d-none">No anomaly findings for this filter.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
 <!-- Ingested Evidence Files Manifest Table -->
-<div class="card shadow-sm mb-4" style="border-radius: 12px; overflow: hidden;">
-    <div class="card-header d-flex justify-content-between align-items-center py-3 flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge border border-secondary text-secondary font-mono">EVIDENCE MANIFEST</span>
-            <h5 class="fw-bold mb-0 text-light font-sans">Cryptographic Ingestion Ledger &amp; SHA-256 Hashes</h5>
-        </div>
-        <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-cyber-primary">
-            <i class="bi bi-plus-lg me-1"></i> Ingest New Log File
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h6 fw-semibold mb-0">Evidence Manifest &amp; SHA-256 Hashes</h2>
+        <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Ingest File
         </a>
     </div>
     <div class="card-body p-0">
         <?php if (empty($files)): ?>
             <div class="p-5 text-center text-secondary">
-                <i class="bi bi-file-earmark-arrow-up display-5 d-block mb-3 text-muted"></i>
-                <h5 class="text-light font-sans">No Evidence Files Ingested Yet</h5>
-                <p class="small text-secondary mb-3">Upload your raw CSV or JSON files or select from our pre-packaged incident scenarios.</p>
-                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-cyber-primary">Go to Ingestion Desk</a>
+                <p class="mb-2">No evidence files ingested yet.</p>
+                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to Ingestion</a>
             </div>
         <?php else: ?>
             <div class="table-responsive">
-                <table class="table table-cyber mb-0 align-middle">
+                <table class="table table-minimal mb-0 align-middle">
                     <thead>
                         <tr>
                             <th>#</th>
                             <th>Evidence File</th>
                             <th>Format</th>
-                            <th>SHA-256 Provenance Fingerprint</th>
+                            <th>SHA-256 Fingerprint</th>
                             <th>Events</th>
-                            <th>File Size</th>
+                            <th>Size</th>
                             <th>Ingested At</th>
                         </tr>
                     </thead>
                     <tbody class="font-mono small">
                         <?php foreach ($files as $f): ?>
                             <tr>
-                                <td class="text-muted"><?= $f['id'] ?></td>
-                                <td class="fw-semibold text-light">
-                                    <i class="bi bi-file-earmark-binary text-info me-1"></i>
-                                    <?= \Tracelabs\Core\View::escape($f['filename']) ?>
-                                </td>
-                                <td>
-                                    <span class="badge border border-secondary border-opacity-40 text-secondary bg-dark">
-                                        <?= $f['file_format'] ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <code class="text-info" style="font-size: 0.8rem; background: rgba(56, 189, 248, 0.08); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.2);">
-                                        <?= $f['sha256_hash'] ?>
-                                    </code>
-                                </td>
-                                <td>
-                                    <span class="badge border border-info border-opacity-30 bg-info bg-opacity-10 text-info">
-                                        <?= number_format($f['raw_event_count']) ?> records
-                                    </span>
-                                </td>
-                                <td class="text-secondary"><?= number_format($f['file_size'] / 1024, 1) ?> KB</td>
-                                <td class="text-muted"><?= $f['uploaded_at'] ?></td>
+                                <td class="text-muted"><?= (int)$f['id'] ?></td>
+                                <td class="fw-semibold text-light"><?= \Tracelabs\Core\View::escape($f['filename']) ?></td>
+                                <td><span class="badge bg-dark border border-secondary text-secondary"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></span></td>
+                                <td><code class="text-info"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></td>
+                                <td><?= number_format((int)$f['raw_event_count']) ?></td>
+                                <td class="text-secondary"><?= number_format((int)$f['file_size'] / 1024, 1) ?> KB</td>
+                                <td class="text-muted"><?= \Tracelabs\Core\View::escape($f['uploaded_at']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -162,3 +157,153 @@
         <?php endif; ?>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var invId = <?= (int)$investigation['id'] ?>;
+    var rangeSelect = document.getElementById('chartRangeFilter');
+    var catSelect = document.getElementById('chartCategoryFilter');
+    var summaryLabel = document.getElementById('analyticsSummaryLabel');
+    var errorBanner = document.getElementById('analyticsError');
+
+    var charts = { volume: null, actions: null, severity: null };
+
+    function setEmptyState(canvasId, emptyId, isEmpty) {
+        var canvas = document.getElementById(canvasId);
+        var empty = document.getElementById(emptyId);
+        if (canvas) canvas.classList.toggle('d-none', isEmpty);
+        if (empty) empty.classList.toggle('d-none', !isEmpty);
+    }
+
+    function renderCharts(data) {
+        var commonGrid = { color: 'rgba(255, 255, 255, 0.06)' };
+        var commonTicks = { color: '#9ca3af', font: { size: 11 } };
+
+        // 1. Timeline Volume Chart
+        var hasTimeline = data.timeline_series && data.timeline_series.labels.length > 0;
+        setEmptyState('timelineVolumeChart', 'timelineVolumeEmpty', !hasTimeline);
+        if (charts.volume) charts.volume.destroy();
+        if (hasTimeline && typeof Chart !== 'undefined') {
+            charts.volume = new Chart(document.getElementById('timelineVolumeChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.timeline_series.labels,
+                    datasets: [
+                        {
+                            label: 'Total Events',
+                            data: data.timeline_series.total,
+                            backgroundColor: 'rgba(14, 165, 233, 0.55)',
+                            borderColor: '#0ea5e9',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Flagged Anomalies',
+                            data: data.timeline_series.flagged,
+                            backgroundColor: 'rgba(239, 68, 68, 0.75)',
+                            borderColor: '#ef4444',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#d1d5db', boxWidth: 12 } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: commonTicks },
+                        y: { beginAtZero: true, ticks: Object.assign({ precision: 0 }, commonTicks), grid: commonGrid, title: { display: true, text: 'Events', color: '#9ca3af' } }
+                    }
+                }
+            });
+        }
+
+        // 2. Top Actions Bar Chart
+        var hasActions = data.actions_series && data.actions_series.labels.length > 0;
+        setEmptyState('actionsBarChart', 'actionsBarEmpty', !hasActions);
+        if (charts.actions) charts.actions.destroy();
+        if (hasActions && typeof Chart !== 'undefined') {
+            charts.actions = new Chart(document.getElementById('actionsBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.actions_series.labels,
+                    datasets: [{
+                        label: 'Count',
+                        data: data.actions_series.counts,
+                        backgroundColor: 'rgba(99, 102, 241, 0.65)',
+                        borderColor: '#6366f1',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: Object.assign({ precision: 0 }, commonTicks), grid: commonGrid },
+                        y: { grid: { display: false }, ticks: commonTicks }
+                    }
+                }
+            });
+        }
+
+        // 3. Severity Chart
+        var sevCounts = (data.severity_series && data.severity_series.counts) ? data.severity_series.counts : [];
+        var totalSev = sevCounts.reduce(function(a, b) { return a + b; }, 0);
+        setEmptyState('severityChart', 'severityEmpty', totalSev === 0);
+        if (charts.severity) charts.severity.destroy();
+        if (totalSev > 0 && typeof Chart !== 'undefined') {
+            charts.severity = new Chart(document.getElementById('severityChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.severity_series.labels,
+                    datasets: [{
+                        data: sevCounts,
+                        backgroundColor: ['#ef4444', '#f59e0b', '#38bdf8', '#6b7280'],
+                        borderColor: '#111827',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#d1d5db', boxWidth: 12, padding: 10 } }
+                    }
+                }
+            });
+        }
+    }
+
+    function loadAnalytics() {
+        var range = rangeSelect ? rangeSelect.value : 'all';
+        var category = catSelect ? catSelect.value : 'ALL';
+        errorBanner.classList.add('d-none');
+        summaryLabel.textContent = 'Loading telemetry...';
+
+        fetch('/investigations/' + invId + '/analytics/data?range=' + encodeURIComponent(range) + '&category=' + encodeURIComponent(category))
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function(data) {
+                summaryLabel.textContent = data.summary.events + ' events • ' + data.summary.findings + ' findings matching filter';
+                renderCharts(data);
+            })
+            .catch(function(err) {
+                summaryLabel.textContent = 'Analytics unavailable';
+                errorBanner.textContent = 'Unable to load Desk analytics (' + err.message + ').';
+                errorBanner.classList.remove('d-none');
+            });
+    }
+
+    if (rangeSelect) rangeSelect.addEventListener('change', loadAnalytics);
+    if (catSelect) catSelect.addEventListener('change', loadAnalytics);
+    loadAnalytics();
+});
+</script>

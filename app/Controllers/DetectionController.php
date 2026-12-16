@@ -46,6 +46,9 @@ class DetectionController extends Controller
         if (!$investigation) {
             return;
         }
+        if (!$this->requireCsrf($request)) {
+            return;
+        }
 
         RuleEngine::analyze($id);
         MLServiceClient::scoreInvestigation($id);

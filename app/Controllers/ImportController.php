@@ -39,6 +39,9 @@ class ImportController extends Controller
         if (!$investigation) {
             return;
         }
+        if (!$this->requireCsrf($request)) {
+            return;
+        }
 
         // Check if sample data load requested
         $sampleType = $request->post('sample_dataset');
@@ -78,9 +81,22 @@ class ImportController extends Controller
         }
 
         $file = $_FILES['log_file'];
-        $filename = $file['name'];
+        $filename = basename((string)$file['name']);
         $tempPath = $file['tmp_name'];
+        $fileSize = (int)($file['size'] ?? 0);
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        if ($fileSize <= 0 || $fileSize > 10 * 1024 * 1024) {
+            $files = Investigation::getFiles($id);
+            $this->view('import/index', [
+                'pageTitle' => "Import & Normalize Logs",
+                'investigation' => $investigation,
+                'files' => $files,
+                'summary' => null,
+                'error' => 'File size must be between 1 byte and 10 MB.'
+            ]);
+            return;
+        }
 
         if (!in_array($ext, ['csv', 'json'], true)) {
             $files = Investigation::getFiles($id);
@@ -92,6 +108,21 @@ class ImportController extends Controller
                 'error' => 'Unsupported format. TraceLab accepts .csv and .json log files only.'
             ]);
             return;
+        }
+
+        if ($ext === 'json') {
+            $rawContent = @file_get_contents($tempPath);
+            if ($rawContent === false || json_decode($rawContent, true) === null) {
+                $files = Investigation::getFiles($id);
+                $this->view('import/index', [
+                    'pageTitle' => "Import & Normalize Logs",
+                    'investigation' => $investigation,
+                    'files' => $files,
+                    'summary' => null,
+                    'error' => 'Uploaded JSON file is malformed or unreadable.'
+                ]);
+                return;
+            }
         }
 
         // Process, calculate SHA-256 fingerprint, normalize records
