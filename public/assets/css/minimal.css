@@ -208,6 +208,99 @@ a:hover {
     font-weight: 500;
 }
 
+/* ── Top Bar Glassmorphism ──────────────────────────────────────────────── */
+.navbar-cyber,
+.nav-landing {
+    backdrop-filter: blur(14px) saturate(1.1) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.1) !important;
+    background: rgba(28, 25, 23, 0.72) !important;
+    border-bottom: 1px solid var(--rule-hairline) !important;
+}
+
+[data-bs-theme="dark"] .navbar-cyber,
+[data-bs-theme="dark"] .nav-landing {
+    background: rgba(12, 10, 9, 0.72) !important;
+}
+
+.navbar-toggler {
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    background: rgba(28, 25, 23, 0.55) !important;
+    border: 1px solid var(--rule-hairline) !important;
+    border-radius: 2px !important;
+    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+[data-bs-theme="dark"] .navbar-toggler {
+    background: rgba(12, 10, 9, 0.55) !important;
+}
+
+.navbar-toggler:hover,
+.navbar-toggler:focus {
+    background: rgba(28, 25, 23, 0.85) !important;
+    border-color: var(--rule-strong) !important;
+    transform: scale(1.06);
+}
+
+[data-bs-theme="dark"] .navbar-toggler:hover,
+[data-bs-theme="dark"] .navbar-toggler:focus {
+    background: rgba(12, 10, 9, 0.85) !important;
+}
+
+/* Glass overlay + slide-down animation when the mobile menu opens */
+#navContent.collapsing,
+#navContent.collapse.show,
+#landingNav.collapsing,
+#landingNav.collapse.show {
+    backdrop-filter: blur(22px) saturate(1.1) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.1) !important;
+    background: rgba(28, 25, 23, 0.92) !important;
+    border-bottom: 1px solid var(--rule-hairline) !important;
+    animation: navMenuOpen 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-bs-theme="dark"] #navContent.collapsing,
+[data-bs-theme="dark"] #navContent.collapse.show,
+[data-bs-theme="dark"] #landingNav.collapsing,
+[data-bs-theme="dark"] #landingNav.collapse.show {
+    background: rgba(12, 10, 9, 0.92) !important;
+}
+
+@keyframes navMenuOpen {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.navbar-nav .nav-link {
+    position: relative;
+    overflow: hidden;
+}
+
+.navbar-nav .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 0%;
+    height: 2px;
+    background: var(--signal-info);
+    transition: left 0.25s ease, width 0.25s ease;
+    transform: translateX(-50%);
+    border-radius: 1px;
+}
+
+.navbar-nav .nav-link:hover::after,
+.navbar-nav .nav-link.active::after {
+    width: 100%;
+    left: 50%;
+}
+
 /* ── Role Sub-Bar ───────────────────────────────────────────────────────── */
 .role-subbar {
     background: var(--bg-sheet);
@@ -326,8 +419,30 @@ a:hover {
     box-shadow: none !important;
 }
 
-/* Danger */
-.btn-danger,
+/* Danger — solid fill = active/critical state, outline = default */
+.btn-danger {
+    background: var(--signal-critical) !important;
+    border: 1px solid var(--signal-critical) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+.btn-danger:hover {
+    background: #991B1B !important;
+    border-color: #991B1B !important;
+    color: #FFFFFF !important;
+    transform: none;
+    box-shadow: none !important;
+}
+
+.btn-danger:active {
+    background: #7F1D1D !important;
+    border-color: #7F1D1D !important;
+    color: #FFFFFF !important;
+    transform: none;
+    box-shadow: none !important;
+}
+
 .btn-outline-danger {
     background: var(--bg-sheet) !important;
     border: 1px solid var(--signal-critical) !important;
@@ -335,7 +450,6 @@ a:hover {
     box-shadow: none !important;
 }
 
-.btn-danger:hover,
 .btn-outline-danger:hover {
     background: var(--signal-critical) !important;
     border-color: var(--signal-critical) !important;
@@ -1192,10 +1306,22 @@ footer {
 /* Filled signal buttons: dark text on the brighter signal fill */
 [data-bs-theme="dark"] .btn-primary:hover,
 [data-bs-theme="dark"] .btn-cyber-primary:hover,
+[data-bs-theme="dark"] .btn-danger,
 [data-bs-theme="dark"] .btn-danger:hover,
+[data-bs-theme="dark"] .btn-danger:active,
 [data-bs-theme="dark"] .btn-outline-danger:hover,
 [data-bs-theme="dark"] .btn-success:hover {
     color: #0C0A09 !important;
+}
+
+[data-bs-theme="dark"] .btn-danger:hover {
+    background: #FCA5A5 !important;
+    border-color: #FCA5A5 !important;
+}
+
+[data-bs-theme="dark"] .btn-danger:active {
+    background: #FECACA !important;
+    border-color: #FECACA !important;
 }
 
 [data-bs-theme="dark"] .btn-close-white {
