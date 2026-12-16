@@ -1,10 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= \Tracelabs\Core\View::escape(\Tracelabs\Core\Security::csrfToken()) ?>">
     <title><?= \Tracelabs\Core\View::escape($pageTitle ?? 'TraceLab — Investigation Desk') ?></title>
+
+    <script>
+    (function(){try{var t=localStorage.getItem('tracelab-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-bs-theme','light');}})();
+    </script>
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
@@ -97,6 +101,10 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                         </a>
                     <?php endif; ?>
 
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
+                        <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
+                    </button>
+
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="startOnboardingBtn" title="Help &amp; Guided Walkthrough">
                         <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Help &amp; Tour
                     </button>
@@ -153,6 +161,28 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
+    <script>
+    (function() {
+        function getTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+        function updateThemeIcon() {
+            var icon = document.getElementById('themeToggleIcon');
+            if (icon) icon.className = getTheme() === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            updateThemeIcon();
+            var tBtn = document.getElementById('themeToggleBtn');
+            if (tBtn) {
+                tBtn.addEventListener('click', function() {
+                    var next = getTheme() === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    document.documentElement.setAttribute('data-bs-theme', next);
+                    try { localStorage.setItem('tracelab-theme', next); } catch (e) {}
+                    updateThemeIcon();
+                });
+            }
+        });
+    })();
+    </script>
     <script>
     (function() {
         var csrfMeta = document.querySelector('meta[name="csrf-token"]');

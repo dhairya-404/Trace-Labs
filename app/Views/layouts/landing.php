@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \Tracelabs\Core\View::escape($pageTitle ?? 'TraceLab — Digital Forensics & Activity Investigation Platform') ?></title>
+
+    <script>
+    (function(){try{var t=localStorage.getItem('tracelab-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-bs-theme','light');}})();
+    </script>
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
@@ -20,19 +24,19 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=3">
+    <link rel="stylesheet" href="/assets/css/style.css?v=4">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-minimal sticky-top py-2" aria-label="Primary Navigation">
+    <nav class="navbar navbar-expand-lg navbar-minimal sticky-top py-2" aria-label="Primary Navigation">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light" href="/">
                 <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <rect width="64" height="64" rx="12" fill="#111827" stroke="#374151" stroke-width="2"/>
-                    <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
-                    <circle cx="32" cy="32" r="5" fill="#38bdf8"/>
-                    <line x1="32" y1="32" x2="46" y2="18" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                    <rect width="64" height="64" rx="12" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
+                    <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="32" cy="32" r="5" fill="#0284c7"/>
+                    <line x1="32" y1="32" x2="46" y2="18" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
                 </svg>
                 <span>TRACELAB</span>
             </a>
@@ -55,6 +59,9 @@
                 </ul>
 
                 <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
+                        <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
+                    </button>
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <a href="/investigations" class="btn btn-primary btn-sm">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Desk
@@ -74,7 +81,7 @@
         <div class="container py-2 d-flex align-items-center justify-content-between flex-wrap gap-2 small">
             <div class="text-secondary">
                 <strong class="text-light">Welcome to TraceLab:</strong>
-                Explore client-side log parsing in the <a href="/playground" class="text-info text-decoration-none">Playground</a>, or <a href="/register" class="text-info text-decoration-none">create an account</a> / <a href="/login" class="text-info text-decoration-none">sign in</a> to access your private Investigation Desk.
+                Explore client-side log parsing in the <a href="/playground" class="text-decoration-none" style="color: var(--accent-primary);">Playground</a>, or <a href="/register" class="text-decoration-none" style="color: var(--accent-primary);">create an account</a> / <a href="/login" class="text-decoration-none" style="color: var(--accent-primary);">sign in</a> to access your private Investigation Desk.
             </div>
             <button type="button" class="btn btn-xs btn-outline-secondary" id="dismissPublicWelcome">Dismiss</button>
         </div>
@@ -138,5 +145,113 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+
+    <script>
+    (function() {
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var vantaEffect = null;
+        var lenis = null;
+
+        function getTheme() {
+            return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        }
+
+        function updateThemeIcon() {
+            var icon = document.getElementById('themeToggleIcon');
+            if (!icon) return;
+            icon.className = getTheme() === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        }
+
+        function initVanta() {
+            var el = document.getElementById('vantaHeroBg');
+            if (!el || reducedMotion || window.innerWidth < 768) return;
+            if ((navigator.hardwareConcurrency || 4) < 2) return;
+            if (typeof VANTA === 'undefined' || typeof THREE === 'undefined') return;
+
+            if (vantaEffect && typeof vantaEffect.destroy === 'function') {
+                vantaEffect.destroy();
+                vantaEffect = null;
+            }
+
+            var dark = getTheme() === 'dark';
+            try {
+                vantaEffect = VANTA.NET({
+                    el: el,
+                    THREE: THREE,
+                    mouseControls: true,
+                    touchControls: false,
+                    gyroControls: false,
+                    minHeight: 200.0,
+                    minWidth: 200.0,
+                    scale: 1.0,
+                    scaleMobile: 1.0,
+                    color: dark ? 0x38bdf8 : 0x0284c7,
+                    backgroundColor: dark ? 0x0e1420 : 0xf1f5f9,
+                    points: 8.0,
+                    maxDistance: 20.0,
+                    spacing: 18.0
+                });
+            } catch (e) {}
+        }
+
+        function setTheme(next) {
+            document.documentElement.setAttribute('data-theme', next);
+            document.documentElement.setAttribute('data-bs-theme', next);
+            try { localStorage.setItem('tracelab-theme', next); } catch (e) {}
+            updateThemeIcon();
+            initVanta();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateThemeIcon();
+            initVanta();
+
+            var toggleBtn = document.getElementById('themeToggleBtn');
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function() {
+                    setTheme(getTheme() === 'dark' ? 'light' : 'dark');
+                });
+            }
+
+            if (!reducedMotion && typeof Lenis !== 'undefined' && typeof gsap !== 'undefined') {
+                if (typeof ScrollTrigger !== 'undefined') {
+                    gsap.registerPlugin(ScrollTrigger);
+                }
+                lenis = new Lenis({ duration: 1.05, smoothWheel: true });
+                if (typeof ScrollTrigger !== 'undefined') {
+                    lenis.on('scroll', ScrollTrigger.update);
+                }
+                var tickerCb = function(time) { lenis.raf(time * 1000); };
+                gsap.ticker.add(tickerCb);
+                gsap.ticker.lagSmoothing(0);
+
+                gsap.from('.gsap-hero-item', {
+                    opacity: 0,
+                    y: 16,
+                    duration: 0.55,
+                    stagger: 0.08,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity'
+                });
+            }
+        });
+
+        window.addEventListener('beforeunload', function() {
+            if (vantaEffect && typeof vantaEffect.destroy === 'function') {
+                vantaEffect.destroy();
+                vantaEffect = null;
+            }
+            if (lenis && typeof lenis.destroy === 'function') {
+                lenis.destroy();
+                lenis = null;
+            }
+        });
+    })();
+    </script>
 </body>
 </html>

@@ -1,17 +1,18 @@
 <!-- Hero Section -->
-<section class="py-5 border-bottom" style="border-color: var(--border-color) !important; background-color: var(--bg-surface-subtle);">
-    <div class="container py-3">
+<section class="hero-vanta-wrapper py-5">
+    <div id="vantaHeroBg" class="hero-vanta-canvas" aria-hidden="true"></div>
+    <div class="container py-3 hero-vanta-content">
         <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <p class="font-mono small text-info text-uppercase mb-2">Digital Forensics &amp; Incident Triage</p>
-                <h1 class="h1 fw-bold text-light mb-3" style="letter-spacing: -0.02em;">
+                <p class="font-mono small text-uppercase mb-2 gsap-hero-item" style="color: var(--accent-primary);">Digital Forensics &amp; Incident Triage</p>
+                <h1 class="h1 fw-bold text-light mb-3 gsap-hero-item" style="letter-spacing: -0.02em;">
                     A Focused Detective's Desk for Digital Activity Logs
                 </h1>
-                <p class="text-secondary mb-4" style="max-width: 580px;">
+                <p class="text-secondary mb-4 gsap-hero-item" style="max-width: 580px;">
                     Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 chain-of-custody digests, reconstruct chronological timelines, map entity relationships, and triage threats with deterministic rules and Isolation Forest ML.
                 </p>
 
-                <div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-4 gsap-hero-item">
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <a href="/investigations" class="btn btn-primary px-4">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Investigation Desk
