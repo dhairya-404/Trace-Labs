@@ -69,6 +69,7 @@ use Tracelabs\Controllers\GraphController;
 use Tracelabs\Controllers\DetectionController;
 use Tracelabs\Controllers\ReportController;
 use Tracelabs\Controllers\LandingController;
+use Tracelabs\Controllers\InquiryController;
 
 Security::ensureSession();
 
@@ -83,6 +84,11 @@ $router->get('/api/health', [LandingController::class, 'health']);
 $router->get('/playground', [LandingController::class, 'playground']);
 $router->get('/logs', [LandingController::class, 'logsIndex']);
 $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);
+
+// Public Investigation Inquiry Intake & Authenticated Office/Admin Triage Desk
+$router->post('/inquiries', [InquiryController::class, 'store']);
+$router->get('/inquiries', [InquiryController::class, 'index']);
+$router->post('/inquiries/{id}/status', [InquiryController::class, 'updateStatus']);
 
 // Authentication & User Onboarding Routes
 $router->get('/login', [AuthController::class, 'showLogin']);

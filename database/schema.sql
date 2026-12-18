@@ -98,3 +98,16 @@ CREATE TABLE IF NOT EXISTS findings (
     FOREIGN KEY (investigation_id) REFERENCES investigations(id) ON DELETE CASCADE,
     FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS inquiries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    docket_code VARCHAR(32) NOT NULL UNIQUE,
+    company VARCHAR(160) NOT NULL,
+    contact_email VARCHAR(160) NOT NULL,
+    urgency VARCHAR(32) NOT NULL,
+    sources TEXT,
+    details TEXT,
+    status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+    assigned_to VARCHAR(128) DEFAULT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

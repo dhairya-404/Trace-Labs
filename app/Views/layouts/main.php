@@ -89,6 +89,11 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                                 Workspaces
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?= str_starts_with($currentUri, '/inquiries') ? 'active' : '' ?>" href="/inquiries">
+                                Inquiries
+                            </a>
+                        </li>
                     </ul>
                 <?php endif; ?>
 

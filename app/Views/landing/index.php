@@ -328,18 +328,23 @@
 
                     <!-- Intake Form -->
                     <form id="inquiryForm" onsubmit="handleInquirySubmit(event)" autocomplete="off" class="d-flex flex-column h-100">
+                        <?= \Tracelabs\Core\Security::csrfField() ?>
+                        <div id="inquiryErrorAlert" class="tl-callout tl-callout-danger mb-3 d-none" role="alert">
+                            <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+                            <span class="small" id="inquiryErrorText"></span>
+                        </div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label for="inq_company" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                     Organization / Company Name <span class="text-danger">*</span>
                                 </label>
-                                <input type="text" class="form-control form-control-cyber" id="inq_company" placeholder="e.g. Acme Financial Technologies" required>
+                                <input type="text" class="form-control form-control-cyber" id="inq_company" name="company" placeholder="e.g. Acme Financial Technologies" required>
                             </div>
                             <div class="col-md-6">
                                 <label for="inq_email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                     Official Work Email <span class="text-danger">*</span>
                                 </label>
-                                <input type="email" class="form-control form-control-cyber" id="inq_email" placeholder="ciso@organization.com" required>
+                                <input type="email" class="form-control form-control-cyber" id="inq_email" name="contact_email" placeholder="ciso@organization.com" required>
                             </div>
                         </div>
 
@@ -347,7 +352,7 @@
                             <label for="inq_urgency" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                 Engagement Urgency &amp; Objective <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select" id="inq_urgency" required>
+                            <select class="form-select" id="inq_urgency" name="urgency" required>
                                 <option value="" disabled selected>Select Incident Urgency...</option>
                                 <option value="critical">🚨 Critical: Active Incursion / Data Breach (Immediate Emergency SLA)</option>
                                 <option value="insider">⚠️ Urgent: Suspected Insider Threat / Account Compromise</option>
@@ -383,7 +388,7 @@
                             <label for="inq_details" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                 Incident Scope &amp; Brief Description
                             </label>
-                            <textarea class="form-control form-control-cyber" id="inq_details" rows="3" placeholder="Brief outline of observed anomalies, anomalous IP footprints, affected systems, or specific investigative goals..."></textarea>
+                            <textarea class="form-control form-control-cyber" id="inq_details" name="details" rows="3" placeholder="Brief outline of observed anomalies, anomalous IP footprints, affected systems, or specific investigative goals..."></textarea>
                         </div>
 
                         <div class="mt-auto pt-2">
@@ -420,46 +425,36 @@
 </section>
 
 <script>
-function handleInquirySubmit(event) {
+async function handleInquirySubmit(event) {
     event.preventDefault();
-    const company = document.getElementById('inq_company').value;
-    const email = document.getElementById('inq_email').value;
-    const urgency = document.getElementById('inq_urgency').value;
-    const details = document.getElementById('inq_details').value;
-
-    const sources = Array.from(document.querySelectorAll('input[name="sources[]"]:checked')).map(cb => cb.value).join(', ');
-
-    // Generate random incident reference docket
-    const randCode = Math.floor(1000 + Math.random() * 9000);
-    const docketId = '#INQ-2026-' + randCode;
-    
-    // Switch to success view
     const form = document.getElementById('inquiryForm');
-    const successState = document.getElementById('inquirySuccessState');
-    const refCodeEl = document.getElementById('inquiryRefCode');
-    
-    if (refCodeEl) refCodeEl.innerText = docketId;
-    if (form) form.style.display = 'none';
-    if (successState) successState.style.display = 'block';
+    const errBox = document.getElementById('inquiryErrorAlert');
+    const errText = document.getElementById('inquiryErrorText');
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
 
-    // Construct mailto backup for direct transmission
-    const subject = encodeURIComponent(`[${docketId}] Investigation Inquiry: ${company} (${urgency})`);
-    const body = encodeURIComponent(
-        `INCIDENT INQUIRY BRIEF:\n` +
-        `----------------------------------------\n` +
-        `Docket Code: ${docketId}\n` +
-        `Organization: ${company}\n` +
-        `Contact Email: ${email}\n` +
-        `Urgency Level: ${urgency}\n` +
-        `Evidence Sources: ${sources || 'Not specified'}\n\n` +
-        `Incident Summary & Scope:\n${details}\n` +
-        `----------------------------------------\n` +
-        `Transmitted via TraceLab Emergency Incident Desk`
-    );
+    if (errBox) errBox.classList.add('d-none');
+    if (submitBtn) submitBtn.disabled = true;
 
-    // Also trigger mail client as backup channel
-    setTimeout(() => {
-        window.location.href = `mailto:dspats1975@gmail.com?subject=${subject}&body=${body}`;
-    }, 1200);
+    try {
+        const res = await fetch('/inquiries', {
+            method: 'POST',
+            body: new FormData(form)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Unable to submit inquiry.');
+        }
+
+        const successState = document.getElementById('inquirySuccessState');
+        const refCodeEl = document.getElementById('inquiryRefCode');
+        if (refCodeEl) refCodeEl.innerText = data.docket_code;
+        if (form) form.style.display = 'none';
+        if (successState) successState.style.display = 'block';
+    } catch (err) {
+        if (errText) errText.textContent = err.message || 'Submission failed. Please try again.';
+        if (errBox) errBox.classList.remove('d-none');
+        if (submitBtn) submitBtn.disabled = false;
+    }
 }
 </script>
