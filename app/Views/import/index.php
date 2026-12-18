@@ -36,10 +36,10 @@
             <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" enctype="multipart/form-data">
                 <?= \Tracelabs\Core\Security::csrfField() ?>
                 <div class="mb-3">
-                    <label for="log_file" class="form-label-mono">Select Evidence File (.csv or .json)</label>
-                    <input class="form-control" type="file" id="log_file" name="log_file" accept=".csv,.json">
+                    <label for="log_file" class="form-label-mono">Select Evidence File (.csv, .json, .jsonl, .log, .syslog, .xml)</label>
+                    <input class="form-control" type="file" id="log_file" name="log_file" accept=".csv,.json,.jsonl,.ndjson,.log,.txt,.syslog,.xml">
                     <div class="form-text font-mono small mt-2">
-                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Supports CSV and JSON feeds with timestamp, account, IP, action, and status fields.
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Supports Windows Event XML, Perimeter Firewall/VPN key-value, Linux SSH/Syslog, Cloud Audit (AWS CloudTrail/NDJSON), and Apache/Nginx Web Access logs.
                     </div>
                 </div>
 

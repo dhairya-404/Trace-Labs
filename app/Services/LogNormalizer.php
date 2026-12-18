@@ -24,10 +24,20 @@ class LogNormalizer
 
         // 1. Parse & validate records before registering file in Evidence Manifest
         $parsedRecords = [];
-        if ($extension === 'json') {
+        if (in_array($extension, ['json', 'jsonl', 'ndjson'], true)) {
             $parsedRecords = self::parseJson($fileContent);
             if (empty($parsedRecords)) {
-                throw new \RuntimeException("Malformed or empty JSON file '{$originalFilename}'. Expected a JSON array of event objects.");
+                throw new \RuntimeException("Malformed or empty JSON/NDJSON file '{$originalFilename}'. Expected a JSON array, CloudTrail Records object, or newline-delimited JSON events.");
+            }
+        } elseif ($extension === 'xml') {
+            $parsedRecords = self::parseWindowsXml($fileContent);
+            if (empty($parsedRecords)) {
+                throw new \RuntimeException("No Windows Event records found in XML file '{$originalFilename}'.");
+            }
+        } elseif (in_array($extension, ['log', 'txt', 'syslog'], true)) {
+            $parsedRecords = self::parseTextLog($fileContent);
+            if (empty($parsedRecords)) {
+                throw new \RuntimeException("No recognizable syslog, SSH, firewall, or web access log lines found in '{$originalFilename}'.");
             }
         } else {
             $parsedRecords = self::parseCsv($filePath);
@@ -140,10 +150,207 @@ class LogNormalizer
     private static function parseJson(string $content): array
     {
         $data = json_decode($content, true);
-        if (!is_array($data)) {
+        if (is_array($data)) {
+            // AWS CloudTrail {"Records": [...]}
+            if (isset($data['Records']) && is_array($data['Records'])) {
+                return array_map([self::class, 'mapCloudTrailRecord'], $data['Records']);
+            }
+            // Standard JSON array of objects or single object
+            $list = isset($data[0]) ? $data : [$data];
+            return array_map(fn($r) => is_array($r) && isset($r['eventName'], $r['eventTime']) ? self::mapCloudTrailRecord($r) : $r, $list);
+        }
+
+        // Fallback: NDJSON / JSONL (one JSON object per line)
+        $rows = [];
+        foreach (preg_split('/\r\n|\r|\n/', trim($content)) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            $obj = json_decode($line, true);
+            if (is_array($obj)) {
+                $rows[] = isset($obj['eventName'], $obj['eventTime']) ? self::mapCloudTrailRecord($obj) : $obj;
+            }
+        }
+        return $rows;
+    }
+
+    private static function mapCloudTrailRecord(array $r): array
+    {
+        $identity = $r['userIdentity'] ?? [];
+        $account = $identity['userName'] ?? $identity['arn'] ?? $identity['principalId'] ?? $r['account'] ?? 'cloud-principal';
+        $action = $r['eventName'] ?? $r['action'] ?? 'cloud_api_call';
+        $err = $r['errorCode'] ?? $r['errorMessage'] ?? null;
+        return [
+            'timestamp' => $r['eventTime'] ?? $r['timestamp'] ?? date('c'),
+            'account' => $account,
+            'ip_address' => $r['sourceIPAddress'] ?? $r['ip_address'] ?? '0.0.0.0',
+            'device_id' => $r['eventSource'] ?? $r['awsRegion'] ?? 'cloud-audit',
+            'action' => $action,
+            'status' => $err ? 'failed' : ($r['status'] ?? 'success'),
+            'details' => $err ? "{$action} failed ({$err})" : "Cloud audit event: {$action} via " . ($r['eventSource'] ?? 'cloud'),
+        ];
+    }
+
+    private static function parseWindowsXml(string $content): array
+    {
+        if (!class_exists('SimpleXMLElement')) {
+            throw new \RuntimeException('PHP SimpleXML extension is required to parse Windows Event XML logs.');
+        }
+        $prev = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($content, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+
+        if ($xml === false) {
             return [];
         }
-        return isset($data[0]) ? $data : [$data];
+
+        $eventNodes = [];
+        if ($xml->getName() === 'Event') {
+            $eventNodes = [$xml];
+        } else {
+            foreach ($xml->xpath('//*[local-name()="Event"]') ?: [] as $node) {
+                $eventNodes[] = $node;
+            }
+        }
+
+        $rows = [];
+        foreach ($eventNodes as $ev) {
+            $sys = $ev->System ?? null;
+            $eventId = (string)($sys->EventID ?? '0');
+            $ts = (string)($sys->TimeCreated['SystemTime'] ?? date('c'));
+            $computer = (string)($sys->Computer ?? 'WIN-HOST');
+
+            $dataMap = [];
+            if (isset($ev->EventData->Data)) {
+                foreach ($ev->EventData->Data as $d) {
+                    $name = (string)($d['Name'] ?? '');
+                    if ($name !== '') {
+                        $dataMap[$name] = (string)$d;
+                    }
+                }
+            }
+
+            [$action, $status] = match ($eventId) {
+                '4624' => ['login_success', 'success'],
+                '4625' => ['login_failed', 'failed'],
+                '4634', '4647' => ['logout', 'success'],
+                '4672' => ['privilege_escalation', 'success'],
+                '4720' => ['account_created', 'success'],
+                '1102' => ['shadow_copy_delete', 'success'],
+                default => ['win_event_' . $eventId, 'success'],
+            };
+
+            $rows[] = [
+                'timestamp' => $ts,
+                'account' => $dataMap['TargetUserName'] ?? $dataMap['SubjectUserName'] ?? 'SYSTEM',
+                'ip_address' => $dataMap['IpAddress'] ?? '127.0.0.1',
+                'device_id' => $computer,
+                'action' => $action,
+                'status' => $status,
+                'details' => "Windows Event ID {$eventId} on {$computer}",
+            ];
+        }
+        return $rows;
+    }
+
+    private static function parseTextLog(string $content): array
+    {
+        $rows = [];
+        foreach (preg_split('/\r\n|\r|\n/', $content) as $rawLine) {
+            $line = trim($rawLine);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+
+            // 1. Apache / Nginx Combined Access Log
+            if (preg_match('/^(\S+)\s+\S+\s+(\S+)\s+\[([^\]]+)\]\s+"([A-Z]+)\s+([^\s"]+)[^"]*"\s+(\d{3})\s+(\S+)/', $line, $m)) {
+                $code = (int)$m[6];
+                $tsFormatted = str_replace('/', ' ', $m[3]);
+                $tsFormatted = preg_replace('/^(\d{2}\s+\w+\s+\d{4}):/', '$1 ', $tsFormatted);
+                $isFail = $code >= 400;
+                $action = str_contains(strtolower($m[5]), 'login') ? ($isFail ? 'login_failed' : 'login_success') : 'http_' . strtolower($m[4]);
+                $rows[] = [
+                    'timestamp' => $tsFormatted,
+                    'account' => ($m[2] !== '-' ? $m[2] : 'anonymous'),
+                    'ip_address' => $m[1],
+                    'device_id' => 'WEB-EDGE',
+                    'action' => $action,
+                    'status' => $isFail ? 'failed' : 'success',
+                    'details' => "{$m[4]} {$m[5]} -> HTTP {$code} ({$m[7]} bytes)",
+                ];
+                continue;
+            }
+
+            // 2. Linux Syslog / SSH auth.log
+            if (preg_match('/^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)\s+(\S+)\s+([^\s:]+)(?:\[\d+\])?:\s+(.+)$/', $line, $m)) {
+                $ts = $m[1];
+                $host = $m[2];
+                $proc = strtolower($m[3]);
+                $msg = $m[4];
+
+                $ip = '0.0.0.0';
+                if (preg_match('/\b(\d{1,3}(?:\.\d{1,3}){3})\b/', $msg, $ipm)) {
+                    $ip = $ipm[1];
+                }
+
+                $account = 'unknown';
+                if (preg_match('/(?:for (?:invalid user )?|user=|by )([a-zA-Z0-9._-]+)/i', $msg, $um)) {
+                    $account = $um[1];
+                }
+
+                $action = $proc . '_event';
+                $status = 'success';
+                if (stripos($msg, 'failed password') !== false || stripos($msg, 'authentication failure') !== false || stripos($msg, 'invalid user') !== false) {
+                    $action = 'login_failed';
+                    $status = 'failed';
+                } elseif (stripos($msg, 'accepted password') !== false || stripos($msg, 'accepted publickey') !== false) {
+                    $action = 'login_success';
+                } elseif (str_contains($proc, 'sudo')) {
+                    $action = 'privilege_escalation';
+                }
+
+                $rows[] = [
+                    'timestamp' => $ts,
+                    'account' => $account,
+                    'ip_address' => $ip,
+                    'device_id' => $host,
+                    'action' => $action,
+                    'status' => $status,
+                    'details' => $msg,
+                ];
+                continue;
+            }
+
+            // 3. Key=Value Firewall / VPN / Syslog lines
+            if (str_contains($line, '=')) {
+                $kv = [];
+                if (preg_match_all('/(\w+)=("[^"]*"|\S+)/', $line, $matches, PREG_SET_ORDER)) {
+                    foreach ($matches as $pair) {
+                        $kv[strtolower($pair[1])] = trim($pair[2], '"');
+                    }
+                }
+                if (!empty($kv)) {
+                    $ts = $kv['timestamp'] ?? $kv['time'] ?? $kv['date'] ?? date('c');
+                    if (preg_match('/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)/', $line, $tsm)) {
+                        $ts = $tsm[1];
+                    }
+                    $act = strtolower((string)($kv['action'] ?? $kv['event'] ?? 'firewall_event'));
+                    $st = strtolower((string)($kv['status'] ?? (in_array($act, ['deny', 'drop', 'block', 'blocked'], true) ? 'failed' : 'success')));
+                    $rows[] = [
+                        'timestamp' => $ts,
+                        'account' => $kv['user'] ?? $kv['account'] ?? $kv['srcuser'] ?? 'anonymous',
+                        'ip_address' => $kv['src'] ?? $kv['src_ip'] ?? $kv['ip'] ?? $kv['source_ip'] ?? '0.0.0.0',
+                        'device_id' => $kv['devname'] ?? $kv['device'] ?? $kv['host'] ?? 'FW-PERIMETER',
+                        'action' => $act,
+                        'status' => $st,
+                        'details' => $kv['msg'] ?? $kv['details'] ?? $line,
+                    ];
+                }
+            }
+        }
+        return $rows;
     }
 
     private static function normalizeSingleRecord(array $raw): array

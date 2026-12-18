@@ -98,21 +98,22 @@ class ImportController extends Controller
             return;
         }
 
-        if (!in_array($ext, ['csv', 'json'], true)) {
+        $allowedExts = ['csv', 'json', 'jsonl', 'ndjson', 'log', 'txt', 'syslog', 'xml'];
+        if (!in_array($ext, $allowedExts, true)) {
             $files = Investigation::getFiles($id);
             $this->view('import/index', [
                 'pageTitle' => "Import & Normalize Logs",
                 'investigation' => $investigation,
                 'files' => $files,
                 'summary' => null,
-                'error' => 'Unsupported format. TraceLab accepts .csv and .json log files only.'
+                'error' => 'Unsupported format. Supported formats: .csv, .json, .jsonl, .ndjson, .log, .txt, .syslog, .xml.'
             ]);
             return;
         }
 
         if ($ext === 'json') {
             $rawContent = @file_get_contents($tempPath);
-            if ($rawContent === false || json_decode($rawContent, true) === null) {
+            if ($rawContent === false || (json_decode($rawContent, true) === null && !str_contains($rawContent, '{'))) {
                 $files = Investigation::getFiles($id);
                 $this->view('import/index', [
                     'pageTitle' => "Import & Normalize Logs",
