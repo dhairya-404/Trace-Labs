@@ -213,7 +213,10 @@ class User
     public static function getAllPublic(): array
     {
         return Database::fetchAll(
-            "SELECT id, name, email, role, created_at FROM users ORDER BY id ASC"
+            "SELECT MIN(id) AS id, name, email, role, created_at
+             FROM users
+             GROUP BY LOWER(name)
+             ORDER BY id ASC"
         );
     }
 
