@@ -200,7 +200,6 @@ body {
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -252,6 +251,8 @@ a:hover {
     background-color: var(--bg-surface);
     border-bottom: 1px solid var(--border-color);
     min-height: 56px;
+    will-change: transform;
+    transform: translateZ(0);
 }
 
 .navbar-minimal .navbar-brand {
@@ -394,6 +395,7 @@ a:hover {
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
     color: var(--text-primary);
+    contain: layout style;
 }
 
 .card-header {
@@ -687,6 +689,12 @@ a:hover {
     vertical-align: middle;
 }
 
+.table-minimal tbody tr,
+.table-cyber tbody tr {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 46px;
+}
+
 .table-minimal tbody tr:hover,
 .table-cyber tbody tr:hover {
     background-color: var(--bg-surface-subtle);
@@ -908,19 +916,19 @@ a:hover {
     border-radius: var(--radius-lg);
 }
 
-/* ── Hero with Vanta.js backdrop ────────────────────────────────────────── */
+/* ── Hero Architectural Grid Backdrop (Zero-CPU, 60fps) ─────────────────── */
 .hero-vanta-wrapper {
     position: relative;
     overflow: hidden;
     background-color: var(--bg-surface-subtle);
+    background-image:
+        linear-gradient(to right, var(--border-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--border-color) 1px, transparent 1px);
+    background-size: 48px 48px;
     border-bottom: 1px solid var(--border-color);
 }
 .hero-vanta-canvas {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.45;
+    display: none;
 }
 .hero-vanta-content {
     position: relative;
