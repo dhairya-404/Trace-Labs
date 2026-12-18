@@ -210,6 +210,21 @@ class User
         }
     }
 
+    public static function getAllPublic(): array
+    {
+        return Database::fetchAll(
+            "SELECT id, name, email, role, created_at FROM users ORDER BY id ASC"
+        );
+    }
+
+    public static function findPublicById(int $id): ?array
+    {
+        return Database::fetch(
+            "SELECT id, name, email, role FROM users WHERE id = :id",
+            ['id' => $id]
+        );
+    }
+
     public static function getOnboardingCompleted(int $userId): bool
     {
         try {

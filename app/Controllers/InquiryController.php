@@ -7,6 +7,8 @@ use Tracelabs\Core\Controller;
 use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Models\Inquiry;
+use Tracelabs\Models\Investigation;
+use Tracelabs\Models\User;
 
 class InquiryController extends Controller
 {
@@ -86,14 +88,58 @@ class InquiryController extends Controller
 
         $inquiries = Inquiry::all($statusFilter);
         $counts = Inquiry::countsByStatus();
+        $connectedUsers = User::getAllPublic();
 
         $this->view('inquiries/index', [
             'pageTitle' => 'Intake Queries — Admin & Office Desk',
             'inquiries' => $inquiries,
             'counts' => $counts,
+            'connectedUsers' => $connectedUsers,
+            'connectedUserCount' => count($connectedUsers),
             'activeStatus' => $statusFilter ?? 'ALL',
             'updated' => ($request->get('updated') === '1'),
+            'dispatched' => ($request->get('dispatched') === '1'),
         ]);
+    }
+
+    /**
+     * Dispatch an inquiry to a connected TraceLab user by creating an investigation workspace for them.
+     */
+    public function dispatch(Request $request, array $params): void
+    {
+        $userId = $this->requireAuth();
+        if ($userId === null) {
+            return;
+        }
+        if (!$this->requireCsrf($request)) {
+            return;
+        }
+
+        $inquiryId = (int)($params['id'] ?? 0);
+        $targetUserId = (int)$request->post('assigned_user_id', 0);
+
+        $targetUser = $targetUserId > 0 ? User::findPublicById($targetUserId) : null;
+        $all = Inquiry::all();
+        $inquiry = null;
+        foreach ($all as $row) {
+            if ((int)$row['id'] === $inquiryId) {
+                $inquiry = $row;
+                break;
+            }
+        }
+
+        if ($inquiry && $targetUser) {
+            Investigation::create([
+                'user_id' => (int)$targetUser['id'],
+                'title' => "{$inquiry['docket_code']} — {$inquiry['company']}",
+                'description' => "Dispatched from Intake Desk ({$inquiry['urgency']}). Contact: {$inquiry['contact_email']}. Sources: {$inquiry['sources']}. {$inquiry['details']}",
+                'lead_analyst' => $targetUser['name'],
+                'status' => 'Active',
+            ]);
+            Inquiry::updateStatus($inquiryId, 'ASSIGNED', $targetUser['name']);
+        }
+
+        $this->redirect('/inquiries?dispatched=1');
     }
 
     /**

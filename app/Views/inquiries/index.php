@@ -23,30 +23,37 @@
     </div>
 <?php endif; ?>
 
+<?php if (!empty($dispatched)): ?>
+    <div class="tl-callout tl-callout-info mb-4" role="status">
+        <i class="bi bi-send-check-fill text-info" aria-hidden="true"></i>
+        <span class="small">Investigation workspace created and dispatched to the selected TraceLab investigator.</span>
+    </div>
+<?php endif; ?>
+
 <!-- Summary Metrics -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 tl-stagger">
     <div class="col-6 col-md-3">
         <div class="metric-tile">
             <div class="metric-label">Total Queries</div>
-            <div class="metric-value"><?= (int)($counts['ALL'] ?? 0) ?></div>
+            <div class="metric-value" data-count="<?= (int)($counts['ALL'] ?? 0) ?>"><?= (int)($counts['ALL'] ?? 0) ?></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="metric-tile">
             <div class="metric-label">New / Unassigned</div>
-            <div class="metric-value text-info"><?= (int)($counts['NEW'] ?? 0) ?></div>
+            <div class="metric-value text-info" data-count="<?= (int)($counts['NEW'] ?? 0) ?>"><?= (int)($counts['NEW'] ?? 0) ?></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="metric-tile">
-            <div class="metric-label">In Review / Assigned</div>
-            <div class="metric-value text-warning"><?= (int)(($counts['IN_REVIEW'] ?? 0) + ($counts['ASSIGNED'] ?? 0)) ?></div>
+            <div class="metric-label">Assigned / Active</div>
+            <div class="metric-value text-warning" data-count="<?= (int)(($counts['IN_REVIEW'] ?? 0) + ($counts['ASSIGNED'] ?? 0)) ?>"><?= (int)(($counts['IN_REVIEW'] ?? 0) + ($counts['ASSIGNED'] ?? 0)) ?></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="metric-tile">
-            <div class="metric-label">Closed</div>
-            <div class="metric-value text-success"><?= (int)($counts['CLOSED'] ?? 0) ?></div>
+            <div class="metric-label">Connected Users</div>
+            <div class="metric-value text-success" data-count="<?= (int)($connectedUserCount ?? 0) ?>"><?= (int)($connectedUserCount ?? 0) ?></div>
         </div>
     </div>
 </div>
@@ -132,16 +139,28 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <form action="/inquiries/<?= (int)$inq['id'] ?>/status" method="POST" class="d-flex align-items-center gap-2 flex-wrap">
+                                    <form action="/inquiries/<?= (int)$inq['id'] ?>/dispatch" method="POST" class="d-flex align-items-center gap-2 flex-wrap mb-2">
                                         <?= \Tracelabs\Core\Security::csrfField() ?>
                                         <span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span>
+                                        <select name="assigned_user_id" class="form-select form-select-sm" style="width: auto;" aria-label="Dispatch to TraceLab user" required>
+                                            <option value="" disabled <?= empty($inq['assigned_to']) ? 'selected' : '' ?>>Assign investigator...</option>
+                                            <?php foreach (($connectedUsers ?? []) as $u): ?>
+                                                <option value="<?= (int)$u['id'] ?>" <?= ($inq['assigned_to'] ?? '') === $u['name'] ? 'selected' : '' ?>>
+                                                    <?= \Tracelabs\Core\View::escape($u['name']) ?> (<?= \Tracelabs\Core\View::escape($u['role']) ?>)
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" class="btn btn-xs btn-primary">Dispatch</button>
+                                    </form>
+                                    <form action="/inquiries/<?= (int)$inq['id'] ?>/status" method="POST" class="d-flex align-items-center gap-2 flex-wrap">
+                                        <?= \Tracelabs\Core\Security::csrfField() ?>
                                         <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Update status">
                                             <?php foreach (['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'] as $opt): ?>
                                                 <option value="<?= $opt ?>" <?= $st === $opt ? 'selected' : '' ?>><?= $opt ?></option>
                                             <?php endforeach; ?>
                                         </select>
-                                        <input type="text" name="assigned_to" class="form-control form-control-sm" style="width: 130px;" placeholder="Assignee..." value="<?= \Tracelabs\Core\View::escape($inq['assigned_to'] ?? '') ?>" aria-label="Assigned investigator">
-                                        <button type="submit" class="btn btn-xs btn-outline-secondary">Save</button>
+                                        <input type="hidden" name="assigned_to" value="<?= \Tracelabs\Core\View::escape($inq['assigned_to'] ?? '') ?>">
+                                        <button type="submit" class="btn btn-xs btn-outline-secondary">Update</button>
                                     </form>
                                 </td>
                                 <td class="font-mono small text-muted">

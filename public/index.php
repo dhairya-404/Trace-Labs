@@ -89,6 +89,7 @@ $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);
 $router->post('/inquiries', [InquiryController::class, 'store']);
 $router->get('/inquiries', [InquiryController::class, 'index']);
 $router->post('/inquiries/{id}/status', [InquiryController::class, 'updateStatus']);
+$router->post('/inquiries/{id}/dispatch', [InquiryController::class, 'dispatch']);
 
 // Authentication & User Onboarding Routes
 $router->get('/login', [AuthController::class, 'showLogin']);
