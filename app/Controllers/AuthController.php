@@ -86,12 +86,15 @@ class AuthController extends Controller
 
         if ($user) {
             Security::resetRateLimit($bucket);
-            session_regenerate_id(true);
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
             $_SESSION['user_id'] = (int)$user['id'];
             $_SESSION['user_name'] = $user['name'];
             $_SESSION['user_role'] = $user['role'];
             $_SESSION['last_activity'] = time();
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            Security::syncSessionCookie();
 
             Investigation::ensurePersonalDeskForUser((int)$user['id'], (string)$user['name']);
 
@@ -190,12 +193,15 @@ class AuthController extends Controller
 
             $deskId = Investigation::ensurePersonalDeskForUser($userId, $name);
 
-            session_regenerate_id(true);
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
             $_SESSION['user_id'] = $userId;
             $_SESSION['user_name'] = $name;
             $_SESSION['user_role'] = $role;
             $_SESSION['last_activity'] = time();
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            Security::syncSessionCookie();
 
             $this->redirect("/investigations/{$deskId}/import?welcome=1");
         } catch (\Throwable $e) {
@@ -219,6 +225,7 @@ class AuthController extends Controller
     {
         Security::ensureSession();
         $_SESSION = [];
+        Security::clearSessionCookie();
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(

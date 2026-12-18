@@ -6,10 +6,76 @@ namespace Tracelabs\Core;
 class Security
 {
     private const SESSION_IDLE_TIMEOUT = 7200; // 2 hours
+    private const COOKIE_SESSION_NAME = 'tl_sess';
+
+    private static function sessionSecret(): string
+    {
+        $envSecret = getenv('APP_SECRET');
+        if (is_string($envSecret) && $envSecret !== '') {
+            return $envSecret;
+        }
+        return hash('sha256', __DIR__ . '::' . (string)(getenv('VERCEL_PROJECT_ID') ?: 'tracelab-serverless-session'));
+    }
+
+    private static function isServerlessCookieMode(): bool
+    {
+        return PHP_SAPI !== 'cli' && (bool)getenv('VERCEL');
+    }
+
+    public static function syncSessionCookie(): void
+    {
+        if (!self::isServerlessCookieMode() || headers_sent()) {
+            return;
+        }
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['SERVER_PORT'] ?? null) == 443)
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+        $payload = base64_encode((string)json_encode($_SESSION ?? [], JSON_UNESCAPED_SLASHES));
+        $sig = hash_hmac('sha256', $payload, self::sessionSecret());
+        setcookie(self::COOKIE_SESSION_NAME, $payload . '.' . $sig, [
+            'expires' => 0,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    public static function clearSessionCookie(): void
+    {
+        if (!self::isServerlessCookieMode() || headers_sent()) {
+            return;
+        }
+        setcookie(self::COOKIE_SESSION_NAME, '', [
+            'expires' => time() - 3600,
+            'path' => '/',
+            'domain' => '',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
 
     public static function ensureSession(): void
     {
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        if (self::isServerlessCookieMode()) {
+            if (!isset($_SESSION) || !is_array($_SESSION)) {
+                $_SESSION = [];
+            }
+            $raw = $_COOKIE[self::COOKIE_SESSION_NAME] ?? '';
+            if (is_string($raw) && str_contains($raw, '.')) {
+                [$payload, $sig] = explode('.', $raw, 2);
+                $expected = hash_hmac('sha256', $payload, self::sessionSecret());
+                if (hash_equals($expected, $sig)) {
+                    $decoded = json_decode((string)base64_decode($payload, true), true);
+                    if (is_array($decoded)) {
+                        $_SESSION = $decoded;
+                    }
+                }
+            }
+        } elseif (session_status() === PHP_SESSION_NONE && !headers_sent()) {
             $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || (($_SERVER['SERVER_PORT'] ?? null) == 443)
                 || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -30,12 +96,14 @@ class Security
             $now = time();
             if (isset($_SESSION['last_activity']) && ($now - (int)$_SESSION['last_activity']) > self::SESSION_IDLE_TIMEOUT) {
                 $_SESSION = [];
+                self::clearSessionCookie();
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_destroy();
                 }
                 return;
             }
             $_SESSION['last_activity'] = $now;
+            self::syncSessionCookie();
         }
     }
 
@@ -44,6 +112,7 @@ class Security
         self::ensureSession();
         if (empty($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            self::syncSessionCookie();
         }
         return (string)$_SESSION['csrf_token'];
     }

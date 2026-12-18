@@ -71,6 +71,7 @@ use Tracelabs\Controllers\ReportController;
 use Tracelabs\Controllers\LandingController;
 use Tracelabs\Controllers\InquiryController;
 
+ob_start();
 Security::ensureSession();
 
 $router = new Router();
