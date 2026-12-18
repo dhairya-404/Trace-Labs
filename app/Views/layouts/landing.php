@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="/assets/css/style.css?v=5">
 </head>
 <body>
+    <div id="scrollProgressBar" aria-hidden="true"></div>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <nav class="navbar navbar-expand-lg navbar-minimal sticky-top py-2" aria-label="Primary Navigation">

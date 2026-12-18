@@ -1,5 +1,6 @@
-/* TraceLab Purposeful Motion Controller
-   Lightweight IntersectionObserver for .tl-reveal elements + reduced-motion helper. */
+/* TraceLab Motion & Scroll Progress Controller
+   Combines main's rAF passive scroll progress bar + IntersectionObserver reveals
+   with reduced-motion support. */
 (function () {
     'use strict';
 
@@ -7,38 +8,64 @@
         return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     };
 
-    function revealAll() {
-        document.querySelectorAll('.tl-reveal').forEach(function (el) {
-            el.classList.add('is-visible');
+    function initScrollProgress() {
+        var progressBar = document.getElementById('scrollProgressBar');
+        if (!progressBar) return;
+
+        var ticking = false;
+        window.addEventListener('scroll', function () {
+            if (!ticking) {
+                window.requestAnimationFrame(function () {
+                    var scrollTop = window.scrollY || document.documentElement.scrollTop;
+                    var docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                    if (docHeight > 0) {
+                        var pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+                        progressBar.style.width = pct + '%';
+                    }
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        }, { passive: true });
+    }
+
+    function revealAll(els) {
+        els.forEach(function (el) {
+            el.classList.add('is-visible', 'revealed');
         });
     }
 
     function initReveals() {
-        var els = document.querySelectorAll('.tl-reveal');
+        var els = document.querySelectorAll('.tl-reveal, .reveal, .reveal-scale');
         if (!els.length) return;
 
         if (window.tlReducedMotion() || !('IntersectionObserver' in window)) {
-            revealAll();
+            revealAll(els);
             return;
         }
 
         var io = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
+                    entry.target.classList.add('is-visible', 'revealed');
                     io.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        }, { root: null, rootMargin: '0px 0px -32px 0px', threshold: 0.08 });
 
         els.forEach(function (el) {
             io.observe(el);
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initReveals);
-    } else {
+    function init() {
+        initScrollProgress();
         initReveals();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
     }
 })();

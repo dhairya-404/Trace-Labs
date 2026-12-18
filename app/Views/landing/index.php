@@ -4,15 +4,15 @@
     <div class="container py-3 hero-vanta-content">
         <div class="row align-items-center g-4">
             <div class="col-lg-7">
-                <p class="font-mono small text-uppercase mb-2 gsap-hero-item" style="color: var(--accent-primary);">Digital Forensics &amp; Incident Triage</p>
-                <h1 class="h1 fw-bold text-light mb-3 gsap-hero-item" style="letter-spacing: -0.02em;">
+                <p class="font-mono small text-uppercase mb-2 anim-hero-badge" style="color: var(--accent-primary);">Digital Forensics &amp; Incident Triage</p>
+                <h1 class="h1 fw-bold text-light mb-3 anim-hero-title" style="letter-spacing: -0.02em;">
                     A Focused Detective's Desk for Digital Activity Logs
                 </h1>
-                <p class="text-secondary mb-4 gsap-hero-item" style="max-width: 580px;">
+                <p class="text-secondary mb-4 anim-hero-sub" style="max-width: 580px;">
                     Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 chain-of-custody digests, reconstruct chronological timelines, map entity relationships, and triage threats with deterministic rules and Isolation Forest ML.
                 </p>
 
-                <div class="d-flex align-items-center gap-2 flex-wrap mb-4 gsap-hero-item">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-4 anim-hero-cta">
                     <?php if (isset($_SESSION['user_id'])): ?>
                         <a href="/investigations" class="btn btn-primary px-4">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Investigation Desk
@@ -30,7 +30,7 @@
                     </a>
                 </div>
 
-                <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary" style="border-color: var(--border-color) !important;">
+                <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary anim-hero-bullets" style="border-color: var(--border-color) !important;">
                     <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>SHA-256 Chain of Custody</span>
                     <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Timeline Swimlanes</span>
                     <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Isolation Forest ML</span>
@@ -58,19 +58,19 @@
                             <span class="text-warning">Sat 7 Nov 02:14 UTC</span>
                         </div>
                         <div class="d-flex flex-column gap-2 font-mono" style="font-size: 0.74rem;">
-                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center">
+                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center swimlane-anim-1">
                                 <i class="bi bi-x-octagon-fill text-danger" aria-hidden="true"></i>
                                 <span><strong>login_failed</strong> &bull; admin.finance (198.51.100.44)</span>
                             </div>
-                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center">
+                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center swimlane-anim-2">
                                 <i class="bi bi-x-octagon-fill text-danger" aria-hidden="true"></i>
                                 <span><strong>login_failed</strong> &bull; admin.finance (198.51.100.44)</span>
                             </div>
-                            <div class="tl-callout tl-callout-info py-2 px-2 align-items-center">
+                            <div class="tl-callout tl-callout-info py-2 px-2 align-items-center swimlane-anim-3">
                                 <i class="bi bi-shield-lock-fill text-info" aria-hidden="true"></i>
                                 <span><strong class="text-info">login_success</strong> &bull; admin.finance (COMPROMISED)</span>
                             </div>
-                            <div class="tl-callout tl-callout-suspicious py-2 px-2 align-items-center">
+                            <div class="tl-callout tl-callout-suspicious py-2 px-2 align-items-center swimlane-anim-4">
                                 <i class="bi bi-arrow-up-right-circle-fill text-suspicious" aria-hidden="true"></i>
                                 <span><strong class="text-suspicious">data_export</strong> &bull; 4.8 GB outbound egress</span>
                             </div>
