@@ -20,9 +20,13 @@ class Inquiry
                 details TEXT,
                 status VARCHAR(32) NOT NULL DEFAULT 'NEW',
                 assigned_to VARCHAR(128) DEFAULT NULL,
+                assigned_user_id INTEGER DEFAULT NULL,
+                investigation_id INTEGER DEFAULT NULL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )"
         );
+        try { Database::query("ALTER TABLE inquiries ADD COLUMN assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+        try { Database::query("ALTER TABLE inquiries ADD COLUMN investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
     }
 
     public static function create(array $data): array
@@ -78,19 +82,35 @@ class Inquiry
         return $counts;
     }
 
-    public static function updateStatus(int $id, string $status, ?string $assignedTo = null): void
+    public static function updateStatus(int $id, string $status, ?string $assignedTo = null, ?int $assignedUserId = null, ?int $investigationId = null): void
     {
         self::ensureTable();
         if (!in_array($status, ['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'], true)) {
             return;
         }
         Database::query(
-            "UPDATE inquiries SET status = :status, assigned_to = :assigned_to WHERE id = :id",
+            "UPDATE inquiries
+             SET status = :status,
+                 assigned_to = :assigned_to,
+                 assigned_user_id = COALESCE(:assigned_user_id, assigned_user_id),
+                 investigation_id = COALESCE(:investigation_id, investigation_id)
+             WHERE id = :id",
             [
                 'status' => $status,
                 'assigned_to' => $assignedTo !== '' ? $assignedTo : null,
+                'assigned_user_id' => $assignedUserId,
+                'investigation_id' => $investigationId,
                 'id' => $id,
             ]
+        );
+    }
+
+    public static function forUser(int $userId): array
+    {
+        self::ensureTable();
+        return Database::fetchAll(
+            "SELECT * FROM inquiries WHERE assigned_user_id = :uid ORDER BY id DESC",
+            ['uid' => $userId]
         );
     }
 }

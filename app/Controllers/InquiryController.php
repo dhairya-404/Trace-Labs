@@ -129,14 +129,14 @@ class InquiryController extends Controller
         }
 
         if ($inquiry && $targetUser) {
-            Investigation::create([
+            $newInvId = Investigation::create([
                 'user_id' => (int)$targetUser['id'],
                 'title' => "{$inquiry['docket_code']} — {$inquiry['company']}",
                 'description' => "Dispatched from Intake Desk ({$inquiry['urgency']}). Contact: {$inquiry['contact_email']}. Sources: {$inquiry['sources']}. {$inquiry['details']}",
                 'lead_analyst' => $targetUser['name'],
                 'status' => 'Active',
             ]);
-            Inquiry::updateStatus($inquiryId, 'ASSIGNED', $targetUser['name']);
+            Inquiry::updateStatus($inquiryId, 'ASSIGNED', $targetUser['name'], (int)$targetUser['id'], $newInvId);
         }
 
         $this->redirect('/inquiries?dispatched=1');

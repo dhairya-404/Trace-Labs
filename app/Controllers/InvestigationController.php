@@ -5,6 +5,7 @@ namespace Tracelabs\Controllers;
 
 use Tracelabs\Core\Controller;
 use Tracelabs\Core\Request;
+use Tracelabs\Models\Inquiry;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\Event;
 use Tracelabs\Models\Entity;
@@ -22,10 +23,12 @@ class InvestigationController extends Controller
         User::seedDefaultUser();
         Investigation::ensurePersonalDeskForUser($userId, (string)($_SESSION['user_name'] ?? 'Investigator'));
         $investigations = Investigation::getAll($userId);
+        $assignedInquiries = Inquiry::forUser($userId);
 
         $this->view('investigations/index', [
             'pageTitle' => 'Detective\'s Desk — Workspaces',
-            'investigations' => $investigations
+            'investigations' => $investigations,
+            'assignedInquiries' => $assignedInquiries,
         ]);
     }
 

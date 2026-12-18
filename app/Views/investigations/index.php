@@ -16,6 +16,76 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
     </a>
 </div>
 
+<?php if (!empty($assignedInquiries)): ?>
+<section class="mb-4" aria-label="Dispatched Complaint Inbox">
+    <div class="card overflow-hidden">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-inbox-fill text-info" aria-hidden="true"></i>
+                <h2 class="h6 fw-semibold mb-0">Assigned Dockets Inbox</h2>
+            </div>
+            <span class="tl-badge tl-badge-info"><?= count($assignedInquiries) ?> Dispatched</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-minimal align-middle">
+                    <thead>
+                        <tr>
+                            <th>Docket</th>
+                            <th>Organization</th>
+                            <th>Urgency</th>
+                            <th>Status</th>
+                            <th>Scope</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($assignedInquiries as $inq):
+                            $urg = strtolower((string)($inq['urgency'] ?? 'audit'));
+                            $urgBadge = match ($urg) {
+                                'critical' => 'tl-badge-critical',
+                                'insider'  => 'tl-badge-suspicious',
+                                'audit'    => 'tl-badge-warning',
+                                default    => 'tl-badge-info',
+                            };
+                            $st = strtoupper((string)($inq['status'] ?? 'ASSIGNED'));
+                            $stBadge = match ($st) {
+                                'ASSIGNED'  => 'tl-badge-suspicious',
+                                'IN_REVIEW' => 'tl-badge-warning',
+                                'CLOSED'    => 'tl-badge-success',
+                                default     => 'tl-badge-info',
+                            };
+                        ?>
+                            <tr>
+                                <td class="font-mono small fw-semibold text-info"><?= \Tracelabs\Core\View::escape($inq['docket_code']) ?></td>
+                                <td>
+                                    <div class="fw-semibold small"><?= \Tracelabs\Core\View::escape($inq['company']) ?></div>
+                                    <div class="font-mono small text-muted"><?= \Tracelabs\Core\View::escape($inq['contact_email']) ?></div>
+                                </td>
+                                <td><span class="tl-badge <?= $urgBadge ?>"><?= strtoupper(\Tracelabs\Core\View::escape($urg)) ?></span></td>
+                                <td><span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span></td>
+                                <td class="small text-secondary text-truncate" style="max-width: 260px;" title="<?= \Tracelabs\Core\View::escape($inq['details']) ?>">
+                                    <?= \Tracelabs\Core\View::escape($inq['details'] ?: ($inq['sources'] ?: 'Dispatched inquiry')) ?>
+                                </td>
+                                <td class="text-end">
+                                    <?php if (!empty($inq['investigation_id'])): ?>
+                                        <a href="/investigations/<?= (int)$inq['investigation_id'] ?>" class="btn btn-xs btn-primary tl-arrow-link">
+                                            Open Workspace <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="tl-badge">Queued</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
 <?php if (empty($investigations)): ?>
     <div class="state-panel mt-3">
         <i class="bi bi-folder2 fs-1 text-muted d-block mb-3" aria-hidden="true"></i>
