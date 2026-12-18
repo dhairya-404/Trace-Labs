@@ -89,11 +89,13 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                                 Workspaces
                             </a>
                         </li>
+                        <?php if (in_array($_SESSION['user_role'] ?? '', ['Lead Examiner', 'Faculty Evaluator', 'Admin'], true)): ?>
                         <li class="nav-item">
                             <a class="nav-link <?= str_starts_with($currentUri, '/inquiries') ? 'active' : '' ?>" href="/inquiries">
                                 Inquiries
                             </a>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 <?php endif; ?>
 

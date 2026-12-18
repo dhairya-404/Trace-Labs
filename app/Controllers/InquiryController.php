@@ -71,13 +71,32 @@ class InquiryController extends Controller
         ], 201);
     }
 
+    private const INTAKE_ADMIN_ROLES = ['Lead Examiner', 'Faculty Evaluator', 'Admin'];
+
+    private function requireIntakeAdmin(): ?int
+    {
+        $userId = $this->requireAuth();
+        if ($userId === null) {
+            return null;
+        }
+        $role = (string)($_SESSION['user_role'] ?? '');
+        if (!in_array($role, self::INTAKE_ADMIN_ROLES, true)) {
+            http_response_code(403);
+            $this->view('errors/403', [
+                'pageTitle' => '403 — Access Denied',
+                'message' => 'Intake Desk access is restricted to Lead Examiners and Administrators.'
+            ]);
+            return null;
+        }
+        return $userId;
+    }
+
     /**
      * Authenticated Admin / Office Intake Desk: view and triage submitted inquiries.
      */
     public function index(Request $request): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        if ($this->requireIntakeAdmin() === null) {
             return;
         }
 
@@ -107,8 +126,7 @@ class InquiryController extends Controller
      */
     public function dispatch(Request $request, array $params): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        if ($this->requireIntakeAdmin() === null) {
             return;
         }
         if (!$this->requireCsrf($request)) {
@@ -147,8 +165,7 @@ class InquiryController extends Controller
      */
     public function updateStatus(Request $request, array $params): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        if ($this->requireIntakeAdmin() === null) {
             return;
         }
         if (!$this->requireCsrf($request)) {
