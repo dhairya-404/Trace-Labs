@@ -722,14 +722,14 @@ a:hover {
     color: var(--text-secondary);
 }
 
-/* ── Tables ─────────────────────────────────────────────────────────────── */
+/* ── Tables (Splunk-Grade SIEM Density) ─────────────────────────────────── */
 .table-minimal,
 .table-cyber {
     --bs-table-bg: transparent;
     --bs-table-color: var(--text-primary);
     --bs-table-border-color: var(--border-color);
-    --bs-table-hover-bg: var(--bg-surface-subtle);
-    font-size: 0.84rem;
+    --bs-table-hover-bg: var(--bg-surface-hover);
+    font-size: 0.79rem;
     margin-bottom: 0;
 }
 
@@ -738,18 +738,18 @@ a:hover {
     background-color: var(--bg-surface-subtle);
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.69rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid var(--border-color);
-    padding: 0.7rem 0.9rem;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border-color-strong);
+    padding: 0.5rem 0.7rem;
     white-space: nowrap;
 }
 
 .table-minimal tbody td,
 .table-cyber tbody td {
-    padding: 0.7rem 0.9rem;
+    padding: 0.45rem 0.7rem;
     border-bottom: 1px solid var(--border-color);
     vertical-align: middle;
 }
@@ -757,13 +757,85 @@ a:hover {
 .table-minimal tbody tr,
 .table-cyber tbody tr {
     content-visibility: auto;
-    contain-intrinsic-size: 0 46px;
+    contain-intrinsic-size: 0 36px;
 }
 
 .table-minimal tbody tr:hover,
 .table-cyber tbody tr:hover {
-    background-color: var(--bg-surface-subtle);
+    background-color: var(--bg-surface-hover);
 }
+
+.table-minimal tbody tr.is-selected-row,
+.table-cyber tbody tr.is-selected-row {
+    background-color: var(--signal-info-bg);
+    box-shadow: inset 3px 0 0 var(--accent-primary);
+}
+
+/* ── Splunk 4-Part SIEM Workbench Helpers ───────────────────────────────── */
+.tl-splunk-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.tl-splunk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    background-color: var(--bg-surface-subtle);
+    border-bottom: 1px solid var(--border-color);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+}
+
+.tl-splunk-scroll {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.tl-facet-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.tl-facet-btn:hover,
+.tl-facet-btn.active {
+    background-color: var(--signal-info-bg);
+    border-color: var(--tint-info-border);
+    color: var(--signal-info);
+}
+
+.tl-kv-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border-color);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+}
+.tl-kv-row:last-child { border-bottom: none; }
+.tl-kv-key { color: var(--text-muted); }
+.tl-kv-val { color: var(--text-primary); word-break: break-word; }
 
 .event-row {
     cursor: pointer;

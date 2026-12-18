@@ -91,7 +91,7 @@ class InvestigationController extends Controller
             'files' => $files,
             'findings' => $findings,
             'entities' => $entities,
-            'events' => array_slice($events, 0, 10),
+            'events' => array_slice($events, 0, 100),
             'totalEvents' => count($events)
         ]);
     }
