@@ -70,6 +70,7 @@ use Tracelabs\Controllers\DetectionController;
 use Tracelabs\Controllers\ReportController;
 use Tracelabs\Controllers\LandingController;
 use Tracelabs\Controllers\InquiryController;
+use Tracelabs\Controllers\RoleDeskController;
 
 ob_start();
 Security::ensureSession();
@@ -103,6 +104,10 @@ $router->post('/api/onboarding/reset', [AuthController::class, 'resetOnboarding'
 
 // Investigation Workspace Routes
 $router->get('/dashboard', [InvestigationController::class, 'index']);
+$router->get('/desk/examiner', [RoleDeskController::class, 'examiner']);
+$router->get('/desk/responder', [RoleDeskController::class, 'responder']);
+$router->get('/desk/intel', [RoleDeskController::class, 'intel']);
+$router->get('/desk/auditor', [RoleDeskController::class, 'auditor']);
 $router->get('/investigations', [InvestigationController::class, 'index']);
 $router->get('/investigations/create', [InvestigationController::class, 'create']);
 $router->post('/investigations', [InvestigationController::class, 'store']);

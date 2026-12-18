@@ -83,10 +83,25 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                         </li>
                     </ul>
                 <?php else: ?>
+                    <?php
+                    $roleSlugMap = [
+                        'lead examiner' => '/desk/examiner',
+                        'incident responder' => '/desk/responder',
+                        'threat intel analyst' => '/desk/intel',
+                        'legal auditor' => '/desk/auditor',
+                        'faculty evaluator' => '/desk/auditor',
+                    ];
+                    $roleDeskHref = $roleSlugMap[strtolower(trim((string)($_SESSION['user_role'] ?? '')))] ?? '/desk/examiner';
+                    ?>
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1" id="navDeskSteps">
                         <li class="nav-item">
                             <a class="nav-link <?= str_starts_with($currentUri, '/investigations') ? 'active' : '' ?>" href="/investigations">
                                 Workspaces
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?= str_starts_with($currentUri, '/desk/') ? 'active' : '' ?>" href="<?= $roleDeskHref ?>">
+                                Role Desk
                             </a>
                         </li>
                         <?php if (in_array($_SESSION['user_role'] ?? '', ['Lead Examiner', 'Faculty Evaluator', 'Admin'], true)): ?>
