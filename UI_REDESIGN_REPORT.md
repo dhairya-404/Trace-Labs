@@ -29,16 +29,18 @@
 
 ---
 
-## 2. New Design System Documentation (`style.css` v4.1)
+## 2. New Design System Documentation (`style.css` v5.0 & `motion.js`)
 
-- **Light Mode (`[data-theme="light"]` — White-Dominant):**
-  - Background: `#FFFFFF` (`--bg-page`), Secondary: `#F4F7FB` (`--bg-surface-subtle`), Elevated Surfaces: `#FFFFFF` (`--bg-surface`)
-  - Primary Text: `#17263C` (`--text-primary`), Secondary Text: `#52647A` (`--text-secondary`), Borders: `#DCE4EF` (`--border-color`)
+- **Light Mode (`[data-theme="light"]` — Default Presentation):**
+  - Background: `#FFFFFF` (`--bg-page`), Secondary: `#F7F9FC` (`--bg-surface-subtle`), Elevated Surfaces: `#FFFFFF` (`--bg-surface`)
+  - Primary Text: `#17263C` (`--text-primary`), Secondary Text: `#64748B` (`--text-secondary`), Muted: `#94A3B8` (`--text-muted`), Borders: `#E5EAF1` (`--border-color`)
   - Brand: Primary `#2457D6` (`--accent-primary`), Secondary `#167FA3` (`--accent-secondary`)
-- **Dark Mode (`[data-theme="dark"]` — Independent Deep Slate Navy):**
-  - Background: `#101B2B` (`--bg-page`), Secondary: `#19283C` (`--bg-surface-subtle`), Elevated Surfaces: `#22344B` (`--bg-surface`)
-  - Primary Text: `#EDF3FC` (`--text-primary`), Secondary Text: `#A9BBD2` (`--text-secondary`), Borders: `#304158` (`--border-color`)
-  - Brand: Primary `#5B8CFF` (`--accent-primary`), Secondary `#35B9D7` (`--accent-secondary`)
+- **Pure Black Dark Mode (`[data-theme="dark"]`):**
+  - Main Canvas: `#000000` (`--bg-page`), Secondary Surface: `#090909` (`--bg-surface-subtle`), Elevated Surface: `#111111` (`--bg-surface`), Interactive Surface: `#181818` (`--bg-surface-hover`)
+  - Primary Text: `#F5F7FA` (`--text-primary`), Secondary Text: `#A1A1AA` (`--text-secondary`), Muted: `#71717A` (`--text-muted`), Borders: `#252525` (`--border-color`)
+  - Brand: Primary `#4D83FF` (`--accent-primary`), Secondary `#36B8D8` (`--accent-secondary`)
+- **Purposeful Motion (`public/assets/js/motion.js` & `style.css`):**
+  - GPU-composited entrance (`.tl-enter`), `IntersectionObserver` scroll reveals (`.tl-reveal`), restrained hover/press micro-interactions, and `tlReducedMotion()` gating for Cytoscape.js layout animations — all respecting `@media (prefers-reduced-motion: reduce)`.
 - **Centralized Security Semantic Tokens & Strict Rules:**
   - **Success / Secure (`#16845B`):** Verified SHA-256 integrity, clean baseline, Zero-Trust verified states (never used merely to indicate an ingestion/parse operation succeeded).
   - **Information (`#2675C9`):** Informational callouts, processing status (`SHA-256 COMPUTED`), active investigation status.
@@ -46,7 +48,7 @@
   - **Suspicious (`#C46B32`):** High-severity findings, Isolation Forest ML outliers, suspicious network activity requiring investigation.
   - **Critical / Danger (`#D43D4F`):** Critical threats, rule-based attack flags, integrity failures, urgent security problems.
   - **Neutral (`#64748B`):** Normal events, inactive/pending/unclassified states.
-- **Typography & Theme Controller (`public/assets/js/theme.js`):** `IBM Plex Sans` + `JetBrains Mono` (+ `IBM Plex Serif` for report narratives). Synchronizes `data-theme` and `data-bs-theme` on `<html>`, persists to `localStorage` (`tracelab-theme`), and dispatches `tracelab-theme-change` for Chart.js, Cytoscape.js, and Vanta.js.
+- **Typography & Theme Controller (`public/assets/js/theme.js`):** `IBM Plex Sans` + `JetBrains Mono` (+ `IBM Plex Serif` for report narratives). Synchronizes `data-theme` and `data-bs-theme` on `<html>`, persists to `localStorage` (`tracelab-theme`), and dispatches `tracelab-theme-change` for Chart.js and Cytoscape.js.
 
 ---
 

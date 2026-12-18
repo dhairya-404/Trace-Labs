@@ -87,111 +87,132 @@
     </div>
 </section>
 
-<!-- 5 Forensic Capabilities Grid -->
+<!-- Forensic Architecture & Capabilities -->
 <section class="py-5" id="features">
-    <div class="container py-4">
-        <div class="text-center mb-5 reveal">
-            <span class="badge border border-primary text-primary font-mono px-3 py-1 mb-2">ENGINEERING CAPABILITIES</span>
-            <h2 class="fw-bold font-sans text-light">Built for Incident Responders &amp; Forensic Examiners</h2>
-            <p class="text-secondary mx-auto" style="max-width: 600px;">
-                Designed to solve the cognitive overload of reviewing thousands of disjointed log records during high-stakes security incidents.
-            </p>
+    <div class="container py-3">
+        <div class="row align-items-end g-3 mb-4">
+            <div class="col-lg-7">
+                <span class="tl-eyebrow">Engineering Architecture</span>
+                <h2 class="h3 fw-bold mb-1">Purpose-Built Forensic Investigation Pipeline</h2>
+                <p class="text-secondary small mb-0" style="max-width: 58ch;">
+                    Every stage from raw log intake to court-ready reporting is deterministic, cryptographically fingerprinted, and traceable to the exact source line.
+                </p>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <a href="/playground" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-terminal" aria-hidden="true"></i> Inspect Parser in Playground
+                </a>
+            </div>
         </div>
 
+        <!-- 3-Stage Pipeline Strip -->
+        <div class="tl-pipeline-strip mb-5 tl-reveal">
+            <div class="tl-pipeline-stage">
+                <div class="font-mono small text-info fw-semibold mb-1">01 &bull; INTAKE</div>
+                <div class="fw-semibold small mb-1">Hash &amp; Normalize</div>
+                <div class="text-secondary small">SHA-256 digest computed at upload; CSV/JSON timestamps and entities standardized.</div>
+            </div>
+            <div class="tl-pipeline-stage">
+                <div class="font-mono small text-info fw-semibold mb-1">02 &bull; CORRELATE</div>
+                <div class="fw-semibold small mb-1">Timeline &amp; Topology</div>
+                <div class="text-secondary small">Synchronize domain swimlanes and map account-to-IP-to-host relationships.</div>
+            </div>
+            <div class="tl-pipeline-stage">
+                <div class="font-mono small text-info fw-semibold mb-1">03 &bull; TRIAGE</div>
+                <div class="fw-semibold small mb-1">Detect &amp; Export</div>
+                <div class="text-secondary small">Run deterministic rules + Isolation Forest scoring and export PDF/JSON dossiers.</div>
+            </div>
+        </div>
+
+        <!-- 2-Column Editorial Specification Matrix -->
         <div class="row g-4">
-            <!-- Feature 1 -->
-            <div class="col-md-6 col-lg-4 reveal delay-1">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-primary bg-opacity-10 border border-primary text-primary fs-4">
-                            <i class="bi bi-shield-check"></i>
+            <div class="col-lg-6 tl-reveal" data-delay="1">
+                <div class="tl-spec-group">
+                    <div class="form-label-mono mb-2">Evidence &amp; Correlation</div>
+
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-fingerprint"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">SHA-256 Provenance</h3>
+                                <span class="tl-badge">Non-Repudiation</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Every imported CSV or JSON log artifact is hashed at the intake boundary, binding normalized events and findings back to the original file and line number.
+                            </p>
                         </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">1. SHA-256 Provenance</h5>
                     </div>
-                    <p class="text-secondary small mb-3">
-                        Every imported CSV or JSON log artifact is cryptographically hashed at the moment of intake, generating an immutable chain of custody for court admissibility.
-                    </p>
-                    <span class="badge bg-secondary-subtle text-secondary font-mono small">Non-Repudiation</span>
+
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Domain Swimlanes</h3>
+                                <span class="tl-badge">vis-timeline</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Consolidates heterogeneous timestamps into synchronized Authentication, Network, and Host &amp; File swimlanes with zoom and window presets.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-diagram-3"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Entity Topology</h3>
+                                <span class="tl-badge">Cytoscape.js</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Converts tabular events into an interactive network graph linking user accounts, internal endpoints, and external IP addresses with an entity inspector.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Feature 2 -->
-            <div class="col-md-6 col-lg-4 reveal delay-2">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-info bg-opacity-10 border border-info text-info fs-4">
-                            <i class="bi bi-clock-history"></i>
-                        </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">2. Domain Swimlanes</h5>
-                    </div>
-                    <p class="text-secondary small mb-3">
-                        Consolidates heterogeneous timestamps into chronological swimlanes: Authentication, Network Flows, and Host Operations powered by <code>vis-timeline</code>.
-                    </p>
-                    <span class="badge bg-info-subtle text-info font-mono small">Zero Stacking Clutter</span>
-                </div>
-            </div>
+            <div class="col-lg-6 tl-reveal" data-delay="2">
+                <div class="tl-spec-group">
+                    <div class="form-label-mono mb-2">Detection &amp; Reporting</div>
 
-            <!-- Feature 3 -->
-            <div class="col-md-6 col-lg-4 reveal delay-3">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-warning bg-opacity-10 border border-warning text-warning fs-4">
-                            <i class="bi bi-diagram-3"></i>
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-shield-exclamation"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Dual-Engine Triage</h3>
+                                <span class="tl-badge">Rules + ML</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Pairs explainable deterministic rules (brute-force bursts, off-hours access, shadow copy purge) with unsupervised Isolation Forest outlier scoring.
+                            </p>
                         </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">3. Entity Topology</h5>
                     </div>
-                    <p class="text-secondary small mb-3">
-                        Automatically converts tabular events into an interactive <code>Cytoscape.js</code> network graph connecting user accounts, internal hosts, and suspect foreign IPs.
-                    </p>
-                    <span class="badge bg-warning-subtle text-warning font-mono small">Concentric Layout</span>
-                </div>
-            </div>
 
-            <!-- Feature 4 -->
-            <div class="col-md-6 col-lg-4 reveal delay-4">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-danger bg-opacity-10 border border-danger text-danger fs-4">
-                            <i class="bi bi-robot"></i>
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-search"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Dynamic Live Search</h3>
+                                <span class="tl-badge">Instant Filter</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Real-time filtering by account, IP address, device, or action simultaneously updates both the event table and the timeline canvas without page reloads.
+                            </p>
                         </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">4. Dual-Engine Triage</h5>
                     </div>
-                    <p class="text-secondary small mb-3">
-                        Combines explainable deterministic rules (brute-force bursts, off-hours access, shadow copy deletion) with unsupervised <strong>Isolation Forest</strong> outlier scoring.
-                    </p>
-                    <span class="badge bg-danger-subtle text-danger font-mono small">FastAPI Microservice</span>
-                </div>
-            </div>
 
-            <!-- Feature 5 -->
-            <div class="col-md-6 col-lg-4 reveal delay-5">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-success bg-opacity-10 border border-success text-success fs-4">
-                            <i class="bi bi-file-earmark-text"></i>
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Court-Ready Reports</h3>
+                                <span class="tl-badge">PDF &bull; JSON</span>
+                            </div>
+                            <p class="text-secondary small mb-0">
+                                Generates printable incident dossiers and structured JSON exports containing SHA-256 manifests and end-to-end provenance traces.
+                            </p>
                         </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">5. Court Reports</h5>
                     </div>
-                    <p class="text-secondary small mb-3">
-                        One-click printable and exportable incident dossiers with complete end-to-end provenance traces linking original line numbers to final findings.
-                    </p>
-                    <span class="badge bg-success-subtle text-success font-mono small">PDF &bull; JSON Export</span>
-                </div>
-            </div>
-
-            <!-- Feature 6 -->
-            <div class="col-md-6 col-lg-4 reveal delay-6">
-                <div class="feature-card">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="p-2 rounded bg-primary bg-opacity-10 border border-primary text-primary fs-4">
-                            <i class="bi bi-lightning-charge"></i>
-                        </div>
-                        <h5 class="fw-bold text-light mb-0 font-sans">6. Dynamic Live Search</h5>
-                    </div>
-                    <p class="text-secondary small mb-3">
-                        As-you-type search filtering that instantaneously updates both the tabular records and the graphical timeline canvas with zero page reloads.
-                    </p>
-                    <span class="badge bg-primary-subtle text-primary font-mono small">Sub-Millisecond Filter</span>
                 </div>
             </div>
         </div>
@@ -200,100 +221,80 @@
 
 <!-- Call to Action Banner -->
 <section class="py-5 border-top border-bottom" style="background-color: var(--bg-surface-subtle);">
-    <div class="container text-center py-4 reveal-scale">
-        <h2 class="fw-bold font-sans text-light mb-3">Ready to Analyze Evidence in Seconds?</h2>
-        <p class="text-secondary mb-4 mx-auto font-sans" style="max-width: 600px;">
-            Test with our free client-side browser playground, or initialize a full workspace with our 4 pre-packaged cyber attack evaluation scenarios.
+    <div class="container text-center py-3">
+        <h2 class="h4 fw-bold mb-2">Ready to Analyze Evidence?</h2>
+        <p class="text-secondary small mb-4 mx-auto" style="max-width: 560px;">
+            Test log normalization and SHA-256 hashing in the browser playground, or sign in to open an isolated investigation workspace.
         </p>
-        <div class="d-flex justify-content-center gap-3 flex-wrap">
-            <a href="/playground" class="btn btn-cyber-primary px-4 py-2 font-mono fw-bold">
-                <i class="bi bi-play-circle-fill me-1"></i> Open Log Playground
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <?php if (isset($_SESSION['user_id'])): ?>
+                <a href="/investigations" class="btn btn-primary px-4">
+                    <i class="bi bi-folder2-open" aria-hidden="true"></i> Open Investigation Desk
+                </a>
+            <?php else: ?>
+                <a href="/login" class="btn btn-primary px-4">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i> Enter Investigation Desk
+                </a>
+            <?php endif; ?>
+            <a href="/playground" class="btn btn-outline-secondary px-3">
+                <i class="bi bi-play-circle" aria-hidden="true"></i> Open Log Playground
             </a>
-            <a href="/login" class="btn btn-primary px-4 py-2 font-mono fw-bold">
-                <i class="bi bi-shield-lock me-1"></i> Enter Investigation Desk
-            </a>
-            <a href="/logs" class="btn btn-outline-secondary px-4 py-2 font-mono">
-                <i class="bi bi-search me-1"></i> Browse SIEM Directory
+            <a href="/logs" class="btn btn-outline-secondary px-3">
+                <i class="bi bi-book" aria-hidden="true"></i> SIEM Format Directory
             </a>
         </div>
     </div>
 </section>
 
-<!-- Inquire an Investigation & Hire for Your Company -->
+<!-- Investigation Inquiry -->
 <section class="py-5" id="inquire">
-    <div class="container py-4">
-        <div class="text-center mb-5 reveal">
-            <span class="badge border border-info text-info bg-info bg-opacity-10 font-mono px-3 py-1 mb-2">ENTERPRISE DFIR &amp; INCIDENT CONSULTATION</span>
-            <h2 class="fw-bold font-sans text-light">Inquire an Investigation or Retain Our Team</h2>
-            <p class="text-secondary mx-auto font-sans" style="max-width: 650px;">
-                Facing a suspected security incident, unauthorized data egress, or needing specialized digital forensics expertise? Retain TraceLab's incident response team or deploy our investigation engine within your organization.
-            </p>
-        </div>
+    <div class="container py-3">
+        <div class="row g-4 align-items-start">
+            <!-- Left Column: Engagement Scopes (Restrained Editorial List) -->
+            <div class="col-lg-6">
+                <span class="tl-eyebrow">DFIR Consultation</span>
+                <h2 class="h3 fw-bold mb-2">Inquire an Investigation</h2>
+                <p class="text-secondary small mb-4">
+                    Facing a suspected security incident, unauthorized data egress, or need specialized log correlation? Outline your scope below.
+                </p>
 
-        <div class="row g-4 align-items-stretch">
-            <!-- Left Column: 3 Engagement Models -->
-            <div class="col-lg-6 reveal delay-1">
-                <div class="d-flex flex-column gap-3 h-100">
-                    <!-- Engagement 1: Emergency IR -->
-                    <div class="feature-card p-4">
-                        <div class="d-flex align-items-center gap-3 mb-2">
-                            <div class="p-2 rounded d-flex align-items-center justify-content-center" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); width: 44px; height: 44px;">
-                                <i class="bi bi-shield-fill-exclamation text-danger fs-4"></i>
+                <div class="tl-spec-group">
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-shield-exclamation"></i></div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Emergency Incident Response &amp; Triage</h3>
+                                <span class="tl-badge">Rapid SLA</span>
                             </div>
-                            <div>
-                                <span class="badge border border-danger border-opacity-40 text-danger bg-danger bg-opacity-10 font-mono small mb-1" style="font-size: 0.68rem;">RAPID RESPONSE SLA</span>
-                                <h5 class="fw-bold text-light mb-0 font-sans">1. Emergency Incident Response &amp; Triage</h5>
-                            </div>
-                        </div>
-                        <p class="text-secondary small mb-3 font-sans">
-                            Active credential stuffing, abnormal outbound data flows, or lateral movement in progress. Our examiners calculate intake SHA-256 fingerprints, reconstruct synchronized swimlanes, and deliver court-admissible dossiers for executive boards and legal counsel.
-                        </p>
-                        <div class="d-flex align-items-center gap-2 font-mono small text-muted" style="font-size: 0.75rem;">
-                            <span><i class="bi bi-clock-history text-danger me-1"></i> 2-Hour Response SLA</span>
-                            <span>&bull;</span>
-                            <span>Root-Cause Attribution</span>
+                            <p class="text-secondary small mb-0">
+                                Intake SHA-256 fingerprinting, synchronized timeline reconstruction, and structured dossiers for active credential stuffing or lateral movement.
+                            </p>
                         </div>
                     </div>
 
-                    <!-- Engagement 2: Insider Threat Audit -->
-                    <div class="feature-card p-4">
-                        <div class="d-flex align-items-center gap-3 mb-2">
-                            <div class="p-2 rounded d-flex align-items-center justify-content-center" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); width: 44px; height: 44px;">
-                                <i class="bi bi-person-x-fill text-warning fs-4"></i>
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">Insider Threat &amp; Compromise Audit</h3>
+                                <span class="tl-badge">Provenance Trace</span>
                             </div>
-                            <div>
-                                <span class="badge border border-warning border-opacity-40 text-warning bg-warning bg-opacity-10 font-mono small mb-1" style="font-size: 0.68rem;">INSIDER EXFILTRATION</span>
-                                <h5 class="fw-bold text-light mb-0 font-sans">2. Insider Threat &amp; Compromise Audit</h5>
-                            </div>
-                        </div>
-                        <p class="text-secondary small mb-3 font-sans">
-                            Suspecting unauthorized intellectual property sync, credential sharing, or off-hours privileged command execution? We correlate heterogeneous logs (Windows Event 4624, SSH, Palo Alto, AWS CloudTrail) and isolate statistical anomalies using unsupervised Isolation Forest ML.
-                        </p>
-                        <div class="d-flex align-items-center gap-2 font-mono small text-muted" style="font-size: 0.75rem;">
-                            <span><i class="bi bi-fingerprint text-warning me-1"></i> Complete Provenance Trace</span>
-                            <span>&bull;</span>
-                            <span>Entity Topological Map</span>
+                            <p class="text-secondary small mb-0">
+                                Correlate Windows Event, SSH, firewall, and cloud audit logs to isolate off-hours access and anomalous outbound transfers.
+                            </p>
                         </div>
                     </div>
 
-                    <!-- Engagement 3: Dedicated Deployment -->
-                    <div class="feature-card p-4">
-                        <div class="d-flex align-items-center gap-3 mb-2">
-                            <div class="p-2 rounded d-flex align-items-center justify-content-center" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); width: 44px; height: 44px;">
-                                <i class="bi bi-hdd-network text-info fs-4"></i>
+                    <div class="tl-spec-item">
+                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-hdd-network"></i></div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h3 class="h6 fw-semibold mb-0">On-Premises &amp; Isolated Deployment</h3>
+                                <span class="tl-badge">Self-Hosted</span>
                             </div>
-                            <div>
-                                <span class="badge border border-info border-opacity-40 text-info bg-info bg-opacity-10 font-mono small mb-1" style="font-size: 0.68rem;">ON-PREMISES &amp; VPC</span>
-                                <h5 class="fw-bold text-light mb-0 font-sans">3. Enterprise Platform Deployment</h5>
-                            </div>
-                        </div>
-                        <p class="text-secondary small mb-3 font-sans">
-                            Deploy the complete TraceLab forensics suite directly within your organization's air-gapped datacenter or private cloud VPC. Features continuous syslog daemons, Sigma YAML rule auto-importers, multi-analyst desks, and zero external telemetry leakage.
-                        </p>
-                        <div class="d-flex align-items-center gap-2 font-mono small text-muted" style="font-size: 0.75rem;">
-                            <span><i class="bi bi-shield-lock text-info me-1"></i> Zero-Trust Air-Gapped</span>
-                            <span>&bull;</span>
-                            <span>Sigma Rules &amp; TimescaleDB</span>
+                            <p class="text-secondary small mb-0">
+                                Deploy TraceLab within private networks with isolated analyst workspaces and zero external telemetry dependencies.
+                            </p>
                         </div>
                     </div>
                 </div>

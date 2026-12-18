@@ -247,9 +247,10 @@ function changeLayout(name) {
         document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
         if (window.event && window.event.target) window.event.target.classList.add('active');
 
-        const opts = (name === 'concentric') ? { name: 'concentric', padding: 40 } :
-                     (name === 'cose') ? { name: 'cose', padding: 40, nodeRepulsion: 6000 } :
-                     { name: 'breadthfirst', directed: true, padding: 40 };
+        const anim = !(window.tlReducedMotion && window.tlReducedMotion());
+        const opts = (name === 'concentric') ? { name: 'concentric', padding: 40, animate: anim, animationDuration: 320 } :
+                     (name === 'cose') ? { name: 'cose', padding: 40, nodeRepulsion: 6000, animate: anim, animationDuration: 320 } :
+                     { name: 'breadthfirst', directed: true, padding: 40, animate: anim, animationDuration: 320 };
         cyInstance.layout(opts).run();
     }
 }
