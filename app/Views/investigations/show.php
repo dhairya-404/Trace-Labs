@@ -1,18 +1,17 @@
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+<div class="tl-page-header">
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="font-mono small text-info">#INV-<?= str_pad((string)$investigation['id'], 3, '0', STR_PAD_LEFT) ?></span>
-            <span class="text-muted">&bull;</span>
+            <span class="tl-badge tl-badge-info">#INV-<?= str_pad((string)$investigation['id'], 3, '0', STR_PAD_LEFT) ?></span>
             <span class="small text-secondary">Lead Analyst: <strong class="text-light"><?= \Tracelabs\Core\View::escape($investigation['lead_analyst']) ?></strong></span>
         </div>
-        <h1 class="h3 fw-bold mb-0 text-light"><?= \Tracelabs\Core\View::escape($investigation['title']) ?></h1>
+        <h1 class="tl-page-title"><?= \Tracelabs\Core\View::escape($investigation['title']) ?></h1>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-file-earmark-plus me-1" aria-hidden="true"></i> Ingest Logs
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-file-earmark-plus" aria-hidden="true"></i> Ingest Logs
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/report" class="btn btn-primary btn-sm">
-            <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i> View Report
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/report" class="btn btn-primary btn-sm">
+            <i class="bi bi-file-earmark-text" aria-hidden="true"></i> View Report
         </a>
     </div>
 </div>
@@ -144,7 +143,7 @@
                             <tr>
                                 <td class="text-muted"><?= (int)$f['id'] ?></td>
                                 <td class="fw-semibold text-light"><?= \Tracelabs\Core\View::escape($f['filename']) ?></td>
-                                <td><span class="badge bg-dark border border-secondary text-secondary"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></span></td>
+                                <td><span class="tl-badge"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></span></td>
                                 <td><code class="text-info"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></td>
                                 <td><?= number_format((int)$f['raw_event_count']) ?></td>
                                 <td class="text-secondary"><?= number_format((int)$f['file_size'] / 1024, 1) ?> KB</td>
@@ -167,6 +166,23 @@ document.addEventListener('DOMContentLoaded', function() {
     var errorBanner = document.getElementById('analyticsError');
 
     var charts = { volume: null, actions: null, severity: null };
+    var lastData = null;
+
+    function themeTokens() {
+        var s = getComputedStyle(document.documentElement);
+        return {
+            text: (s.getPropertyValue('--text-secondary') || '#52647A').trim(),
+            grid: (s.getPropertyValue('--border-color') || '#DCE4EF').trim(),
+            surface: (s.getPropertyValue('--bg-surface') || '#FFFFFF').trim(),
+            brand: (s.getPropertyValue('--accent-primary') || '#2457D6').trim(),
+            secondary: (s.getPropertyValue('--accent-secondary') || '#167FA3').trim(),
+            info: (s.getPropertyValue('--signal-info') || '#2675C9').trim(),
+            danger: (s.getPropertyValue('--signal-critical') || '#D43D4F').trim(),
+            suspicious: (s.getPropertyValue('--signal-suspicious') || '#C46B32').trim(),
+            warning: (s.getPropertyValue('--signal-medium') || '#B7791F').trim(),
+            muted: (s.getPropertyValue('--semantic-neutral') || '#64748B').trim()
+        };
+    }
 
     function setEmptyState(canvasId, emptyId, isEmpty) {
         var canvas = document.getElementById(canvasId);
@@ -176,8 +192,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function renderCharts(data) {
-        var commonGrid = { color: 'rgba(255, 255, 255, 0.06)' };
-        var commonTicks = { color: '#9ca3af', font: { size: 11 } };
+        lastData = data;
+        var t = themeTokens();
+        var commonGrid = { color: t.grid };
+        var commonTicks = { color: t.text, font: { size: 11 } };
 
         // 1. Timeline Volume Chart
         var hasTimeline = data.timeline_series && data.timeline_series.labels.length > 0;
@@ -192,16 +210,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         {
                             label: 'Total Events',
                             data: data.timeline_series.total,
-                            backgroundColor: 'rgba(14, 165, 233, 0.55)',
-                            borderColor: '#0ea5e9',
+                            backgroundColor: t.brand,
+                            borderColor: t.brand,
                             borderWidth: 1,
                             borderRadius: 4
                         },
                         {
                             label: 'Flagged Anomalies',
                             data: data.timeline_series.flagged,
-                            backgroundColor: 'rgba(239, 68, 68, 0.75)',
-                            borderColor: '#ef4444',
+                            backgroundColor: t.danger,
+                            borderColor: t.danger,
                             borderWidth: 1,
                             borderRadius: 4
                         }
@@ -211,11 +229,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { labels: { color: '#d1d5db', boxWidth: 12 } }
+                        legend: { labels: { color: t.text, boxWidth: 12 } }
                     },
                     scales: {
                         x: { grid: { display: false }, ticks: commonTicks },
-                        y: { beginAtZero: true, ticks: Object.assign({ precision: 0 }, commonTicks), grid: commonGrid, title: { display: true, text: 'Events', color: '#9ca3af' } }
+                        y: { beginAtZero: true, ticks: Object.assign({ precision: 0 }, commonTicks), grid: commonGrid, title: { display: true, text: 'Events', color: t.text } }
                     }
                 }
             });
@@ -233,8 +251,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     datasets: [{
                         label: 'Count',
                         data: data.actions_series.counts,
-                        backgroundColor: 'rgba(99, 102, 241, 0.65)',
-                        borderColor: '#6366f1',
+                        backgroundColor: t.secondary,
+                        borderColor: t.secondary,
                         borderWidth: 1,
                         borderRadius: 4
                     }]
@@ -264,8 +282,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     labels: data.severity_series.labels,
                     datasets: [{
                         data: sevCounts,
-                        backgroundColor: ['#ef4444', '#f59e0b', '#38bdf8', '#6b7280'],
-                        borderColor: '#111827',
+                        backgroundColor: [t.danger, t.suspicious, t.warning, t.muted],
+                        borderColor: t.surface,
                         borderWidth: 2
                     }]
                 },
@@ -273,12 +291,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { color: '#d1d5db', boxWidth: 12, padding: 10 } }
+                        legend: { position: 'bottom', labels: { color: t.text, boxWidth: 12, padding: 10 } }
                     }
                 }
             });
         }
     }
+
+    window.addEventListener('tracelab-theme-change', function() {
+        if (lastData) renderCharts(lastData);
+    });
 
     function loadAnalytics() {
         var range = rangeSelect ? rangeSelect.value : 'all';

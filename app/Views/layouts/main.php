@@ -22,7 +22,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=3">
+    <link rel="stylesheet" href="/assets/css/style.css?v=4">
 </head>
 <body>
 <?php
@@ -32,7 +32,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
 ?>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-minimal px-3 py-2 sticky-top" aria-label="Desk Navigation" id="deskMainNav">
+    <nav class="navbar navbar-expand-lg navbar-minimal px-3 py-2 sticky-top" aria-label="Desk Navigation" id="deskMainNav">
         <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light" href="/investigations" id="navBrandDesk">
                 <svg width="22" height="22" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -126,6 +126,31 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     </nav>
 
     <main id="main-content" class="container-fluid py-4 px-md-4">
+        <?php if (isset($investigation)):
+            $invId = (int)$investigation['id'];
+            $pathOnly = strtok($currentUri, '?');
+        ?>
+        <nav class="tl-stepper" aria-label="Investigation Pipeline Steps">
+            <a class="tl-step-link <?= preg_match('#^/investigations/\d+$#', $pathOnly) ? 'active' : '' ?>" href="/investigations/<?= $invId ?>">
+                <span class="tl-step-num">00</span> Overview
+            </a>
+            <a class="tl-step-link <?= str_contains($currentUri, '/import') ? 'active' : '' ?>" href="/investigations/<?= $invId ?>/import">
+                <span class="tl-step-num">01</span> Ingest
+            </a>
+            <a class="tl-step-link <?= str_contains($currentUri, '/timeline') ? 'active' : '' ?>" href="/investigations/<?= $invId ?>/timeline">
+                <span class="tl-step-num">02</span> Timeline
+            </a>
+            <a class="tl-step-link <?= str_contains($currentUri, '/graph') ? 'active' : '' ?>" href="/investigations/<?= $invId ?>/graph">
+                <span class="tl-step-num">03</span> Entity Graph
+            </a>
+            <a class="tl-step-link <?= str_contains($currentUri, '/detections') ? 'active' : '' ?>" href="/investigations/<?= $invId ?>/detections">
+                <span class="tl-step-num">04</span> Detections
+            </a>
+            <a class="tl-step-link <?= str_contains($currentUri, '/report') ? 'active' : '' ?>" href="/investigations/<?= $invId ?>/report">
+                <span class="tl-step-num">05</span> Report
+            </a>
+        </nav>
+        <?php endif; ?>
         <?= $content ?>
     </main>
 
@@ -142,7 +167,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
         <div class="onboarding-popover" id="onboardingPopover" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="font-mono small text-info" id="onboardingProgress">Step 1 of 7</span>
-                <button type="button" class="btn-close btn-close-white btn-sm" id="onboardingCloseBtn" aria-label="Close walkthrough"></button>
+                <button type="button" class="btn-close btn-sm" id="onboardingCloseBtn" aria-label="Close walkthrough"></button>
             </div>
             <h2 class="h6 fw-bold mb-2" id="onboardingTitle">Welcome to TraceLab</h2>
             <p class="small text-secondary mb-3" id="onboardingBody"></p>
@@ -161,28 +186,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-    <script>
-    (function() {
-        function getTheme() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
-        function updateThemeIcon() {
-            var icon = document.getElementById('themeToggleIcon');
-            if (icon) icon.className = getTheme() === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
-        }
-        document.addEventListener('DOMContentLoaded', function() {
-            updateThemeIcon();
-            var tBtn = document.getElementById('themeToggleBtn');
-            if (tBtn) {
-                tBtn.addEventListener('click', function() {
-                    var next = getTheme() === 'dark' ? 'light' : 'dark';
-                    document.documentElement.setAttribute('data-theme', next);
-                    document.documentElement.setAttribute('data-bs-theme', next);
-                    try { localStorage.setItem('tracelab-theme', next); } catch (e) {}
-                    updateThemeIcon();
-                });
-            }
-        });
-    })();
-    </script>
+    <script src="/assets/js/theme.js?v=4"></script>
     <script>
     (function() {
         var csrfMeta = document.querySelector('meta[name="csrf-token"]');

@@ -38,57 +38,48 @@
             </div>
 
             <div class="col-lg-5">
-                <!-- Visual Interactive Mockup Card -->
-                <div class="card p-3 shadow-lg anim-hero-mockup" style="background: #090e1a !important; border: 1px solid rgba(56, 189, 248, 0.25) !important; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.9), 0 0 30px rgba(56, 189, 248, 0.1) !important;">
-                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom border-secondary border-opacity-40 font-mono small">
-                        <span class="text-danger fw-bold"><i class="bi bi-shield-fill-exclamation me-1"></i> INCIDENT #1 TRIAGE WINDOW</span>
-                        <span class="badge badge-cyber-danger font-mono d-inline-flex align-items-center gap-1" style="background: rgba(239, 68, 68, 0.18) !important; color: #fee2e2 !important; border: 1px solid rgba(239, 68, 68, 0.5) !important; font-size: 0.72rem; letter-spacing: 0.05em; padding: 4px 10px;">
-                            <span class="rounded-circle d-inline-block bg-danger anim-beacon" style="width: 6px; height: 6px; box-shadow: 0 0 6px #ef4444;"></span>
-                            CRITICAL BREACH
-                        </span>
+                <!-- Incident Triage Preview Card -->
+                <div class="card p-3 shadow-md anim-hero-mockup">
+                    <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom font-mono small">
+                        <span class="text-danger fw-semibold"><i class="bi bi-shield-fill-exclamation me-1" aria-hidden="true"></i>INCIDENT #1 TRIAGE WINDOW</span>
+                        <span class="tl-badge tl-badge-critical">CRITICAL BREACH</span>
                     </div>
 
                     <div class="mb-3">
-                        <div class="small text-secondary font-mono mb-1" style="font-size: 0.72rem;">Cryptographic Fingerprint:</div>
-                        <div class="p-2 rounded font-mono small text-info text-truncate border border-secondary border-opacity-40" style="background: #050811; font-size: 0.75rem;">
-                            <i class="bi bi-fingerprint text-info me-1"></i>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+                        <div class="form-label-mono mb-1">Cryptographic Fingerprint</div>
+                        <div class="tl-hash-box text-truncate">
+                            <i class="bi bi-fingerprint me-1" aria-hidden="true"></i>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
                         </div>
                     </div>
 
-                    <div class="p-3 rounded mb-3 border border-secondary border-opacity-30" style="background: #060913;">
+                    <div class="tl-surface-subtle p-3 mb-3">
                         <div class="d-flex justify-content-between align-items-center small font-mono text-secondary mb-2" style="font-size: 0.72rem;">
                             <span>CHRONOLOGICAL SWIMLANES</span>
                             <span class="text-warning">Sat 7 Nov 02:14 UTC</span>
                         </div>
-                        <div class="d-flex flex-column gap-2 font-mono small">
-                            <div class="p-2 rounded border border-danger border-opacity-40 d-flex align-items-center gap-2 swimlane-anim-1" style="background: rgba(239, 68, 68, 0.08); font-size: 0.74rem;">
-                                <i class="bi bi-x-octagon-fill text-danger"></i>
-                                <span class="text-light">login_failed</span>
-                                <span class="text-secondary">&bull; admin.finance (198.51.100.44)</span>
+                        <div class="d-flex flex-column gap-2 font-mono" style="font-size: 0.74rem;">
+                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center">
+                                <i class="bi bi-x-octagon-fill text-danger" aria-hidden="true"></i>
+                                <span><strong>login_failed</strong> &bull; admin.finance (198.51.100.44)</span>
                             </div>
-                            <div class="p-2 rounded border border-danger border-opacity-40 d-flex align-items-center gap-2 swimlane-anim-2" style="background: rgba(239, 68, 68, 0.08); font-size: 0.74rem;">
-                                <i class="bi bi-x-octagon-fill text-danger"></i>
-                                <span class="text-light">login_failed</span>
-                                <span class="text-secondary">&bull; admin.finance (198.51.100.44)</span>
+                            <div class="tl-callout tl-callout-danger py-2 px-2 align-items-center">
+                                <i class="bi bi-x-octagon-fill text-danger" aria-hidden="true"></i>
+                                <span><strong>login_failed</strong> &bull; admin.finance (198.51.100.44)</span>
                             </div>
-                            <div class="p-2 rounded border border-primary border-opacity-40 d-flex align-items-center gap-2 swimlane-anim-3" style="background: rgba(59, 130, 246, 0.1); font-size: 0.74rem;">
-                                <i class="bi bi-shield-lock-fill text-primary"></i>
-                                <span class="text-info fw-bold">login_success</span>
-                                <span class="text-secondary">&bull; admin.finance (COMPROMISED)</span>
+                            <div class="tl-callout tl-callout-info py-2 px-2 align-items-center">
+                                <i class="bi bi-shield-lock-fill text-info" aria-hidden="true"></i>
+                                <span><strong class="text-info">login_success</strong> &bull; admin.finance (COMPROMISED)</span>
                             </div>
-                            <div class="p-2 rounded border border-warning border-opacity-40 d-flex align-items-center gap-2 swimlane-anim-4" style="background: rgba(245, 158, 11, 0.08); font-size: 0.74rem;">
-                                <i class="bi bi-arrow-up-right-circle-fill text-warning"></i>
-                                <span class="text-warning">data_export</span>
-                                <span class="text-secondary">&bull; 4.8 GB outbound egress stream</span>
+                            <div class="tl-callout tl-callout-suspicious py-2 px-2 align-items-center">
+                                <i class="bi bi-arrow-up-right-circle-fill text-suspicious" aria-hidden="true"></i>
+                                <span><strong class="text-suspicious">data_export</strong> &bull; 4.8 GB outbound egress</span>
                             </div>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center font-mono small text-secondary">
-                        <span>Isolation Forest ML Outlier Score:</span>
-                        <span class="badge badge-cyber-score-danger font-mono py-1 px-3 d-inline-flex align-items-center gap-1" style="background: rgba(239, 68, 68, 0.22) !important; color: #ffffff !important; border: 1px solid rgba(239, 68, 68, 0.6) !important; font-size: 0.85rem; font-weight: 700; text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);">
-                            <i class="bi bi-exclamation-triangle-fill text-danger me-1" style="font-size: 0.75rem;"></i>0.941 / 1.00 &bull; ANOMALOUS
-                        </span>
+                        <span>Isolation Forest Score</span>
+                        <span class="tl-badge tl-badge-critical">0.941 / 1.00 &bull; ANOMALOUS</span>
                     </div>
                 </div>
             </div>
@@ -208,7 +199,7 @@
 </section>
 
 <!-- Call to Action Banner -->
-<section class="py-5 border-top border-bottom border-secondary border-opacity-25" style="background: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.08) 0%, #030712 70%);">
+<section class="py-5 border-top border-bottom" style="background-color: var(--bg-surface-subtle);">
     <div class="container text-center py-4 reveal-scale">
         <h2 class="fw-bold font-sans text-light mb-3">Ready to Analyze Evidence in Seconds?</h2>
         <p class="text-secondary mb-4 mx-auto font-sans" style="max-width: 600px;">
@@ -310,29 +301,27 @@
 
             <!-- Right Column: Interactive Investigation Intake Desk Form -->
             <div class="col-lg-6 reveal delay-2">
-                <div class="card p-4 shadow-lg h-100 d-flex flex-column" style="background: #080d1a !important; border: 1px solid rgba(56, 189, 248, 0.35) !important; border-radius: 14px; box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.9), 0 0 35px rgba(56, 189, 248, 0.12) !important;">
-                    <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom border-secondary border-opacity-30">
+                <div class="card p-4 shadow-md h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
                         <div>
-                            <span class="badge border border-info border-opacity-40 text-info bg-info bg-opacity-10 font-mono small mb-1" style="font-size: 0.68rem;">
-                                INTAKE DESK
-                            </span>
-                            <h4 class="fw-bold text-light mb-0 font-sans">Submit Investigation Inquiry</h4>
+                            <span class="tl-badge tl-badge-info mb-1">INTAKE DESK</span>
+                            <h4 class="fw-bold mb-0 font-sans">Submit Investigation Inquiry</h4>
                         </div>
-                        <span class="badge border border-secondary text-secondary font-mono small py-1 px-2">
-                            <i class="bi bi-lock-fill text-success me-1"></i>CONFIDENTIAL // NDA
+                        <span class="tl-badge">
+                            <i class="bi bi-lock-fill text-success" aria-hidden="true"></i>CONFIDENTIAL // NDA
                         </span>
                     </div>
 
                     <!-- Success Confirmation Message (Toggled via JS) -->
-                    <div id="inquirySuccessState" class="p-4 rounded-3 text-center my-auto" style="display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);">
-                        <i class="bi bi-check-circle-fill text-success display-4 mb-2 d-block"></i>
-                        <h4 class="fw-bold text-light font-sans mb-1">Inquiry Docket Logged</h4>
-                        <div class="badge font-mono border border-success text-success bg-dark py-1 px-3 mb-3" id="inquiryRefCode">#INQ-2026-9481</div>
-                        <p class="text-secondary small font-sans mb-3 mx-auto" style="max-width: 420px;">
+                    <div id="inquirySuccessState" class="tl-callout tl-callout-success flex-column align-items-center text-center p-4 my-auto" style="display: none;">
+                        <i class="bi bi-check-circle-fill text-success fs-1 mb-2"></i>
+                        <h4 class="fw-bold font-sans mb-1">Inquiry Docket Logged</h4>
+                        <div class="tl-badge tl-badge-success mb-2" id="inquiryRefCode">#INQ-2026-9481</div>
+                        <p class="text-secondary small font-sans mb-2 mx-auto" style="max-width: 420px;">
                             Your confidential forensic briefing has been securely queued. A Lead Incident Responder will review the parameters and reach out via encrypted communication.
                         </p>
                         <div class="font-mono small text-info">
-                            Direct Emergency Dispatch: <a href="mailto:dspats1975@gmail.com" class="text-info fw-bold">dspats1975@gmail.com</a>
+                            Direct Emergency Dispatch: <a href="mailto:dspats1975@gmail.com" class="fw-bold">dspats1975@gmail.com</a>
                         </div>
                     </div>
 
@@ -371,19 +360,19 @@
                                 Scope of Evidence / Log Sources
                             </label>
                             <div class="d-flex flex-wrap gap-2 font-mono small">
-                                <label class="badge border border-secondary border-opacity-40 text-secondary bg-dark d-flex align-items-center gap-1 p-2" style="cursor: pointer;">
+                                <label class="tl-badge" style="cursor: pointer;">
                                     <input type="checkbox" name="sources[]" value="windows" class="form-check-input mt-0 me-1"> Windows Event Logs
                                 </label>
-                                <label class="badge border border-secondary border-opacity-40 text-secondary bg-dark d-flex align-items-center gap-1 p-2" style="cursor: pointer;">
+                                <label class="tl-badge" style="cursor: pointer;">
                                     <input type="checkbox" name="sources[]" value="firewall" class="form-check-input mt-0 me-1"> Perimeter Firewalls / VPN
                                 </label>
-                                <label class="badge border border-secondary border-opacity-40 text-secondary bg-dark d-flex align-items-center gap-1 p-2" style="cursor: pointer;">
+                                <label class="tl-badge" style="cursor: pointer;">
                                     <input type="checkbox" name="sources[]" value="linux" class="form-check-input mt-0 me-1"> Linux SSH / Syslog
                                 </label>
-                                <label class="badge border border-secondary border-opacity-40 text-secondary bg-dark d-flex align-items-center gap-1 p-2" style="cursor: pointer;">
+                                <label class="tl-badge" style="cursor: pointer;">
                                     <input type="checkbox" name="sources[]" value="cloud" class="form-check-input mt-0 me-1"> Cloud Audit (AWS/GCP/Azure)
                                 </label>
-                                <label class="badge border border-secondary border-opacity-40 text-secondary bg-dark d-flex align-items-center gap-1 p-2" style="cursor: pointer;">
+                                <label class="tl-badge" style="cursor: pointer;">
                                     <input type="checkbox" name="sources[]" value="web" class="form-check-input mt-0 me-1"> Web Application Feeds
                                 </label>
                             </div>

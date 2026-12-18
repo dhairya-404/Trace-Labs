@@ -1,46 +1,41 @@
 <div class="container py-4">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div class="tl-page-header">
         <div>
-            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-2 border border-warning border-opacity-50 font-mono small" style="background: rgba(234, 179, 8, 0.1);">
-                <i class="bi bi-play-circle-fill text-warning"></i>
-                <span class="text-warning fw-bold">FREE CLIENT-SIDE DFIR UTILITY</span>
-            </div>
-            <h2 class="fw-bold text-light mb-1 font-sans">Interactive Log Timeline Playground</h2>
-            <p class="text-secondary small mb-0 font-mono">
-                Paste raw log records below to instantly calculate the cryptographic SHA-256 digest and reconstruct visual timeline swimlanes.
+            <span class="tl-eyebrow"><i class="bi bi-play-circle-fill text-warning" aria-hidden="true"></i> Client-Side DFIR Utility</span>
+            <h1 class="tl-page-title">Interactive Log Timeline Playground</h1>
+            <p class="tl-page-subtitle">
+                Paste raw log records below to calculate the SHA-256 digest and reconstruct visual timeline swimlanes directly in your browser.
             </p>
         </div>
         <div class="d-flex gap-2">
             <a href="/logs" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-book me-1" aria-hidden="true"></i> SIEM Format Directory
+                <i class="bi bi-book" aria-hidden="true"></i> SIEM Format Directory
             </a>
         </div>
     </div>
 
-    <!-- Playground Working Grid -->
     <div class="row g-4 mb-4">
         <!-- Left: Input & Preset Selector -->
         <div class="col-lg-5">
-            <div class="card h-100 shadow">
-                <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
-                    <span class="font-mono small text-light fw-bold"><i class="bi bi-terminal me-1 text-info"></i> Raw Log Input</span>
-                    <!-- Quick Snippet Presets -->
-                    <div class="btn-group btn-group-sm">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="font-mono small fw-semibold"><i class="bi bi-terminal text-info me-1" aria-hidden="true"></i>Raw Log Input</span>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Sample presets">
                         <button type="button" class="btn btn-xs btn-outline-danger font-mono" onclick="loadPreset('bruteforce')">Brute Force</button>
-                        <button type="button" class="btn btn-xs btn-outline-warning font-mono" onclick="loadPreset('exfil')">Exfiltration</button>
-                        <button type="button" class="btn btn-xs btn-outline-success font-mono" onclick="loadPreset('clean')">Clean Normal</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="loadPreset('exfil')">Exfiltration</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="loadPreset('clean')">Clean Normal</button>
                     </div>
                 </div>
                 <div class="card-body p-3 d-flex flex-column">
-                    <textarea id="rawLogInput" class="form-control font-mono small flex-grow-1" rows="12" placeholder="timestamp,account,ip_address,action,status&#10;2026-11-07 02:14:05,admin.finance,198.51.100.44,login_failed,failed&#10;2026-11-07 02:14:22,admin.finance,198.51.100.44,login_failed,failed&#10;2026-11-07 02:15:45,admin.finance,198.51.100.44,login_success,success" style="resize: none; font-size: 0.82rem;"></textarea>
-                    
-                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary border-opacity-25">
-                        <button type="button" class="btn btn-outline-secondary btn-sm font-mono" onclick="clearPlayground()">
-                            <i class="bi bi-trash3 me-1"></i> Clear
+                    <label for="rawLogInput" class="visually-hidden">Raw CSV log input</label>
+                    <textarea id="rawLogInput" class="form-control font-mono small flex-grow-1" rows="12" placeholder="timestamp,account,ip_address,action,status&#10;2026-11-07 02:14:05,admin.finance,198.51.100.44,login_failed,failed" style="resize: none; font-size: 0.82rem;"></textarea>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearPlayground()">
+                            <i class="bi bi-trash3" aria-hidden="true"></i> Clear
                         </button>
-                        <button type="button" class="btn btn-cyber-primary btn-sm font-mono fw-bold px-3" onclick="processPlayground()">
-                            <i class="bi bi-lightning-charge-fill me-1"></i> Parse &amp; Render Timeline
+                        <button type="button" class="btn btn-primary btn-sm px-3" onclick="processPlayground()">
+                            <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Parse &amp; Render Timeline
                         </button>
                     </div>
                 </div>
@@ -49,75 +44,67 @@
 
         <!-- Right: Real-time Cryptographic Provenance & Stats -->
         <div class="col-lg-7">
-            <div class="card h-100 shadow p-3">
-                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom border-secondary border-opacity-30 font-mono small">
-                    <span class="text-light fw-bold"><i class="bi bi-shield-check text-success me-1"></i> Evidence Digest &amp; Metadata</span>
-                    <span class="badge badge-cyber-success font-mono d-inline-flex align-items-center gap-1" style="background: rgba(16, 185, 129, 0.18) !important; color: #a7f3d0 !important; border: 1px solid rgba(16, 185, 129, 0.5) !important;">
-                        <i class="bi bi-shield-check text-success"></i> CLIENT-SIDE VERIFIED
+            <div class="card h-100 p-3 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom font-mono small">
+                    <span class="fw-semibold"><i class="bi bi-fingerprint text-info me-1" aria-hidden="true"></i>Evidence Digest &amp; Metadata</span>
+                    <span class="tl-badge tl-badge-info">
+                        <i class="bi bi-cpu" aria-hidden="true"></i>SHA-256 COMPUTED
                     </span>
                 </div>
 
                 <div class="mb-3">
-                    <label class="text-secondary small font-mono mb-1 d-block" style="font-size: 0.72rem;">SHA-256 Evidence Non-Repudiation Fingerprint:</label>
-                    <div class="p-2 rounded font-mono small text-info text-break border border-secondary border-opacity-30" id="playgroundSha256" style="background: #050812; font-size: 0.78rem;">
+                    <div class="form-label-mono">SHA-256 Evidence Non-Repudiation Fingerprint</div>
+                    <div class="tl-hash-box" id="playgroundSha256">
                         e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
                     </div>
                 </div>
 
-                <div class="row g-2 mb-3 font-mono text-center small">
+                <div class="row g-2 mb-3">
                     <div class="col-4">
-                        <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Parsed Events</div>
-                            <div class="fs-5 fw-bold text-light" id="statEventsCount">0</div>
+                        <div class="metric-tile text-center">
+                            <div class="metric-label">Parsed Events</div>
+                            <div class="metric-value" id="statEventsCount">0</div>
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Unique Entities</div>
-                            <div class="fs-5 fw-bold text-warning" id="statEntitiesCount">0</div>
+                        <div class="metric-tile text-center">
+                            <div class="metric-label">Unique Entities</div>
+                            <div class="metric-value text-warning" id="statEntitiesCount">0</div>
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="stat-box">
-                            <div class="text-secondary" style="font-size: 0.72rem;">Potential Threats</div>
-                            <div class="fs-5 fw-bold text-danger" id="statThreatsCount">0</div>
+                        <div class="metric-tile text-center">
+                            <div class="metric-label">Potential Threats</div>
+                            <div class="metric-value text-danger" id="statThreatsCount">0</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="alert alert-dark border-secondary p-3 mb-0 mt-auto font-mono small text-secondary">
-                    <div class="d-flex align-items-center gap-2 mb-1 text-light">
-                        <i class="bi bi-info-circle text-info"></i>
-                        <strong>TraceLab Zero-Upload Security Guarantee:</strong>
+                <div class="tl-callout tl-callout-info mt-auto">
+                    <i class="bi bi-info-circle text-info" aria-hidden="true"></i>
+                    <div class="small text-secondary">
+                        <strong class="text-light d-block mb-1">Zero-Upload Security Guarantee</strong>
+                        Logs pasted in this playground are parsed and hashed strictly inside your browser. No data leaves your machine.
                     </div>
-                    Logs pasted in this playground are parsed and hashed strictly inside your browser. No data leaves your machine unless you explicitly import it into an authenticated workspace desk.
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Live Interactive Timeline Canvas -->
-    <div class="card shadow mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center py-2 flex-wrap gap-2">
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2 font-mono small">
-                <span class="badge bg-primary text-light fw-bold">vis-timeline</span>
+                <span class="tl-badge tl-badge-info">vis-timeline</span>
                 <span class="text-secondary">Interactive Chronological Swimlanes</span>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-xs btn-outline-secondary font-mono" onclick="timelinePlaygroundFit()"><i class="bi bi-arrows-angle-expand"></i> Fit All</button>
-            </div>
+            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="timelinePlaygroundFit()">
+                <i class="bi bi-arrows-angle-expand" aria-hidden="true"></i> Fit All
+            </button>
         </div>
-        <div class="card-body p-2" style="background: #050812;">
+        <div class="card-body p-2">
             <div id="playgroundTimeline" style="height: 280px; width: 100%;"></div>
         </div>
-    </div>
-
-    <!-- Standalone Client-Side Note -->
-    <div class="card p-4 text-center">
-        <h2 class="h5 fw-bold mb-2">Client-Side Log Analysis</h2>
-        <p class="text-secondary small mx-auto mb-0" style="max-width: 560px;">
-            This playground runs entirely in your browser for quick CSV/JSON inspection and SHA-256 verification.
-        </p>
     </div>
 </div>
 

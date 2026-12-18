@@ -1,18 +1,17 @@
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+<div class="tl-page-header">
     <div>
-        <span class="section-label" style="margin-bottom: 4px;">Step 03</span>
-        <h1 style="font-size: var(--text-xl); margin-bottom: 4px;">Entity Relationship Graph</h1>
-        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin: 0;">
+        <span class="tl-eyebrow">Step 03 &bull; Topological Correlation</span>
+        <h1 class="tl-page-title">Entity Relationship Graph</h1>
+        <p class="tl-page-subtitle">
             Topological network correlating identity accounts, internal hosts, and remote IP addresses.
         </p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-clock-history me-1"></i> Timeline
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/timeline" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-clock-history" aria-hidden="true"></i> Timeline
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
-            Anomaly Flags <i class="bi bi-arrow-right ms-1"></i>
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
+            Anomaly Flags <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
     </div>
 </div>

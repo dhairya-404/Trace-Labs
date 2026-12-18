@@ -2,53 +2,50 @@
 $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])));
 ?>
 
-<!-- Ingestion Confirmation Alert -->
 <?php if (!empty($importedSha256)): ?>
-    <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2" style="margin-bottom: var(--sp-4);" role="alert">
+    <div class="tl-callout tl-callout-info justify-content-between align-items-center flex-wrap mb-4" role="alert">
         <div class="d-flex align-items-center gap-3">
-            <i class="bi bi-shield-check" style="font-size: 1.25rem;"></i>
+            <i class="bi bi-fingerprint fs-4 text-info" aria-hidden="true"></i>
             <div>
-                <strong style="display: block; font-size: var(--text-sm);">File ingested and normalized</strong>
-                <span style="font-size: var(--text-xs); color: var(--ink-secondary);">SHA-256: <code style="font-size: var(--text-xs);"><?= \Tracelabs\Core\View::escape($importedSha256) ?></code></span>
+                <strong class="d-block small">File Ingested and Normalized</strong>
+                <span class="font-mono small text-secondary">SHA-256: <code class="text-info"><?= \Tracelabs\Core\View::escape($importedSha256) ?></code></span>
             </div>
         </div>
-        <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--signal-low); border: 1px solid var(--tint-low-border); background: var(--bg-low); padding: 2px 8px; border-radius: 2px;">TAMPER PROOF</span>
+        <span class="tl-badge tl-badge-success">SHA-256 INTEGRITY VERIFIED</span>
     </div>
 <?php endif; ?>
 
-<!-- Page Header -->
-<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+<div class="tl-page-header">
     <div>
-        <span class="section-label" style="margin-bottom: 4px;">Step 02</span>
-        <h1 style="font-size: var(--text-xl); margin-bottom: 4px;">Unified Chronological Timeline</h1>
-        <p style="color: var(--ink-secondary); font-size: var(--text-sm); margin: 0;">
-            Multi-source logs consolidated into a synchronized time sequence. Click any event to inspect its provenance.
+        <span class="tl-eyebrow">Step 02 &bull; Chronological Reconstruction</span>
+        <h1 class="tl-page-title">Unified Chronological Timeline</h1>
+        <p class="tl-page-subtitle">
+            Multi-source logs consolidated into a synchronized time sequence. Click or press Enter on any event to inspect its provenance.
         </p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/investigations/<?= $investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
-            Anomaly Flags (<?= $flaggedCount ?>) <i class="bi bi-arrow-right ms-1"></i>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/detections" class="btn btn-outline-danger btn-sm">
+            Anomaly Flags (<?= $flaggedCount ?>) <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
-        <a href="/investigations/<?= $investigation['id'] ?>/graph" class="btn btn-outline-secondary btn-sm">
-            Entity Graph <i class="bi bi-arrow-right ms-1"></i>
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/graph" class="btn btn-outline-secondary btn-sm">
+            Entity Graph <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
     </div>
 </div>
 
-<!-- Threat Alert Banner -->
 <?php if ($flaggedCount > 0): ?>
-    <div class="alert alert-danger d-flex align-items-center justify-content-between flex-wrap gap-3" style="margin-bottom: var(--sp-4);">
+    <div class="tl-callout tl-callout-danger justify-content-between align-items-center flex-wrap mb-4" role="status">
         <div class="d-flex align-items-center gap-3">
-            <i class="bi bi-shield-exclamation" style="font-size: 1.25rem;"></i>
+            <i class="bi bi-shield-exclamation fs-4 text-danger" aria-hidden="true"></i>
             <div>
-                <strong style="display: block; font-size: var(--text-sm);"><?= $flaggedCount ?> flagged events in this workspace</strong>
-                <span style="font-size: var(--text-xs); color: var(--ink-secondary);">
-                    Incident window: Saturday 7 Nov, 02:14–03:25 UTC. Credential stuffing, outbound exfiltration, shadow copy deletion.
+                <strong class="d-block small"><?= $flaggedCount ?> flagged events in this workspace</strong>
+                <span class="small text-secondary">
+                    Review anomalous bursts, off-hours logins, outbound exfiltration, and tampering indicators.
                 </span>
             </div>
         </div>
-        <button type="button" class="btn btn-danger btn-sm" onclick="showTodaysAlerts()">
-            <i class="bi bi-crosshair me-1"></i> Jump to alerts
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="showTodaysAlerts()">
+            <i class="bi bi-crosshair" aria-hidden="true"></i> Jump to Alerts
         </button>
     </div>
 <?php endif; ?>
@@ -164,6 +161,7 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                     <tbody id="eventsTableBody">
                         <?php foreach ($events as $ev): ?>
                             <tr class="event-row <?= $ev['is_flagged'] ? 'is-flagged-row' : '' ?>"
+                                tabindex="0"
                                 data-id="<?= $ev['id'] ?>"
                                 data-account="<?= strtolower($ev['account']) ?>"
                                 data-ip="<?= strtolower($ev['ip_address']) ?>"
@@ -172,7 +170,7 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                                 data-details="<?= strtolower(htmlspecialchars($ev['details'], ENT_QUOTES)) ?>"
                                 data-flagged="<?= $ev['is_flagged'] ? '1' : '0' ?>"
                                 onclick="openEventModal(<?= $ev['id'] ?>)"
-                                style="cursor: pointer;">
+                                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventModal(<?= $ev['id'] ?>);}">
                                 <td style="color: var(--ink-muted);"><?= $ev['id'] ?></td>
                                 <td class="col-ts" style="color: var(--signal-info);"><?= $ev['timestamp'] ?></td>
                                 <td class="col-account" style="font-weight: 500;"><?= \Tracelabs\Core\View::escape($ev['account']) ?></td>

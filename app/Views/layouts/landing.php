@@ -151,6 +151,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 
+    <script src="/assets/js/theme.js?v=4"></script>
     <script>
     (function() {
         var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -159,12 +160,6 @@
 
         function getTheme() {
             return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        }
-
-        function updateThemeIcon() {
-            var icon = document.getElementById('themeToggleIcon');
-            if (!icon) return;
-            icon.className = getTheme() === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
         }
 
         function initVanta() {
@@ -190,8 +185,8 @@
                     minWidth: 200.0,
                     scale: 1.0,
                     scaleMobile: 1.0,
-                    color: dark ? 0x38bdf8 : 0x0284c7,
-                    backgroundColor: dark ? 0x0e1420 : 0xf1f5f9,
+                    color: dark ? 0x5B8CFF : 0x2457D6,
+                    backgroundColor: dark ? 0x19283C : 0xF4F7FB,
                     points: 8.0,
                     maxDistance: 20.0,
                     spacing: 18.0
@@ -199,24 +194,12 @@
             } catch (e) {}
         }
 
-        function setTheme(next) {
-            document.documentElement.setAttribute('data-theme', next);
-            document.documentElement.setAttribute('data-bs-theme', next);
-            try { localStorage.setItem('tracelab-theme', next); } catch (e) {}
-            updateThemeIcon();
+        window.addEventListener('tracelab-theme-change', function() {
             initVanta();
-        }
+        });
 
         document.addEventListener('DOMContentLoaded', function() {
-            updateThemeIcon();
             initVanta();
-
-            var toggleBtn = document.getElementById('themeToggleBtn');
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', function() {
-                    setTheme(getTheme() === 'dark' ? 'light' : 'dark');
-                });
-            }
 
             if (!reducedMotion && typeof Lenis !== 'undefined' && typeof gsap !== 'undefined') {
                 if (typeof ScrollTrigger !== 'undefined') {

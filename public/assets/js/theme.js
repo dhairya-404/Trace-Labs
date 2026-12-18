@@ -1,28 +1,34 @@
-/* TraceLab theme toggle — persists choice and notifies listeners
-   (graph re-theming etc. via the 'tracelab-theme-change' event). */
+/* TraceLab Unified Theme Controller
+   Syncs data-theme & data-bs-theme, persists to localStorage, and notifies
+   visualizations (Chart.js, Cytoscape, Vanta) via 'tracelab-theme-change'. */
 (function () {
     'use strict';
     var KEY = 'tracelab-theme';
 
     function current() {
-        return document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     }
 
     function paint() {
         var dark = current() === 'dark';
-        document.querySelectorAll('.theme-toggle i').forEach(function (i) {
-            i.className = dark ? 'bi bi-sun' : 'bi bi-moon';
+        var iconClass = dark ? 'bi bi-sun' : 'bi bi-moon-stars';
+        document.querySelectorAll('#themeToggleIcon, .theme-toggle i').forEach(function (el) {
+            el.className = iconClass;
         });
     }
 
-    document.addEventListener('click', function (e) {
-        var btn = e.target && e.target.closest ? e.target.closest('.theme-toggle') : null;
-        if (!btn) return;
-        var next = current() === 'dark' ? 'light' : 'dark';
+    function applyTheme(next) {
+        document.documentElement.setAttribute('data-theme', next);
         document.documentElement.setAttribute('data-bs-theme', next);
-        try { localStorage.setItem(KEY, next); } catch (err) { /* private mode */ }
+        try { localStorage.setItem(KEY, next); } catch (err) {}
         paint();
         window.dispatchEvent(new CustomEvent('tracelab-theme-change', { detail: { theme: next } }));
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('#themeToggleBtn, .theme-toggle') : null;
+        if (!btn) return;
+        applyTheme(current() === 'dark' ? 'light' : 'dark');
     });
 
     if (document.readyState === 'loading') {
