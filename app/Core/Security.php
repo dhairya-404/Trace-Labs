@@ -19,7 +19,12 @@ class Security
 
     private static function isServerlessCookieMode(): bool
     {
-        return PHP_SAPI !== 'cli' && (bool)getenv('VERCEL');
+        return PHP_SAPI !== 'cli' && (
+            !empty($_SERVER['VERCEL'])
+            || !empty($_SERVER['HTTP_X_VERCEL_ID'])
+            || (bool)getenv('VERCEL')
+            || (bool)getenv('VERCEL_URL')
+        );
     }
 
     public static function syncSessionCookie(): void
