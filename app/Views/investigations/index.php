@@ -28,10 +28,10 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         </a>
     </div>
 <?php else: ?>
-    <div class="row g-3">
+    <div class="row g-3 tl-stagger">
         <?php foreach ($investigations as $inv): ?>
             <div class="col-lg-6">
-                <div class="card h-100">
+                <div class="card tl-interactive tl-spotlight h-100">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div>

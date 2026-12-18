@@ -39,9 +39,9 @@
 
             <div class="col-lg-5">
                 <!-- Incident Triage Preview Card -->
-                <div class="card p-3 shadow-md anim-hero-mockup">
+                <div class="card p-3 shadow-md anim-hero-mockup tl-scan-card tl-spotlight">
                     <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom font-mono small">
-                        <span class="text-danger fw-semibold"><i class="bi bi-shield-fill-exclamation me-1" aria-hidden="true"></i>INCIDENT #1 TRIAGE WINDOW</span>
+                        <span class="text-danger fw-semibold d-inline-flex align-items-center gap-2"><span class="tl-live-dot" aria-hidden="true"></span>INCIDENT #1 TRIAGE WINDOW</span>
                         <span class="tl-badge tl-badge-critical">CRITICAL BREACH</span>
                     </div>
 

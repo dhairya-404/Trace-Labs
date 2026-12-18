@@ -17,41 +17,41 @@
 </div>
 
 <!-- Summary Metrics -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 tl-stagger">
     <div class="col-6 col-xl-3">
         <div class="metric-tile h-100 d-flex flex-column justify-content-between">
             <div>
                 <div class="metric-label">Evidence Files</div>
-                <div class="metric-value"><?= count($files) ?></div>
+                <div class="metric-value" data-count="<?= count($files) ?>"><?= count($files) ?></div>
             </div>
-            <a href="/investigations/<?= $investigation['id'] ?>/import" class="small text-info text-decoration-none mt-2">View manifest &rarr;</a>
+            <a href="/investigations/<?= $investigation['id'] ?>/import" class="small text-info text-decoration-none mt-2 tl-arrow-link">View manifest <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="metric-tile h-100 d-flex flex-column justify-content-between">
             <div>
                 <div class="metric-label">Normalized Events</div>
-                <div class="metric-value text-info"><?= number_format($totalEvents) ?></div>
+                <div class="metric-value text-info" data-count="<?= (int)$totalEvents ?>"><?= number_format($totalEvents) ?></div>
             </div>
-            <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="small text-info text-decoration-none mt-2">Open timeline &rarr;</a>
+            <a href="/investigations/<?= $investigation['id'] ?>/timeline" class="small text-info text-decoration-none mt-2 tl-arrow-link">Open timeline <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="metric-tile h-100 d-flex flex-column justify-content-between">
             <div>
                 <div class="metric-label">Linked Entities</div>
-                <div class="metric-value text-warning"><?= count($entities) ?></div>
+                <div class="metric-value text-warning" data-count="<?= count($entities) ?>"><?= count($entities) ?></div>
             </div>
-            <a href="/investigations/<?= $investigation['id'] ?>/graph" class="small text-info text-decoration-none mt-2">Open entity graph &rarr;</a>
+            <a href="/investigations/<?= $investigation['id'] ?>/graph" class="small text-info text-decoration-none mt-2 tl-arrow-link">Open entity graph <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
     <div class="col-6 col-xl-3">
         <div class="metric-tile h-100 d-flex flex-column justify-content-between">
             <div>
                 <div class="metric-label">Anomaly Findings</div>
-                <div class="metric-value <?= count($findings) > 0 ? 'text-danger' : 'text-success' ?>"><?= count($findings) ?></div>
+                <div class="metric-value <?= count($findings) > 0 ? 'text-danger' : 'text-success' ?>" data-count="<?= count($findings) ?>"><?= count($findings) ?></div>
             </div>
-            <a href="/investigations/<?= $investigation['id'] ?>/detections" class="small text-info text-decoration-none mt-2">Inspect detections &rarr;</a>
+            <a href="/investigations/<?= $investigation['id'] ?>/detections" class="small text-info text-decoration-none mt-2 tl-arrow-link">Inspect detections <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </div>

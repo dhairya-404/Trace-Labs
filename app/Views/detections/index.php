@@ -23,7 +23,7 @@
 </div>
 
 <!-- Detection Metrics Banner -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 tl-stagger">
     <div class="col-md-6">
         <div class="metric-tile h-100 d-flex justify-content-between align-items-center" style="border-left: 3px solid var(--signal-critical);">
             <div>
@@ -31,7 +31,7 @@
                 <h2 class="h6 fw-semibold mb-1">Rule-Based Attack Flags</h2>
                 <p class="text-secondary small mb-0">Rapid Brute-Force &bull; Off-Hours Logins &bull; Shadow Copy Purges</p>
             </div>
-            <div class="fs-1 fw-bold text-danger font-mono ms-3"><?= $ruleCount ?></div>
+            <div class="fs-1 fw-bold text-danger font-mono ms-3" data-count="<?= (int)$ruleCount ?>"><?= $ruleCount ?></div>
         </div>
     </div>
     <div class="col-md-6">
@@ -41,7 +41,7 @@
                 <h2 class="h6 fw-semibold mb-1">Isolation Forest Outliers</h2>
                 <p class="text-secondary small mb-0">Multi-dimensional statistical deviation in feature space</p>
             </div>
-            <div class="fs-1 fw-bold text-suspicious font-mono ms-3"><?= $mlCount ?></div>
+            <div class="fs-1 fw-bold text-suspicious font-mono ms-3" data-count="<?= (int)$mlCount ?>"><?= $mlCount ?></div>
         </div>
     </div>
 </div>
