@@ -301,7 +301,7 @@
             </div>
 
             <!-- Right Column: Interactive Investigation Intake Desk Form -->
-            <div class="col-lg-6 reveal delay-2">
+            <div class="col-lg-6">
                 <div class="card p-4 shadow-md h-100 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
                         <div>
