@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "public/assets/css/minimal.css"
+        ],
+        "createdAt": "2026-12-15T18:04:36.804Z",
+        "reason": "User confirmed: Evidence Room design plan explicitly specifies flagged rows with 3px --signal-critical left border"
+      }
+    ]
+  }
+}

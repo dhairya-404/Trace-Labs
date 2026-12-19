@@ -115,21 +115,21 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
             <div class="row g-3">
                 <div class="col-lg-6">
                     <div class="font-mono text-muted mb-1" style="font-size: 0.68rem; text-transform: uppercase;">Event Volume Histogram (Events / Hour)</div>
-                    <div style="position: relative; height: 185px;">
+                    <div style="position: relative; height: 185px;" class="tl-skeleton tl-skeleton-active" id="skel-volume">
                         <canvas id="timelineVolumeChart" aria-label="Event volume over time chart" role="img"></canvas>
                         <div id="timelineVolumeEmpty" class="state-panel small text-secondary d-none py-4">No event timestamps for filter.</div>
                     </div>
                 </div>
                 <div class="col-lg-3">
                     <div class="font-mono text-muted mb-1" style="font-size: 0.68rem; text-transform: uppercase;">Top Actions</div>
-                    <div style="position: relative; height: 185px;">
+                    <div style="position: relative; height: 185px;" class="tl-skeleton tl-skeleton-active" id="skel-actions">
                         <canvas id="actionsBarChart" aria-label="Top normalized actions chart" role="img"></canvas>
                         <div id="actionsBarEmpty" class="state-panel small text-secondary d-none py-4">No action records.</div>
                     </div>
                 </div>
                 <div class="col-lg-3">
                     <div class="font-mono text-muted mb-1" style="font-size: 0.68rem; text-transform: uppercase;">Severity Distribution</div>
-                    <div style="position: relative; height: 185px;">
+                    <div style="position: relative; height: 185px;" class="tl-skeleton tl-skeleton-active" id="skel-severity">
                         <canvas id="severityChart" aria-label="Findings by severity chart" role="img"></canvas>
                         <div id="severityEmpty" class="state-panel small text-secondary d-none py-4">No anomaly findings.</div>
                     </div>
@@ -493,6 +493,12 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     }
+
+    // Skeleton shimmer clears once charts are drawn (or empties are shown)
+    ['skel-volume', 'skel-actions', 'skel-severity'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove('tl-skeleton-active');
+    });
 
     function loadAnalytics() {
         var range = rangeSelect ? rangeSelect.value : 'all';

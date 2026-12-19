@@ -144,9 +144,12 @@
         </div>
     </footer>
 
+    <!-- Toast notification container (motion.js ensures it if absent) -->
+    <div id="tlToastContainer" class="tl-toast-container" aria-live="polite" aria-atomic="true"></div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
     <script src="/assets/js/theme.js?v=4"></script>
-    <script src="/assets/js/motion.js?v=2"></script>
+    <script src="/assets/js/motion.js?v=3"></script>
 </body>
 </html>

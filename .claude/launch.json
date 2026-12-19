@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tracelab",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-d", "extension_dir=C:\\Users\\DELL\\AppData\\Local\\Microsoft\\WinGet\\Packages\\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe\\ext",
+        "-d", "extension=php_pdo_sqlite",
+        "-d", "extension=php_sqlite3",
+        "-d", "extension=php_curl",
+        "-S", "127.0.0.1:8000",
+        "-t", "public"
+      ],
+      "port": 8000
+    }
+  ]
+}

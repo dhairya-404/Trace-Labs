@@ -338,13 +338,19 @@
                                 <label for="inq_company" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                     Organization / Company Name <span class="text-danger">*</span>
                                 </label>
-                                <input type="text" class="form-control form-control-cyber" id="inq_company" name="company" placeholder="e.g. Acme Financial Technologies" required>
+                                <div class="tl-form-focus">
+                                    <input type="text" class="form-control form-control-cyber" id="inq_company" name="company" placeholder="e.g. Acme Financial Technologies" required>
+                                    <div class="tl-form-focus-line"></div>
+                                </div>
                             </div>
                             <div class="col-md-6">
                                 <label for="inq_email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                     Official Work Email <span class="text-danger">*</span>
                                 </label>
-                                <input type="email" class="form-control form-control-cyber" id="inq_email" name="contact_email" placeholder="ciso@organization.com" required>
+                                <div class="tl-form-focus">
+                                    <input type="email" class="form-control form-control-cyber" id="inq_email" name="contact_email" placeholder="ciso@organization.com" required>
+                                    <div class="tl-form-focus-line"></div>
+                                </div>
                             </div>
                         </div>
 
@@ -352,13 +358,16 @@
                             <label for="inq_urgency" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                 Engagement Urgency &amp; Objective <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select" id="inq_urgency" name="urgency" required>
-                                <option value="" disabled selected>Select Incident Urgency...</option>
-                                <option value="critical">🚨 Critical: Active Incursion / Data Breach (Immediate Emergency SLA)</option>
-                                <option value="insider">⚠️ Urgent: Suspected Insider Threat / Account Compromise</option>
-                                <option value="audit">🔍 Forensic Audit: Retrospective Post-Mortem &amp; Evidence Review</option>
-                                <option value="enterprise">🏢 Enterprise Deployment: On-Premises Perimeter Architecture</option>
-                            </select>
+                            <div class="tl-form-focus">
+                                <select class="form-select" id="inq_urgency" name="urgency" required>
+                                    <option value="" disabled selected>Select Incident Urgency...</option>
+                                    <option value="critical">🚨 Critical: Active Incursion / Data Breach (Immediate Emergency SLA)</option>
+                                    <option value="insider">⚠️ Urgent: Suspected Insider Threat / Account Compromise</option>
+                                    <option value="audit">🔍 Forensic Audit: Retrospective Post-Mortem &amp; Evidence Review</option>
+                                    <option value="enterprise">🏢 Enterprise Deployment: On-Premises Perimeter Architecture</option>
+                                </select>
+                                <div class="tl-form-focus-line"></div>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -388,7 +397,10 @@
                             <label for="inq_details" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
                                 Incident Scope &amp; Brief Description
                             </label>
-                            <textarea class="form-control form-control-cyber" id="inq_details" name="details" rows="3" placeholder="Brief outline of observed anomalies, anomalous IP footprints, affected systems, or specific investigative goals..."></textarea>
+                            <div class="tl-form-focus">
+                                <textarea class="form-control form-control-cyber" id="inq_details" name="details" rows="3" placeholder="Brief outline of observed anomalies, anomalous IP footprints, affected systems, or specific investigative goals..."></textarea>
+                                <div class="tl-form-focus-line"></div>
+                            </div>
                         </div>
 
                         <div class="mt-auto pt-2">
@@ -451,10 +463,26 @@ async function handleInquirySubmit(event) {
         if (refCodeEl) refCodeEl.innerText = data.docket_code;
         if (form) form.style.display = 'none';
         if (successState) successState.style.display = 'block';
+        if (typeof window.tlToast === 'function') {
+            window.tlToast({
+                type: 'success',
+                title: 'Inquiry Docket Logged',
+                message: 'Your confidential forensic briefing has been securely queued. Ref: ' + (data.docket_code || ''),
+                duration: 5000
+            });
+        }
     } catch (err) {
         if (errText) errText.textContent = err.message || 'Submission failed. Please try again.';
         if (errBox) errBox.classList.remove('d-none');
         if (submitBtn) submitBtn.disabled = false;
+        if (typeof window.tlToast === 'function') {
+            window.tlToast({
+                type: 'danger',
+                title: 'Submission Failed',
+                message: err.message || 'Please try again.',
+                duration: 6000
+            });
+        }
     }
 }
 </script>
