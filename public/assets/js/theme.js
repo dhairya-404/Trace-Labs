@@ -6,7 +6,7 @@
     var KEY = 'tracelab-theme';
 
     function current() {
-        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
     }
 
     function paint() {
