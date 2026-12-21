@@ -551,7 +551,11 @@ function timelineFit() {
 }
 
 function openEventModal(eventId) {
-    const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+    const modalEl = document.getElementById('eventModal');
+    if (modalEl && modalEl.parentNode !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     const body = document.getElementById('eventModalBody');
     body.innerHTML = '<div class="text-center" style="padding: 32px 0; color: var(--ink-secondary);"><div class="spinner-border spinner-border-sm" role="status"></div> Fetching record...</div>';
     modal.show();

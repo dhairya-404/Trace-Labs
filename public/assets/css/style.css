@@ -1,29 +1,29 @@
 /* ==========================================================================
-   TraceLab — Minimalism × Motion × Precision Design System (v5.0)
-   Pure Black (#000000) Dark Mode • Crisp White (#FFFFFF) Light Mode
+   TraceLab — Minimalism × Motion × Precision Design System (v5.1)
+   Pure Black (#000000) Dark Mode • Soft Eye-Care Warm Off-White Light Mode
    ========================================================================== */
 
 :root,
 [data-theme="light"] {
     color-scheme: light;
 
-    /* Core Surfaces */
-    --bg-page: #FFFFFF;
-    --bg-surface: #FFFFFF;
-    --bg-surface-subtle: #F7F9FC;
-    --bg-surface-elevated: #FFFFFF;
-    --bg-surface-hover: #EEF2F8;
-    --bg-input: #FFFFFF;
+    /* Core Surfaces — Soft Eye-Care Palette (Reduced Glare) */
+    --bg-page: #F4F3EF;
+    --bg-surface: #FAF9F6;
+    --bg-surface-subtle: #ECEAE4;
+    --bg-surface-elevated: #FAF9F6;
+    --bg-surface-hover: #E5E3DC;
+    --bg-input: #F7F6F2;
 
     /* Borders */
-    --border-color: #E5EAF1;
-    --border-color-strong: #CBD5E1;
-    --border-focus: #2457D6;
+    --border-color: #DFDDD6;
+    --border-color-strong: #CBC8BF;
+    --border-focus: #2B59C3;
 
-    /* Typography Colors */
-    --text-primary: #17263C;
-    --text-secondary: #64748B;
-    --text-muted: #94A3B8;
+    /* Typography Colors — Soft Charcoal (High Contrast, Low Eye Strain) */
+    --text-primary: #22252A;
+    --text-secondary: #565B64;
+    --text-muted: #6E737D;
 
     /* Brand & Accent */
     --accent-primary: #2457D6;
@@ -265,35 +265,80 @@ a:hover {
 .navbar-minimal {
     background-color: var(--bg-surface);
     border-bottom: 1px solid var(--border-color);
-    min-height: 56px;
+    box-shadow: var(--shadow-sm);
+    min-height: 58px;
     will-change: transform;
     transform: translateZ(0);
 }
 
 .navbar-minimal .navbar-brand {
     color: var(--text-primary) !important;
-    font-size: 0.95rem;
-    letter-spacing: 0.06em;
+    font-size: 0.92rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+}
+
+.nav-brand-divider {
+    width: 1px;
+    height: 22px;
+    background-color: var(--border-color-strong);
+    margin: 0 0.9rem 0 0.75rem;
+    flex-shrink: 0;
+}
+
+.nav-desk-group {
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.22rem;
+}
+
+@media (max-width: 991.98px) {
+    .nav-desk-group {
+        margin-top: 0.65rem;
+        padding: 0.35rem;
+    }
 }
 
 .navbar-minimal .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 500;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    padding: 0.4rem 0.7rem;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    padding: 0.36rem 0.72rem;
+    white-space: nowrap;
+    transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.navbar-minimal .nav-link i {
+    font-size: 0.88rem;
+    opacity: 0.82;
 }
 
 .navbar-minimal .nav-link:hover {
     color: var(--text-primary);
-    background-color: var(--bg-surface-subtle);
+    background-color: var(--bg-surface-hover);
+}
+
+.navbar-minimal .nav-link:hover i {
+    opacity: 1;
 }
 
 .navbar-minimal .nav-link.active {
     color: var(--signal-info);
-    background-color: var(--signal-info-bg);
+    background-color: var(--bg-surface);
+    border-color: var(--border-color-strong);
+    box-shadow: var(--shadow-sm);
     font-weight: 600;
+}
+
+.navbar-minimal .nav-link.active i {
+    color: var(--signal-info);
+    opacity: 1;
 }
 
 .navbar-minimal .navbar-toggler {
@@ -1094,12 +1139,12 @@ a:hover {
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: none;
     }
 }
 
 .tl-enter {
-    animation: tlFadeUp 0.28s var(--ease-out-expo) both;
+    animation: tlFadeUp 0.28s var(--ease-out-expo) backwards;
 }
 
 .tl-reveal,
@@ -1335,17 +1380,6 @@ a:hover {
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     padding: 1.25rem;
-}
-
-/* ── Circular Theme View Transition ─────────────────────────────────────── */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-}
-
-::view-transition-new(root) {
-    z-index: 9999;
 }
 
 /* ── Reduced Motion ─────────────────────────────────────────────────────── */

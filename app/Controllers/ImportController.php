@@ -12,6 +12,9 @@ use Tracelabs\Services\MLServiceClient;
 
 class ImportController extends Controller
 {
+    private const ALLOWED_EXTS = ['csv', 'json', 'jsonl', 'ndjson', 'log', 'txt', 'syslog', 'xml'];
+    private const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
@@ -43,108 +46,115 @@ class ImportController extends Controller
             return;
         }
 
-        // Check if sample data load requested
-        $sampleType = $request->post('sample_dataset');
-        if ($sampleType) {
-            $samplePath = match($sampleType) {
-                'auth' => __DIR__ . '/../../sample_data/scenario_1_brute_force.csv',
-                'firewall' => __DIR__ . '/../../sample_data/scenario_2_firewall_exfil.json',
-                'insider' => __DIR__ . '/../../sample_data/scenario_3_insider_threat.csv',
-                'baseline' => __DIR__ . '/../../sample_data/scenario_4_clean_baseline.csv',
-                default => null
-            };
+        $uploads = $this->collectUploads();
+        if (empty($uploads)) {
+            $this->renderError($id, $investigation, 'Please select one or more valid log files to upload.');
+            return;
+        }
 
-            if ($samplePath && file_exists($samplePath)) {
-                $filename = basename($samplePath);
-                $importResult = LogNormalizer::process($id, $samplePath, $filename);
+        $processed = 0;
+        $lastSha256 = '';
+        $errors = [];
 
-                // Auto-run detection rules and ML scoring on import
-                RuleEngine::analyze($id);
-                MLServiceClient::scoreInvestigation($id);
+        foreach ($uploads as $file) {
+            $filename = basename((string)$file['name']);
+            $tempPath = (string)$file['tmp_name'];
+            $fileSize = (int)($file['size'] ?? 0);
+            $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-                $this->redirect("/investigations/{$id}/timeline?imported=1&sha256=" . $importResult['sha256_hash']);
-                return;
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                $errors[] = "{$filename}: upload failed.";
+                continue;
+            }
+            if ($fileSize <= 0 || $fileSize > self::MAX_FILE_BYTES) {
+                $errors[] = "{$filename}: file size must be between 1 byte and 10 MB.";
+                continue;
+            }
+            if (!in_array($ext, self::ALLOWED_EXTS, true)) {
+                $errors[] = "{$filename}: unsupported format (.{$ext}).";
+                continue;
+            }
+            if ($ext === 'json') {
+                $rawContent = @file_get_contents($tempPath);
+                if ($rawContent === false || (json_decode($rawContent, true) === null && !str_contains($rawContent, '{'))) {
+                    $errors[] = "{$filename}: malformed or unreadable JSON.";
+                    continue;
+                }
+            }
+
+            try {
+                $importResult = LogNormalizer::process($id, $tempPath, $filename);
+                $lastSha256 = (string)($importResult['sha256_hash'] ?? '');
+                $processed++;
+            } catch (\Throwable $e) {
+                $errors[] = "{$filename}: " . $e->getMessage();
             }
         }
 
-        // Handle uploaded file
-        if (!isset($_FILES['log_file']) || $_FILES['log_file']['error'] !== UPLOAD_ERR_OK) {
-            $files = Investigation::getFiles($id);
-            $this->view('import/index', [
-                'pageTitle' => "Import & Normalize Logs",
-                'investigation' => $investigation,
-                'files' => $files,
-                'summary' => null,
-                'error' => 'Please select a valid CSV or JSON file to upload.'
-            ]);
+        if ($processed === 0) {
+            $msg = !empty($errors) ? implode(' ', $errors) : 'No valid files could be ingested.';
+            $this->renderError($id, $investigation, $msg);
             return;
         }
 
-        $file = $_FILES['log_file'];
-        $filename = basename((string)$file['name']);
-        $tempPath = $file['tmp_name'];
-        $fileSize = (int)($file['size'] ?? 0);
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        // Run detection rules and ML scoring once after all files in the batch are ingested
+        RuleEngine::analyze($id);
+        MLServiceClient::scoreInvestigation($id);
 
-        if ($fileSize <= 0 || $fileSize > 10 * 1024 * 1024) {
-            $files = Investigation::getFiles($id);
-            $this->view('import/index', [
-                'pageTitle' => "Import & Normalize Logs",
-                'investigation' => $investigation,
-                'files' => $files,
-                'summary' => null,
-                'error' => 'File size must be between 1 byte and 10 MB.'
-            ]);
-            return;
+        $this->redirect("/investigations/{$id}/timeline?imported={$processed}&sha256=" . urlencode($lastSha256));
+    }
+
+    /**
+     * Normalizes both multi-file (log_files[]) and single-file (log_file) PHP upload arrays.
+     *
+     * @return array<int, array{name:string, tmp_name:string, size:int, error:int}>
+     */
+    private function collectUploads(): array
+    {
+        $items = [];
+
+        if (isset($_FILES['log_files']) && is_array($_FILES['log_files']['name'])) {
+            $count = count($_FILES['log_files']['name']);
+            for ($i = 0; $i < $count; $i++) {
+                $err = (int)($_FILES['log_files']['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+                if ($err === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                $items[] = [
+                    'name' => (string)($_FILES['log_files']['name'][$i] ?? ''),
+                    'tmp_name' => (string)($_FILES['log_files']['tmp_name'][$i] ?? ''),
+                    'size' => (int)($_FILES['log_files']['size'][$i] ?? 0),
+                    'error' => $err,
+                ];
+            }
+            return $items;
         }
 
-        $allowedExts = ['csv', 'json', 'jsonl', 'ndjson', 'log', 'txt', 'syslog', 'xml'];
-        if (!in_array($ext, $allowedExts, true)) {
-            $files = Investigation::getFiles($id);
-            $this->view('import/index', [
-                'pageTitle' => "Import & Normalize Logs",
-                'investigation' => $investigation,
-                'files' => $files,
-                'summary' => null,
-                'error' => 'Unsupported format. Supported formats: .csv, .json, .jsonl, .ndjson, .log, .txt, .syslog, .xml.'
-            ]);
-            return;
-        }
-
-        if ($ext === 'json') {
-            $rawContent = @file_get_contents($tempPath);
-            if ($rawContent === false || (json_decode($rawContent, true) === null && !str_contains($rawContent, '{'))) {
-                $files = Investigation::getFiles($id);
-                $this->view('import/index', [
-                    'pageTitle' => "Import & Normalize Logs",
-                    'investigation' => $investigation,
-                    'files' => $files,
-                    'summary' => null,
-                    'error' => 'Uploaded JSON file is malformed or unreadable.'
-                ]);
-                return;
+        if (isset($_FILES['log_file']) && is_array($_FILES['log_file'])) {
+            $err = (int)($_FILES['log_file']['error'] ?? UPLOAD_ERR_NO_FILE);
+            if ($err !== UPLOAD_ERR_NO_FILE) {
+                $items[] = [
+                    'name' => (string)($_FILES['log_file']['name'] ?? ''),
+                    'tmp_name' => (string)($_FILES['log_file']['tmp_name'] ?? ''),
+                    'size' => (int)($_FILES['log_file']['size'] ?? 0),
+                    'error' => $err,
+                ];
             }
         }
 
-        // Process, calculate SHA-256 fingerprint, normalize records
-        try {
-            $importResult = LogNormalizer::process($id, $tempPath, $filename);
+        return $items;
+    }
 
-            // Run Rule checks and ML detection
-            RuleEngine::analyze($id);
-            MLServiceClient::scoreInvestigation($id);
-
-            $this->redirect("/investigations/{$id}/timeline?imported=1&sha256=" . $importResult['sha256_hash']);
-        } catch (\Throwable $e) {
-            $files = Investigation::getFiles($id);
-            $this->view('import/index', [
-                'pageTitle' => "Import & Normalize Logs",
-                'investigation' => $investigation,
-                'files' => $files,
-                'summary' => null,
-                'error' => $e->getMessage(),
-                'welcome' => false
-            ]);
-        }
+    private function renderError(int $id, array $investigation, string $message): void
+    {
+        $files = Investigation::getFiles($id);
+        $this->view('import/index', [
+            'pageTitle' => "Log Ingestion — {$investigation['title']}",
+            'investigation' => $investigation,
+            'files' => $files,
+            'summary' => null,
+            'error' => $message,
+            'welcome' => false,
+        ]);
     }
 }

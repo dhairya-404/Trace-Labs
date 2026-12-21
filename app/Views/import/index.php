@@ -5,7 +5,7 @@
             <div>
                 <div class="fw-semibold">Welcome to your isolated Detective's Desk</div>
                 <div class="small text-secondary font-mono">
-                    Your workspace is private to your account. Upload any sample CSV/JSON below or select a 1-click scenario.
+                    Your workspace is private to your account. Drop or select one or more log files below to begin.
                 </div>
             </div>
         </div>
@@ -18,14 +18,36 @@
         <span class="tl-eyebrow">Step 01 &bull; Evidence Intake Boundary</span>
         <h1 class="tl-page-title">Upload &amp; Fingerprint Raw Activity Logs</h1>
         <p class="tl-page-subtitle">
-            Ingest CSV or JSON logs. TraceLab computes a cryptographic SHA-256 fingerprint at intake, normalizes disparate timestamps, and extracts security entities.
+            Drop or select one or multiple log files. TraceLab automatically hashes, normalizes, and extracts security entities.
         </p>
     </div>
 </div>
 
+<style>
+.tl-dropzone {
+    border: 1.5px dashed var(--border-color-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-subtle);
+    padding: 2.25rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.tl-dropzone:hover,
+.tl-dropzone:focus-within,
+.tl-dropzone.is-dragover {
+    border-color: var(--accent-primary);
+    background: var(--signal-info-bg);
+}
+.tl-dropzone.is-uploading {
+    pointer-events: none;
+    opacity: 0.75;
+}
+</style>
+
 <div class="row g-4">
     <div class="col-lg-7">
-        <div class="card p-4 mb-4">
+        <div class="card p-4">
             <?php if (!empty($error)): ?>
                 <div class="tl-callout tl-callout-danger mb-3" role="alert">
                     <i class="bi bi-exclamation-octagon-fill text-danger" aria-hidden="true"></i>
@@ -33,115 +55,131 @@
                 </div>
             <?php endif; ?>
 
-            <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" enctype="multipart/form-data">
+            <form id="autoIngestForm" action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" enctype="multipart/form-data">
                 <?= \Tracelabs\Core\Security::csrfField() ?>
-                <div class="mb-3">
-                    <label for="log_file" class="form-label-mono">Select Evidence File (.csv, .json, .jsonl, .log, .syslog, .xml)</label>
-                    <input class="form-control" type="file" id="log_file" name="log_file" accept=".csv,.json,.jsonl,.ndjson,.log,.txt,.syslog,.xml">
-                    <div class="form-text font-mono small mt-2">
-                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Supports Windows Event XML, Perimeter Firewall/VPN key-value, Linux SSH/Syslog, Cloud Audit (AWS CloudTrail/NDJSON), and Apache/Nginx Web Access logs.
-                    </div>
-                </div>
 
-                <div class="d-flex justify-content-between align-items-center pt-3 border-top flex-wrap gap-2">
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-cpu" aria-hidden="true"></i> Upload, Hash &amp; Ingest
-                    </button>
+                <label for="log_file" id="dropzoneLabel" class="tl-dropzone w-100 d-block">
+                    <input
+                        class="visually-hidden"
+                        type="file"
+                        id="log_file"
+                        name="log_files[]"
+                        accept=".csv,.json,.jsonl,.ndjson,.log,.txt,.syslog,.xml"
+                        multiple
+                    >
+                    <div id="dropzoneIdle">
+                        <i class="bi bi-cloud-arrow-up fs-1 text-info d-block mb-2" aria-hidden="true"></i>
+                        <div class="fw-semibold mb-1">Drop log files here or click to browse</div>
+                        <div class="font-mono small text-secondary mb-2">
+                            Select one or multiple files &mdash; ingestion starts automatically
+                        </div>
+                        <div class="font-mono text-muted" style="font-size: 0.72rem;">
+                            .csv &bull; .json &bull; .jsonl &bull; .ndjson &bull; .log &bull; .syslog &bull; .xml &bull; .txt (max 10 MB each)
+                        </div>
+                    </div>
+                    <div id="dropzoneBusy" hidden>
+                        <div class="spinner-border spinner-border-sm text-info mb-2" role="status" aria-hidden="true"></div>
+                        <div class="fw-semibold small mb-1" id="dropzoneBusyText">Hashing &amp; ingesting files...</div>
+                        <div class="font-mono text-muted" style="font-size: 0.72rem;">Computing SHA-256 fingerprints and normalizing records</div>
+                    </div>
+                </label>
+
+                <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top flex-wrap gap-2">
+                    <span class="font-mono small text-secondary">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Windows XML, Firewall/VPN KV, Linux Syslog, Cloud Audit, Web Access
+                    </span>
                     <span class="text-secondary small font-mono">
-                        <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>SHA-256 Non-Repudiation
+                        <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>SHA-256 Verified
                     </span>
                 </div>
             </form>
         </div>
 
-        <!-- 4 Pre-Packaged Incident Scenarios -->
-        <div class="card p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="tl-badge">Incident Scenarios</span>
-                    <h2 class="h6 fw-semibold mb-0">Pre-Bundled Forensic Datasets</h2>
+        <!-- Automated Intake Pipeline Summary -->
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="tl-surface-subtle p-3 h-100">
+                    <div class="font-mono text-info small mb-1"><i class="bi bi-fingerprint me-1" aria-hidden="true"></i>01</div>
+                    <div class="fw-semibold small">SHA-256 Hash</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Immutable seal</div>
                 </div>
-                <span class="text-muted small font-mono"><i class="bi bi-lightning-charge text-warning me-1" aria-hidden="true"></i>1-Click Ingestion</span>
             </div>
-            <p class="text-secondary small mb-3">
-                Select a simulated enterprise security scenario to demonstrate cryptographic intake, timeline synchronization, entity linking, and anomaly detection:
-            </p>
-
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" class="h-100">
-                        <?= \Tracelabs\Core\Security::csrfField() ?>
-                        <input type="hidden" name="sample_dataset" value="auth">
-                        <button type="submit" class="tl-scenario-btn d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                <strong class="small"><i class="bi bi-key-fill text-danger me-1" aria-hidden="true"></i>Scenario 1: Brute Force</strong>
-                                <span class="tl-badge tl-badge-critical">CSV</span>
-                            </div>
-                            <div class="text-muted font-mono mb-2" style="font-size: 0.72rem;">17 records &bull; Remote Auth</div>
-                            <div class="small text-secondary mt-auto">
-                                Rapid failed logins + success from 198.51.100.44 + privilege escalation.
-                            </div>
-                        </button>
-                    </form>
+            <div class="col-6 col-md-3">
+                <div class="tl-surface-subtle p-3 h-100">
+                    <div class="font-mono text-info small mb-1"><i class="bi bi-diagram-2 me-1" aria-hidden="true"></i>02</div>
+                    <div class="fw-semibold small">Normalize</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">UTC ISO schema</div>
                 </div>
-
-                <div class="col-md-6">
-                    <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" class="h-100">
-                        <?= \Tracelabs\Core\Security::csrfField() ?>
-                        <input type="hidden" name="sample_dataset" value="firewall">
-                        <button type="submit" class="tl-scenario-btn d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                <strong class="small"><i class="bi bi-shield-shaded text-suspicious me-1" aria-hidden="true"></i>Scenario 2: Network Exfil</strong>
-                                <span class="tl-badge tl-badge-suspicious">JSON</span>
-                            </div>
-                            <div class="text-muted font-mono mb-2" style="font-size: 0.72rem;">6 records &bull; Perimeter Flows</div>
-                            <div class="small text-secondary mt-auto">
-                                SSL VPN handshake + 4.8 GB outbound egress + shadow copy purge.
-                            </div>
-                        </button>
-                    </form>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="tl-surface-subtle p-3 h-100">
+                    <div class="font-mono text-info small mb-1"><i class="bi bi-table me-1" aria-hidden="true"></i>03</div>
+                    <div class="fw-semibold small">Link Entities</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Accounts &amp; IPs</div>
                 </div>
-
-                <div class="col-md-6">
-                    <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" class="h-100">
-                        <?= \Tracelabs\Core\Security::csrfField() ?>
-                        <input type="hidden" name="sample_dataset" value="insider">
-                        <button type="submit" class="tl-scenario-btn d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                <strong class="small"><i class="bi bi-person-x-fill text-info me-1" aria-hidden="true"></i>Scenario 3: Insider Threat</strong>
-                                <span class="tl-badge tl-badge-info">CSV</span>
-                            </div>
-                            <div class="text-muted font-mono mb-2" style="font-size: 0.72rem;">8 records &bull; Midnight Access</div>
-                            <div class="small text-secondary mt-auto">
-                                Resigning engineer syncing token archives to unauthorized S3 bucket at 11:45 PM.
-                            </div>
-                        </button>
-                    </form>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="tl-surface-subtle p-3 h-100">
+                    <div class="font-mono text-info small mb-1"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>04</div>
+                    <div class="fw-semibold small">Triage Scan</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Rules + ML score</div>
                 </div>
+            </div>
+        </div>
 
-                <div class="col-md-6">
-                    <form action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" class="h-100">
-                        <?= \Tracelabs\Core\Security::csrfField() ?>
-                        <input type="hidden" name="sample_dataset" value="baseline">
-                        <button type="submit" class="tl-scenario-btn d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                <strong class="small"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>Scenario 4: Clean Baseline</strong>
-                                <span class="tl-badge tl-badge-success">CSV</span>
-                            </div>
-                            <div class="text-muted font-mono mb-2" style="font-size: 0.72rem;">11 records &bull; 9-5 Working Day</div>
-                            <div class="small text-secondary mt-auto">
-                                Validates false-positive resilience with clean normal operational activity.
-                            </div>
-                        </button>
-                    </form>
-                </div>
+        <!-- Supported Formats Reference -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="d-flex align-items-center gap-2">
+                    <i class="bi bi-filetype-json text-info" aria-hidden="true"></i>
+                    <span>Supported Log Formats &amp; Auto-Extracted Fields</span>
+                </span>
+                <span class="tl-badge">Auto-Detect</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 font-mono" style="font-size: 0.75rem;">
+                    <thead>
+                        <tr>
+                            <th>Format</th>
+                            <th>Extensions</th>
+                            <th>Mapped Fields</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="fw-semibold">Structured CSV</td>
+                            <td class="text-secondary">.csv</td>
+                            <td class="text-secondary">timestamp, account, ip_address, device_id, action, status</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">JSON / Cloud Audit</td>
+                            <td class="text-secondary">.json, .jsonl, .ndjson</td>
+                            <td class="text-secondary">eventTime, userIdentity, sourceIPAddress, eventName</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Linux SSH / Syslog</td>
+                            <td class="text-secondary">.log, .syslog, .txt</td>
+                            <td class="text-secondary">timestamp, host, user, src_ip, action, outcome</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Windows Event XML</td>
+                            <td class="text-secondary">.xml</td>
+                            <td class="text-secondary">TimeCreated, EventID, TargetUserName, IpAddress</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Firewall / VPN KV</td>
+                            <td class="text-secondary">.log, .txt</td>
+                            <td class="text-secondary">time, src, dst, user, action, bytes_out</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
     <!-- Right Column: Evidence Fingerprint Manifest -->
     <div class="col-lg-5">
-        <div class="card h-100">
+        <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="d-flex align-items-center gap-2">
                     <i class="bi bi-fingerprint text-info" aria-hidden="true"></i>
@@ -158,10 +196,10 @@
                     <div class="state-panel">
                         <i class="bi bi-file-earmark-lock fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
                         <div class="font-mono small fw-semibold mb-1">Evidence Ledger Empty</div>
-                        <p class="text-muted small mb-0">Select a demo scenario on the left or upload a raw log file to begin.</p>
+                        <p class="text-muted small mb-0">Drop or select one or more raw log files to begin.</p>
                     </div>
                 <?php else: ?>
-                    <div class="d-flex flex-column gap-3">
+                    <div class="d-flex flex-column gap-3 pe-1" style="max-height: 490px; overflow-y: auto;">
                         <?php foreach ($files as $f): ?>
                             <div class="tl-surface-subtle p-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
@@ -188,3 +226,57 @@
         </div>
     </div>
 </div>
+
+<script>
+(function() {
+    'use strict';
+    var form = document.getElementById('autoIngestForm');
+    var input = document.getElementById('log_file');
+    var zone = document.getElementById('dropzoneLabel');
+    var idle = document.getElementById('dropzoneIdle');
+    var busy = document.getElementById('dropzoneBusy');
+    var busyText = document.getElementById('dropzoneBusyText');
+    if (!form || !input || !zone) return;
+
+    function startUpload(count) {
+        if (idle) idle.hidden = true;
+        if (busy) busy.hidden = false;
+        if (busyText) {
+            busyText.textContent = count > 1
+                ? 'Hashing & ingesting ' + count + ' files...'
+                : 'Hashing & ingesting file...';
+        }
+        zone.classList.add('is-uploading');
+        form.submit();
+    }
+
+    input.addEventListener('change', function() {
+        if (input.files && input.files.length > 0) {
+            startUpload(input.files.length);
+        }
+    });
+
+    ['dragenter', 'dragover'].forEach(function(evtName) {
+        zone.addEventListener(evtName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.classList.add('is-dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function(evtName) {
+        zone.addEventListener(evtName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            zone.classList.remove('is-dragover');
+        });
+    });
+
+    zone.addEventListener('drop', function(e) {
+        var dt = e.dataTransfer;
+        if (!dt || !dt.files || dt.files.length === 0) return;
+        input.files = dt.files;
+        startUpload(dt.files.length);
+    });
+})();
+</script>
