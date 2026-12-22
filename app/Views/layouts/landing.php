@@ -24,7 +24,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=18">
+    <link rel="stylesheet" href="/assets/css/style.css?v=19">
 </head>
 <body>
     <div id="scrollProgressBar" aria-hidden="true"></div>
@@ -48,7 +48,8 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="landingNav">
-                    <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-1 tl-nav-center-group">
+                    <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-1 tl-nav-center-group" id="tlNavCenterGroup">
+                        <span class="tl-nav-glide" id="tlNavGlide" aria-hidden="true"></span>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link" href="/#features">Capabilities</a>
                         </li>
@@ -173,6 +174,69 @@
             window.addEventListener('beforeunload', function () {
                 if (rafId) window.cancelAnimationFrame(rafId);
                 lenis.destroy();
+            });
+        });
+    })();
+    </script>
+    <script>
+    (function () {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+
+        window.addEventListener('DOMContentLoaded', function () {
+            var group = document.getElementById('tlNavCenterGroup');
+            var glide = document.getElementById('tlNavGlide');
+            if (!group || !glide) return;
+
+            var links = group.querySelectorAll('.tl-nav-pill-link');
+            if (!links.length) return;
+
+            var activeLink = group.querySelector('.tl-nav-pill-link.active');
+            var rafId = null;
+
+            function moveTo(el, instant) {
+                if (!el) {
+                    glide.style.opacity = '0';
+                    return;
+                }
+                if (rafId) window.cancelAnimationFrame(rafId);
+                rafId = window.requestAnimationFrame(function () {
+                    var gr = group.getBoundingClientRect();
+                    var er = el.getBoundingClientRect();
+                    var x = er.left - gr.left;
+                    var w = er.width;
+                    if (instant) glide.style.transition = 'none';
+                    glide.style.width = w + 'px';
+                    glide.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+                    glide.style.opacity = '1';
+                    if (instant) {
+                        void glide.offsetWidth;
+                        glide.style.transition = '';
+                    }
+                    rafId = null;
+                });
+            }
+
+            if (activeLink) moveTo(activeLink, true);
+
+            links.forEach(function (link) {
+                link.addEventListener('pointerenter', function () {
+                    group.classList.add('is-hovering');
+                    moveTo(link, false);
+                });
+                link.addEventListener('focus', function () {
+                    group.classList.add('is-hovering');
+                    moveTo(link, false);
+                });
+            });
+
+            group.addEventListener('pointerleave', function () {
+                group.classList.remove('is-hovering');
+                moveTo(activeLink, false);
+            });
+
+            window.addEventListener('resize', function () {
+                if (activeLink) moveTo(activeLink, true);
             });
         });
     })();
