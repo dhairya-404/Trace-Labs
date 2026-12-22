@@ -189,7 +189,7 @@ $old = $old ?? [];
                         <button type="button"
                                 class="btn btn-outline-secondary btn-sm"
                                 style="border-color: var(--glass-border-strong);"
-                                onclick="togglePassword('reg_password', 'regEyeIcon')"
+                                onclick="togglePassword('reg_password', 'regEyeIcon', 'reg_password_confirm')"
                                 aria-label="Show or hide password"
                                 title="Show/Hide Password">
                             <i class="bi bi-eye" id="regEyeIcon" aria-hidden="true"></i>
@@ -287,17 +287,17 @@ function switchAuthTab(mode) {
 window.addEventListener('DOMContentLoaded', syncAuthPanelsHeight);
 window.addEventListener('resize', syncAuthPanelsHeight);
 
-function togglePassword(inputId, iconId) {
+function togglePassword(inputId, iconId, extraInputId) {
     const input = document.getElementById(inputId);
+    const extra = extraInputId ? document.getElementById(extraInputId) : null;
     const icon = document.getElementById(iconId);
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('bi-eye');
-        icon.classList.add('bi-eye-slash');
-    } else {
-        input.type = 'password';
-        icon.classList.remove('bi-eye-slash');
-        icon.classList.add('bi-eye');
-    }
+    const reveal = (input.type === 'password');
+    const nextType = reveal ? 'text' : 'password';
+
+    input.type = nextType;
+    if (extra) extra.type = nextType;
+
+    icon.classList.toggle('bi-eye', !reveal);
+    icon.classList.toggle('bi-eye-slash', reveal);
 }
 </script>
