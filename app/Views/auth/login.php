@@ -38,7 +38,7 @@ $old = $old ?? [];
         </button>
     </div>
 
-    <div class="tl-auth-panels">
+    <div class="tl-auth-panels" id="authPanels">
     <!-- SIGN IN PANEL -->
     <div id="panelLogin" class="tl-auth-panel <?= $activeMode === 'login' ? 'is-active' : 'is-inactive-left' ?>" aria-hidden="<?= $activeMode === 'login' ? 'false' : 'true' ?>">
         <?php if (!empty($error)): ?>
@@ -231,14 +231,37 @@ $old = $old ?? [];
 </div>
 
 <script>
+function syncAuthPanelsHeight() {
+    const panels = document.getElementById('authPanels');
+    const active = panels ? panels.querySelector('.tl-auth-panel.is-active') : null;
+    if (panels && active) {
+        panels.style.height = active.offsetHeight + 'px';
+    }
+}
+
 function switchAuthTab(mode) {
     const isReg = (mode === 'register');
     const tabs = document.getElementById('authTabs');
+    const panels = document.getElementById('authPanels');
     const panelLogin = document.getElementById('panelLogin');
     const panelRegister = document.getElementById('panelRegister');
     const tabLogin = document.getElementById('tabLogin');
     const tabRegister = document.getElementById('tabRegister');
 
+    const wasReg = tabs.classList.contains('is-register');
+    if (wasReg === isReg) return;
+
+    // Lock current height for smooth liquid expansion/collapse
+    if (panels) {
+        const current = panels.querySelector('.tl-auth-panel.is-active');
+        if (current) panels.style.height = current.offsetHeight + 'px';
+        void panels.offsetHeight;
+    }
+
+    // Trigger liquid squash-and-stretch thumb animation
+    tabs.classList.remove('anim-right', 'anim-left');
+    void tabs.offsetWidth;
+    tabs.classList.add(isReg ? 'anim-right' : 'anim-left');
     tabs.classList.toggle('is-register', isReg);
 
     panelLogin.classList.toggle('is-active', !isReg);
@@ -253,7 +276,18 @@ function switchAuthTab(mode) {
     tabLogin.setAttribute('aria-selected', !isReg ? 'true' : 'false');
     tabRegister.classList.toggle('active', isReg);
     tabRegister.setAttribute('aria-selected', isReg ? 'true' : 'false');
+
+    // Animate height smoothly to incoming panel
+    if (panels) {
+        const next = isReg ? panelRegister : panelLogin;
+        window.requestAnimationFrame(function () {
+            panels.style.height = next.offsetHeight + 'px';
+        });
+    }
 }
+
+window.addEventListener('DOMContentLoaded', syncAuthPanelsHeight);
+window.addEventListener('resize', syncAuthPanelsHeight);
 
 function togglePassword(inputId, iconId) {
     const input = document.getElementById(inputId);
