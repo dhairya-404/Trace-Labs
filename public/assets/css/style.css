@@ -351,6 +351,10 @@ a:hover {
     transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.tl-floating-nav-wide {
+    max-width: 1320px;
+}
+
 @media (max-width: 991.98px) {
     .tl-floating-nav {
         border-radius: 18px;
@@ -402,6 +406,10 @@ a:hover {
     box-shadow: var(--glass-specular), 0 6px 16px -6px rgba(15, 23, 42, 0.16);
 }
 
+.tl-floating-nav-wide {
+    max-width: 1320px;
+}
+
 @media (max-width: 991.98px) {
     .tl-nav-glide {
         display: none;
@@ -434,6 +442,10 @@ a:hover {
 
 [data-theme="light"] .tl-nav-pill-link.active {
     color: var(--accent-primary) !important;
+}
+
+.tl-floating-nav-wide {
+    max-width: 1320px;
 }
 
 @media (max-width: 991.98px) {
@@ -497,6 +509,7 @@ a:hover {
 }
 
 .nav-desk-group {
+    position: relative;
     background-color: var(--glass-bg-subtle);
     -webkit-backdrop-filter: blur(14px) saturate(1.4);
     backdrop-filter: blur(14px) saturate(1.4);
@@ -504,6 +517,11 @@ a:hover {
     border-radius: 999px;
     padding: 0.22rem;
     box-shadow: var(--glass-specular);
+    overflow: hidden;
+}
+
+.tl-floating-nav-wide {
+    max-width: 1320px;
 }
 
 @media (max-width: 991.98px) {
@@ -541,9 +559,11 @@ a:hover {
     opacity: 1;
 }
 
-.nav-desk-group .nav-link {
-    border-radius: 999px;
-    padding: 0.34rem 0.8rem;
+.nav-desk-group .nav-link,
+.nav-desk-group .tl-nav-pill-link {
+    border-radius: 999px !important;
+    padding: 0.34rem 0.85rem !important;
+    line-height: 1.25;
 }
 
 .navbar-minimal .nav-link.active {
