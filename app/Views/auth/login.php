@@ -2,21 +2,21 @@
 $activeMode = ($mode ?? 'login') === 'register' ? 'register' : 'login';
 $old = $old ?? [];
 ?>
-<div class="tl-auth-card">
-    <div class="text-center mb-4">
+<div class="tl-auth-card tl-spotlight">
+    <div class="text-center mb-3">
         <div class="d-inline-flex align-items-center justify-content-center mb-2">
-            <svg width="44" height="44" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <rect width="64" height="64" rx="12" fill="var(--bg-surface-subtle)" stroke="var(--border-color-strong)" stroke-width="2"/>
+            <svg width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <rect width="64" height="64" rx="14" fill="var(--bg-surface-subtle)" stroke="var(--glass-border-strong)" stroke-width="2"/>
                 <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="var(--accent-primary)" stroke-width="4" stroke-linecap="round"/>
                 <circle cx="32" cy="32" r="5" fill="var(--accent-primary)"/>
                 <line x1="32" y1="32" x2="46" y2="18" stroke="var(--accent-primary)" stroke-width="3" stroke-linecap="round"/>
             </svg>
         </div>
         <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
-            <h1 class="h4 fw-bold font-mono mb-0" style="letter-spacing: 0.06em;">TRACELAB</h1>
+            <h1 class="h5 fw-bold font-mono mb-0" style="letter-spacing: 0.08em;">TRACELAB</h1>
             <span class="tl-badge tl-badge-info">v1.0</span>
         </div>
-        <p class="text-secondary small mb-0">Digital Forensics &amp; Activity Investigation Platform</p>
+        <p class="text-secondary small mb-0" style="font-size: 0.8rem;">Digital Forensics &amp; Activity Investigation Platform</p>
     </div>
 
     <div class="tl-auth-tabs" role="tablist" aria-label="Authentication Mode">
@@ -121,17 +121,17 @@ $old = $old ?? [];
             </div>
         <?php endif; ?>
 
-        <div class="tl-callout tl-callout-info mb-3 py-2 px-3">
-            <i class="bi bi-shield-plus text-info" aria-hidden="true"></i>
-            <span class="small text-secondary">Creates your own isolated Detective's Desk with private workspaces.</span>
+        <div class="tl-callout tl-callout-info mb-3 py-2 px-3 align-items-center" style="font-size: 0.78rem;">
+            <i class="bi bi-shield-plus text-info flex-shrink-0" aria-hidden="true"></i>
+            <span class="text-secondary">Creates your isolated Detective's Desk with private workspaces.</span>
         </div>
 
         <form action="/register" method="POST" autocomplete="off">
             <?= \Tracelabs\Core\Security::csrfField() ?>
 
-            <div class="mb-3">
+            <div class="mb-2">
                 <label for="reg_name" class="form-label-mono">Name / Badge Alias</label>
-                <div class="input-group">
+                <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
                     <input type="text"
                            class="form-control"
@@ -145,9 +145,9 @@ $old = $old ?? [];
                 </div>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-2">
                 <label for="reg_email" class="form-label-mono">Email Address</label>
-                <div class="input-group">
+                <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="bi bi-envelope-at" aria-hidden="true"></i></span>
                     <input type="email"
                            class="form-control"
@@ -159,9 +159,9 @@ $old = $old ?? [];
                 </div>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-2">
                 <label for="reg_role" class="form-label-mono">Analyst Role</label>
-                <select class="form-select font-mono" id="reg_role" name="role">
+                <select class="form-select form-select-sm font-mono" id="reg_role" name="role">
                     <?php
                     $selectedRole = $old['role'] ?? 'Investigator';
                     $roles = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst', 'Faculty Evaluator'];
@@ -172,43 +172,45 @@ $old = $old ?? [];
                 </select>
             </div>
 
-            <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label for="reg_password" class="form-label-mono mb-0">Security Passkey</label>
-                    <span class="text-muted font-mono" style="font-size: 0.7rem;">Min 8 chars</span>
+            <div class="row g-2 mb-3">
+                <div class="col-sm-6">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="reg_password" class="form-label-mono mb-0">Passkey</label>
+                        <span class="text-muted font-mono" style="font-size: 0.66rem;">Min 8</span>
+                    </div>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
+                        <input type="password"
+                               class="form-control"
+                               id="reg_password"
+                               name="password"
+                               placeholder="8+ chars..."
+                               minlength="8"
+                               required
+                               autocomplete="new-password">
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                onclick="togglePassword('reg_password', 'regEyeIcon')"
+                                aria-label="Show or hide password"
+                                title="Show/Hide Password">
+                            <i class="bi bi-eye" id="regEyeIcon" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
-                    <input type="password"
-                           class="form-control"
-                           id="reg_password"
-                           name="password"
-                           placeholder="Create passkey (8+ chars)..."
-                           minlength="8"
-                           required
-                           autocomplete="new-password">
-                    <button type="button"
-                            class="btn btn-outline-secondary"
-                            onclick="togglePassword('reg_password', 'regEyeIcon')"
-                            aria-label="Show or hide password"
-                            title="Show/Hide Password">
-                        <i class="bi bi-eye" id="regEyeIcon" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
 
-            <div class="mb-3">
-                <label for="reg_password_confirm" class="form-label-mono">Confirm Passkey</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
-                    <input type="password"
-                           class="form-control"
-                           id="reg_password_confirm"
-                           name="password_confirm"
-                           placeholder="Re-enter passkey..."
-                           minlength="8"
-                           required
-                           autocomplete="new-password">
+                <div class="col-sm-6">
+                    <label for="reg_password_confirm" class="form-label-mono">Confirm Passkey</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+                        <input type="password"
+                               class="form-control"
+                               id="reg_password_confirm"
+                               name="password_confirm"
+                               placeholder="Re-enter..."
+                               minlength="8"
+                               required
+                               autocomplete="new-password">
+                    </div>
                 </div>
             </div>
 
@@ -219,8 +221,8 @@ $old = $old ?? [];
         </form>
     </div>
 
-    <div class="text-center pt-3 mt-3 border-top">
-        <span class="text-muted font-mono" style="font-size: 0.72rem;">
+    <div class="text-center pt-2 mt-3 border-top" style="border-color: var(--glass-border) !important;">
+        <span class="text-muted font-mono" style="font-size: 0.7rem;">
             <i class="bi bi-shield-lock text-info me-1" aria-hidden="true"></i>SHA-256 Provenance &bull; Isolated Workspaces
         </span>
     </div>
