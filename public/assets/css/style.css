@@ -1,29 +1,29 @@
 /* ==========================================================================
-   TraceLab — Minimalism × Motion × Precision Design System (v5.0)
-   Pure Black (#000000) Dark Mode • Crisp White (#FFFFFF) Light Mode
+   TraceLab — Minimalism × Motion × Precision Design System (v5.1)
+   Pure Black (#000000) Dark Mode • Soft Eye-Care Warm Off-White Light Mode
    ========================================================================== */
 
 :root,
 [data-theme="light"] {
     color-scheme: light;
 
-    /* Core Surfaces */
-    --bg-page: #FFFFFF;
-    --bg-surface: #FFFFFF;
-    --bg-surface-subtle: #F7F9FC;
-    --bg-surface-elevated: #FFFFFF;
-    --bg-surface-hover: #EEF2F8;
-    --bg-input: #FFFFFF;
+    /* Core Surfaces — Soft Eye-Care Palette (Reduced Glare) */
+    --bg-page: #F4F3EF;
+    --bg-surface: #FAF9F6;
+    --bg-surface-subtle: #ECEAE4;
+    --bg-surface-elevated: #FAF9F6;
+    --bg-surface-hover: #E5E3DC;
+    --bg-input: #F7F6F2;
 
     /* Borders */
-    --border-color: #E5EAF1;
-    --border-color-strong: #CBD5E1;
-    --border-focus: #2457D6;
+    --border-color: #DFDDD6;
+    --border-color-strong: #CBC8BF;
+    --border-focus: #2B59C3;
 
-    /* Typography Colors */
-    --text-primary: #17263C;
-    --text-secondary: #64748B;
-    --text-muted: #94A3B8;
+    /* Typography Colors — Soft Charcoal (High Contrast, Low Eye Strain) */
+    --text-primary: #22252A;
+    --text-secondary: #565B64;
+    --text-muted: #6E737D;
 
     /* Brand & Accent */
     --accent-primary: #2457D6;
@@ -514,23 +514,44 @@ a:hover {
 }
 
 .navbar-minimal .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 500;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    padding: 0.4rem 0.7rem;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    padding: 0.36rem 0.72rem;
+    white-space: nowrap;
+    transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.navbar-minimal .nav-link i {
+    font-size: 0.88rem;
+    opacity: 0.82;
 }
 
 .navbar-minimal .nav-link:hover {
     color: var(--text-primary);
-    background-color: var(--bg-surface-subtle);
+    background-color: var(--bg-surface-hover);
+}
+
+.navbar-minimal .nav-link:hover i {
+    opacity: 1;
 }
 
 .navbar-minimal .nav-link.active {
     color: var(--signal-info);
-    background-color: var(--signal-info-bg);
+    background-color: var(--bg-surface);
+    border-color: var(--border-color-strong);
+    box-shadow: var(--shadow-sm);
     font-weight: 600;
+}
+
+.navbar-minimal .nav-link.active i {
+    color: var(--signal-info);
+    opacity: 1;
 }
 
 .navbar-minimal .navbar-toggler {
@@ -1507,12 +1528,12 @@ a:hover {
     }
     to {
         opacity: 1;
-        transform: translate3d(0, 0, 0);
+        transform: none;
     }
 }
 
 .tl-enter {
-    animation: tlFadeUp 0.28s var(--ease-out-expo) both;
+    animation: tlFadeUp 0.28s var(--ease-out-expo) backwards;
 }
 
 .tl-reveal,
@@ -1793,222 +1814,6 @@ a:hover {
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     padding: 1.25rem;
-}
-
-/* ── Circular Theme View Transition ─────────────────────────────────────── */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-}
-
-::view-transition-new(root) {
-    z-index: 9999;
-}
-
-/* ── Pipeline Step Activation Pulse (GPU-composited: transform + opacity) ── */
-.tl-step-num.tl-step-pulse {
-    position: relative;
-    z-index: 1;
-}
-
-.tl-step-num.tl-step-pulse::after {
-    content: '';
-    position: absolute;
-    inset: -5px;
-    border-radius: 6px;
-    border: 2px solid var(--accent-primary);
-    transform: scale(0.85);
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-    animation: tlStepPulse 2s var(--ease-out-expo) infinite;
-}
-
-@keyframes tlStepPulse {
-    0% { transform: scale(0.85); opacity: 0; }
-    50% { transform: scale(1.2); opacity: 0.6; }
-    100% { transform: scale(0.85); opacity: 0; }
-}
-
-/* ── Live Telemetry Pulse (already tlPing; exposed & labelled via JS) ───── */
-.tl-live-dot {
-    animation: tlPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-/* ── Toast Slide-In & Fade (GPU-composited: transform + opacity) ────────── */
-.tl-toast-container {
-    position: fixed;
-    top: 1rem;
-    right: 1rem;
-    z-index: 10600;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    pointer-events: none;
-}
-
-.tl-toast {
-    position: relative;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-color-strong);
-    color: var(--text-primary);
-    padding: 0.85rem 1rem;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-    min-width: 300px;
-    max-width: 420px;
-    pointer-events: auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    transform: translate3d(120%, 0, 0);
-    opacity: 0;
-    transition: transform 0.28s var(--ease-out-expo), opacity 0.28s var(--ease-out-expo);
-    will-change: transform, opacity;
-}
-
-.tl-toast.tl-toast-show {
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-}
-
-.tl-toast-indicator {
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    margin-top: 0.4rem;
-    background-color: var(--accent-primary);
-}
-
-.tl-toast-content {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    flex: 1;
-}
-
-.tl-toast-title {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 0.8rem;
-    line-height: 1.25;
-}
-
-.tl-toast-message {
-    font-size: 0.82rem;
-    color: var(--text-secondary);
-    line-height: 1.4;
-}
-
-.tl-toast-dismiss {
-    flex-shrink: 0;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 0.25rem;
-    border-radius: var(--radius-sm);
-    transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.tl-toast-dismiss:hover {
-    color: var(--text-primary);
-    background-color: var(--bg-surface-hover);
-}
-
-.tl-toast-success .tl-toast-indicator { background-color: var(--semantic-success); }
-.tl-toast-danger .tl-toast-indicator { background-color: var(--semantic-critical); }
-.tl-toast-warning .tl-toast-indicator { background-color: var(--semantic-warning); }
-.tl-toast-info .tl-toast-indicator { background-color: var(--semantic-info); }
-
-/* ── Skeleton Loading Shimmer (no CLS: reserves space, hides content while loading) ── */
-.tl-skeleton {
-    position: relative;
-    overflow: hidden;
-    background-color: var(--bg-surface-subtle);
-    border-radius: var(--radius-md);
-    min-height: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tl-skeleton::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translate3d(-100%, 0, 0);
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.07),
-        transparent
-    );
-    animation: tlSkeletonShimmer 1.4s ease-in-out infinite;
-    will-change: transform;
-    pointer-events: none;
-}
-
-@keyframes tlSkeletonShimmer {
-    100% { transform: translate3d(100%, 0, 0); }
-}
-
-.tl-skeleton-text {
-    height: 0.85rem;
-    border-radius: 4px;
-    margin-bottom: 0.5rem;
-    background-color: var(--bg-surface-subtle);
-}
-.tl-skeleton-text:last-child { margin-bottom: 0; }
-.tl-skeleton-title { height: 1rem; width: 34%; margin-bottom: 0.75rem; }
-.tl-skeleton-wide { height: 1rem; width: 100%; margin-bottom: 0.5rem; }
-
-/* While loading: show shimmer over the reserved box; hide real content children */
-.tl-skeleton-active {
-    pointer-events: none;
-    opacity: 0.85;
-}
-.tl-skeleton-active > canvas,
-.tl-skeleton-active > .state-panel,
-.tl-skeleton-active > * {
-    visibility: hidden;
-}
-.tl-skeleton-active > canvas { display: none !important; }
-
-.tl-skeleton-active *::after,
-.tl-skeleton-active *::before {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-}
-
-/* ── Form Focus Reveal (GPU-composited underline sweep) ─────────────────── */
-.tl-form-focus {
-    position: relative;
-    margin-bottom: 1rem;
-}
-
-.tl-form-focus-line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
-    transform: scaleX(0);
-    transform-origin: left center;
-    border-radius: 1px;
-    pointer-events: none;
-    will-change: transform;
-    transition: transform 0.2s var(--ease-out-expo);
-}
-
-.tl-form-focus.is-focused .tl-form-focus-line {
-    transform: scaleX(1);
 }
 
 /* ── Reduced Motion ─────────────────────────────────────────────────────── */

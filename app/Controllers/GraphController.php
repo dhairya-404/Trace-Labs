@@ -18,12 +18,14 @@ class GraphController extends Controller
             return;
         }
 
-        $entities = Entity::getByInvestigation($id);
+        $explorer = Entity::getExplorerData($id);
 
         $this->view('graph/index', [
-            'pageTitle' => "Entity Graph — {$investigation['title']}",
+            'pageTitle' => "Entity Explorer — {$investigation['title']}",
             'investigation' => $investigation,
-            'entities' => $entities
+            'entities' => $explorer['entities'],
+            'links' => $explorer['links'],
+            'summary' => $explorer['summary'],
         ]);
     }
 
