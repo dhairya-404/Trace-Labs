@@ -17,7 +17,26 @@ class Database
             $dbConfig = $config['db'];
 
             try {
-                if ($dbConfig['driver'] === 'sqlite') {
+                if ($dbConfig['driver'] === 'pgsql') {
+                    $parts = parse_url((string)$dbConfig['url']);
+                    if ($parts === false || empty($parts['host'])) {
+                        throw new PDOException('Invalid DATABASE_URL format.');
+                    }
+                    $host = $parts['host'];
+                    $port = $parts['port'] ?? 5432;
+                    $dbName = ltrim($parts['path'] ?? '', '/');
+                    $user = isset($parts['user']) ? urldecode($parts['user']) : '';
+                    $pass = isset($parts['pass']) ? urldecode($parts['pass']) : '';
+                    parse_str($parts['query'] ?? '', $queryParams);
+                    $sslmode = $queryParams['sslmode'] ?? 'require';
+
+                    $dsn = "pgsql:host={$host};port={$port};dbname={$dbName};sslmode={$sslmode}";
+                    self::$instance = new PDO($dsn, $user, $pass);
+                    self::$instance->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+                    self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+
+                    self::initializePostgresSchema(self::$instance);
+                } elseif ($dbConfig['driver'] === 'sqlite') {
                     $dbPath = $dbConfig['database'];
                     $dbDir = dirname($dbPath);
                     if (!is_dir($dbDir)) {
@@ -36,7 +55,7 @@ class Database
                         self::ensureMigrations(self::$instance);
                     }
                 } else {
-                    $dsn = "mysql:host={$dbConfig['host']};port={$dbConfig['port']};charset={$dbConfig['charset']}";
+                    $dsn = "mysql:host={$dbConfig['host']};port={$dbConfig['port']};dbname={$dbConfig['database']};charset={$dbConfig['charset']}";
                     self::$instance = new PDO($dsn, $dbConfig['user'], $dbConfig['password']);
                     self::$instance->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                     self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -49,6 +68,22 @@ class Database
         }
 
         return self::$instance;
+    }
+
+    private static function initializePostgresSchema(PDO $pdo): void
+    {
+        $exists = $pdo->query("SELECT to_regclass('public.users')")->fetchColumn();
+        if ($exists) {
+            return;
+        }
+        $schemaFile = __DIR__ . '/../../database/schema.pgsql.sql';
+        $seedFile = __DIR__ . '/../../database/seed.pgsql.sql';
+        if (file_exists($schemaFile)) {
+            $pdo->exec((string)file_get_contents($schemaFile));
+        }
+        if (file_exists($seedFile)) {
+            $pdo->exec((string)file_get_contents($seedFile));
+        }
     }
 
     private static function initializeSchema(PDO $pdo): void

@@ -6,9 +6,13 @@ declare(strict_types=1);
  * Digital Forensics & Incident Investigation Platform
  */
 
+// Detect managed PostgreSQL connection string (Neon / Vercel Postgres)
+$databaseUrl = getenv('DATABASE_URL') ?: (getenv('POSTGRES_URL') ?: '');
+$dbDriver = $databaseUrl !== '' ? 'pgsql' : 'sqlite';
+
 // Determine SQLite path (supports persistent local storage or serverless writable /tmp on Vercel)
 $sqlitePath = __DIR__ . '/../database/tracelabs.sqlite';
-if (getenv('VERCEL') || (!is_writable(dirname($sqlitePath)) && !is_writable($sqlitePath))) {
+if ($dbDriver === 'sqlite' && (getenv('VERCEL') || (!is_writable(dirname($sqlitePath)) && !is_writable($sqlitePath)))) {
     $tmpDb = sys_get_temp_dir() . '/tracelabs.sqlite';
     if (!file_exists($tmpDb) && file_exists($sqlitePath)) {
         @copy($sqlitePath, $tmpDb);
@@ -22,9 +26,10 @@ return [
     'version' => '1.0.0-PROD',
     'timezone' => 'UTC',
     
-    // Database Configuration (SQLite default with PDO; MySQL ready)
+    // Database Configuration (auto-switches to PostgreSQL when DATABASE_URL/POSTGRES_URL is set)
     'db' => [
-        'driver' => 'sqlite',
+        'driver' => $dbDriver,
+        'url' => $databaseUrl,
         'database' => $sqlitePath,
         // Optional MySQL configuration
         'host' => getenv('DB_HOST') ?: '127.0.0.1',
