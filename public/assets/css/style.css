@@ -541,6 +541,11 @@ a:hover {
     opacity: 1;
 }
 
+.nav-desk-group .nav-link {
+    border-radius: 999px;
+    padding: 0.34rem 0.8rem;
+}
+
 .navbar-minimal .nav-link.active {
     color: var(--signal-info);
     background-color: var(--bg-surface);
