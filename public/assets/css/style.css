@@ -328,6 +328,95 @@ a:hover {
 }
 .skip-link:focus { top: 12px; }
 
+/* ── Floating Liquid-Glass Pill Navbar (Landing) ────────────────────────── */
+.tl-nav-shell {
+    padding: 0.7rem 1rem 0.25rem;
+    z-index: 1030;
+    pointer-events: none;
+}
+
+.tl-floating-nav {
+    pointer-events: auto;
+    max-width: 1120px;
+    margin: 0 auto;
+    min-height: 52px;
+    padding: 0.35rem 0.45rem;
+    border-radius: 999px;
+    background-color: var(--glass-bg-elevated);
+    background-image: var(--glass-surface-grad);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border-strong);
+    box-shadow: var(--shadow-md), var(--glass-specular);
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (max-width: 991.98px) {
+    .tl-floating-nav {
+        border-radius: 18px;
+        padding: 0.45rem 0.65rem;
+    }
+}
+
+.tl-floating-nav .navbar-brand {
+    color: var(--text-primary) !important;
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+}
+
+.tl-nav-pill-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-secondary) !important;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.38rem 0.85rem !important;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.tl-nav-pill-link:hover {
+    color: var(--text-primary) !important;
+    background-color: var(--glass-bg-hover);
+    border-color: var(--glass-border);
+}
+
+.tl-nav-pill-link.active {
+    color: var(--text-primary) !important;
+    background-color: rgba(77, 131, 255, 0.16);
+    border-color: var(--tint-info-border);
+    box-shadow: var(--glass-specular);
+}
+
+[data-theme="light"] .tl-nav-pill-link.active {
+    color: var(--accent-primary) !important;
+    background-color: rgba(255, 255, 255, 0.86);
+}
+
+.tl-nav-icon-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tl-nav-cta-pill {
+    border-radius: 999px !important;
+    min-height: 34px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -6px rgba(77, 131, 255, 0.55);
+}
+
+.tl-nav-cta-pill:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 22px -6px rgba(77, 131, 255, 0.7);
+}
+
 /* ── Navigation ─────────────────────────────────────────────────────────── */
 .navbar-minimal {
     background-color: var(--glass-bg-elevated);
