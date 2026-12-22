@@ -22,7 +22,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=10">
+    <link rel="stylesheet" href="/assets/css/style.css?v=11">
 </head>
 <body>
 <?php
@@ -148,6 +148,6 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
     <script src="/assets/js/theme.js?v=6"></script>
-    <script src="/assets/js/motion.js?v=2"></script>
+    <script src="/assets/js/motion.js?v=3"></script>
 </body>
 </html>
