@@ -19,6 +19,11 @@ tmp/
 test-results/
 playwright-report/
 
+# Local runtime SQLite database (auto-initialized from schema.sql + seed.sql)
+database/tracelabs.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+
 # OS metadata
 .DS_Store
 Thumbs.db
