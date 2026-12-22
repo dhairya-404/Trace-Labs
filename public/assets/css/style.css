@@ -1750,12 +1750,59 @@ a:hover {
     color: var(--text-primary) !important;
     border-color: var(--glass-border) !important;
 }
-.vis-item { border-radius: 5px !important; font-size: 0.76rem !important; }
+.vis-item {
+    border-radius: 6px !important;
+    font-size: 0.74rem !important;
+    line-height: 1.25 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+.vis-item .vis-item-content {
+    padding: 3px 8px !important;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 [data-theme="dark"] .vis-item {
-    background-color: rgba(20, 26, 44, 0.82) !important;
+    background-color: rgba(20, 26, 44, 0.88) !important;
     border-color: var(--glass-border-strong) !important;
     color: var(--text-primary) !important;
 }
+
+/* 4-Tier Security Alert Color Tokens for Timeline & Entity Explorer */
+.vis-item.is-critical,
+.vis-item.tl-sev-critical {
+    background-color: var(--bg-critical) !important;
+    border-color: var(--signal-critical) !important;
+    color: var(--signal-critical) !important;
+}
+.vis-item.is-high,
+.vis-item.tl-sev-high {
+    background-color: var(--bg-high) !important;
+    border-color: var(--signal-high) !important;
+    color: var(--signal-high) !important;
+}
+.vis-item.is-medium,
+.vis-item.tl-sev-medium {
+    background-color: var(--bg-medium) !important;
+    border-color: var(--signal-medium) !important;
+    color: var(--signal-medium) !important;
+}
+.vis-item.is-low,
+.vis-item.tl-sev-low {
+    background-color: var(--bg-low) !important;
+    border-color: var(--signal-low) !important;
+    color: var(--signal-low) !important;
+}
+
+.sp-type-pill.ip { color: var(--signal-high) !important; border-color: var(--tint-high-border) !important; background: var(--bg-high) !important; }
+.sp-type-pill.account { color: var(--signal-info) !important; border-color: var(--tint-info-border) !important; background: var(--signal-info-bg) !important; }
+.sp-type-pill.device { color: var(--signal-low) !important; border-color: var(--tint-low-border) !important; background: var(--bg-low) !important; }
+.sp-type-pill.alert,
+.sp-risk-pill.critical { color: var(--signal-critical) !important; border-color: var(--tint-critical-border) !important; background: var(--bg-critical) !important; }
+.sp-risk-pill.high { color: var(--signal-high) !important; border-color: var(--tint-high-border) !important; background: var(--bg-high) !important; }
+.sp-risk-pill.medium { color: var(--signal-medium) !important; border-color: var(--tint-medium-border) !important; background: var(--bg-medium) !important; }
+.sp-risk-pill.low { color: var(--signal-low) !important; border-color: var(--tint-low-border) !important; background: var(--bg-low) !important; }
 
 #cy {
     background-color: var(--glass-bg-subtle) !important;

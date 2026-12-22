@@ -89,8 +89,23 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
             </div>
         </div>
     </div>
-    <div class="card-body p-2" style="background: var(--bg-sheet);">
-        <div id="visualization" style="height: 360px; width: 100%;"></div>
+    <div class="card-body p-2" style="background: transparent;">
+        <div id="visualization" style="height: 400px; width: 100%;"></div>
+    </div>
+</div>
+
+<div id="entityIsolationBanner" class="tl-callout tl-callout-info align-items-center justify-content-between flex-wrap gap-2 mb-3" style="display: none;" role="status">
+    <div class="d-flex align-items-center gap-2 font-mono small">
+        <i class="bi bi-funnel-fill text-info" aria-hidden="true"></i>
+        <span>Isolated Timeline for <strong id="isolatedEntityType">ENTITY</strong>: <code class="text-info fw-semibold" id="isolatedEntityValue"></code></span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/graph" class="btn btn-xs tl-glass-pill px-3">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Entities
+        </a>
+        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3" onclick="clearEntityIsolation()">
+            <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Show All Events
+        </button>
     </div>
 </div>
 
@@ -279,12 +294,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 timelineGroupsDataSet = new vis.DataSet(groups);
 
                 const options = {
-                    height: '350px',
+                    height: '400px',
+                    maxHeight: 460,
+                    verticalScroll: true,
+                    horizontalScroll: true,
+                    zoomKey: 'ctrlKey',
                     stack: true,
                     showCurrentTime: false,
                     zoomMin: 1000 * 10,
                     zoomMax: 1000 * 60 * 60 * 24 * 60,
-                    margin: { item: { horizontal: 6, vertical: 8 }, axis: 8 },
+                    margin: { item: { horizontal: 8, vertical: 8 }, axis: 10 },
                     orientation: 'top',
                     groupHeightMode: 'auto',
                     selectable: true,
@@ -300,7 +319,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 const urlParams = new URLSearchParams(window.location.search);
-                if (urlParams.get('focus') === 'alerts' || urlParams.get('filter') === 'flagged') {
+                const isoIp = urlParams.get('ip');
+                const isoAccount = urlParams.get('account');
+                const isoDevice = urlParams.get('device');
+                const isoQ = urlParams.get('q');
+                const isoVal = isoIp || isoAccount || isoDevice || isoQ;
+                const isoLabel = isoIp ? 'IP ADDRESS' : (isoAccount ? 'ACCOUNT' : (isoDevice ? 'DEVICE' : 'QUERY'));
+
+                if (isoVal) {
+                    const input = document.getElementById('liveSearchInput');
+                    const banner = document.getElementById('entityIsolationBanner');
+                    const typeEl = document.getElementById('isolatedEntityType');
+                    const valEl = document.getElementById('isolatedEntityValue');
+                    if (input) input.value = isoVal;
+                    if (typeEl) typeEl.textContent = isoLabel;
+                    if (valEl) valEl.textContent = isoVal;
+                    if (banner) banner.style.display = 'flex';
+                    performLiveFilter();
+                    setTimeout(function() {
+                        if (timelineInstance) {
+                            timelineInstance.fit({ animation: { duration: 350, easingFunction: 'easeInOutQuad' } });
+                        }
+                    }, 180);
+                } else if (urlParams.get('focus') === 'alerts' || urlParams.get('filter') === 'flagged') {
                     setTimeout(showTodaysAlerts, 250);
                 } else {
                     timelineInstance.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
@@ -497,6 +538,15 @@ function toggleFlaggedOnly() {
         performLiveFilter();
         timelineFit();
     }
+}
+
+function clearEntityIsolation() {
+    const banner = document.getElementById('entityIsolationBanner');
+    if (banner) banner.style.display = 'none';
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    clearLiveSearch();
 }
 
 function clearLiveSearch() {
