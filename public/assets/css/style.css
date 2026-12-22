@@ -239,6 +239,15 @@ html {
     scroll-behavior: smooth;
 }
 
+/* Disable native smooth-scroll when Lenis drives wheel inertia (prevents double-smoothing lag) */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+html.lenis {
+    scroll-behavior: auto !important;
+}
+
 #scrollProgressBar {
     position: fixed;
     top: 0;
@@ -252,9 +261,8 @@ html {
 }
 
 body {
+    position: relative;
     background-color: var(--bg-page);
-    background-image: var(--mesh-bg);
-    background-attachment: fixed;
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 0.875rem;
@@ -262,6 +270,18 @@ body {
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+/* GPU-composited fixed aurora backdrop (avoids repaint lag of background-attachment: fixed) */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--mesh-bg);
+    transform: translateZ(0);
+    will-change: transform;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -1594,6 +1614,9 @@ a:hover {
 
 /* Ensure Print Reports stay strictly opaque */
 @media print {
+    body::before {
+        display: none !important;
+    }
     body,
     .tl-report-sheet {
         background: #ffffff !important;
