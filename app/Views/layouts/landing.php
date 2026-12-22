@@ -24,58 +24,60 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=17">
+    <link rel="stylesheet" href="/assets/css/style.css?v=18">
 </head>
 <body>
     <div id="scrollProgressBar" aria-hidden="true"></div>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <nav class="navbar navbar-expand-lg navbar-minimal sticky-top py-2" aria-label="Primary Navigation">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light" href="/">
-                <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <rect width="64" height="64" rx="12" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
-                    <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
-                    <circle cx="32" cy="32" r="5" fill="#0284c7"/>
-                    <line x1="32" y1="32" x2="46" y2="18" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
-                </svg>
-                <span>TRACELAB</span>
-            </a>
+    <header class="tl-nav-shell sticky-top" role="banner">
+        <nav class="navbar navbar-expand-lg tl-floating-nav" aria-label="Primary Navigation">
+            <div class="container-fluid px-2 px-lg-3">
+                <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light me-0" href="/">
+                    <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <rect width="64" height="64" rx="12" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
+                        <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="32" cy="32" r="5" fill="#38bdf8"/>
+                        <line x1="32" y1="32" x2="46" y2="18" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                    <span>TRACELAB</span>
+                </a>
 
-            <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav" aria-controls="landingNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+                <button class="navbar-toggler tl-glass-pill border-0 px-2 py-1" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav" aria-controls="landingNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
-            <div class="collapse navbar-collapse" id="landingNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-1">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/#features">Capabilities</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground') ? 'active' : '' ?>" href="/playground">Playground</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/logs') ? 'active' : '' ?>" href="/logs">SIEM Formats</a>
-                    </li>
-                </ul>
+                <div class="collapse navbar-collapse" id="landingNav">
+                    <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-1 tl-nav-center-group">
+                        <li class="nav-item">
+                            <a class="nav-link tl-nav-pill-link" href="/#features">Capabilities</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground') ? 'active' : '' ?>" href="/playground">Playground</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/logs') ? 'active' : '' ?>" href="/logs">SIEM Formats</a>
+                        </li>
+                    </ul>
 
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
-                        <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
-                    </button>
-                    <?php if (isset($_SESSION['user_id'])): ?>
-                        <a href="/investigations" class="btn btn-primary btn-sm">
-                            <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Desk
-                        </a>
-                        <a href="/logout" class="btn btn-outline-secondary btn-sm">Sign Out</a>
-                    <?php else: ?>
-                        <a href="/login" class="btn btn-outline-secondary btn-sm">Sign In</a>
-                        <a href="/register" class="btn btn-primary btn-sm">Create Account</a>
-                    <?php endif; ?>
+                    <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
+                        <button type="button" class="btn btn-sm tl-glass-pill tl-nav-icon-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
+                            <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
+                        </button>
+                        <?php if (isset($_SESSION['user_id'])): ?>
+                            <a href="/investigations" class="btn btn-primary btn-sm tl-nav-cta-pill">
+                                <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Desk
+                            </a>
+                            <a href="/logout" class="btn btn-sm tl-glass-pill px-3">Sign Out</a>
+                        <?php else: ?>
+                            <a href="/login" class="btn btn-sm tl-glass-pill px-3">Sign In</a>
+                            <a href="/register" class="btn btn-primary btn-sm tl-nav-cta-pill px-3">Create Account</a>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
     <?php if (!isset($_SESSION['user_id'])): ?>
     <div id="publicWelcomeBanner" class="border-bottom" style="background: var(--bg-surface-subtle); border-color: var(--border-color) !important; display: none;">
