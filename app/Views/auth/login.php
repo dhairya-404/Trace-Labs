@@ -19,7 +19,7 @@ $old = $old ?? [];
         <p class="text-secondary small mb-0" style="font-size: 0.8rem;">Digital Forensics &amp; Activity Investigation Platform</p>
     </div>
 
-    <div class="tl-auth-tabs" role="tablist" aria-label="Authentication Mode">
+    <div class="tl-auth-tabs <?= $activeMode === 'register' ? 'is-register' : '' ?>" id="authTabs" role="tablist" aria-label="Authentication Mode">
         <button type="button"
                 id="tabLogin"
                 role="tab"
@@ -38,8 +38,9 @@ $old = $old ?? [];
         </button>
     </div>
 
+    <div class="tl-auth-panels">
     <!-- SIGN IN PANEL -->
-    <div id="panelLogin" style="display: <?= $activeMode === 'login' ? 'block' : 'none' ?>;">
+    <div id="panelLogin" class="tl-auth-panel <?= $activeMode === 'login' ? 'is-active' : 'is-inactive-left' ?>" aria-hidden="<?= $activeMode === 'login' ? 'false' : 'true' ?>">
         <?php if (!empty($error)): ?>
             <div class="tl-callout tl-callout-danger mb-3" role="alert">
                 <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
@@ -113,7 +114,7 @@ $old = $old ?? [];
     </div>
 
     <!-- SIGN UP PANEL -->
-    <div id="panelRegister" style="display: <?= $activeMode === 'register' ? 'block' : 'none' ?>;">
+    <div id="panelRegister" class="tl-auth-panel <?= $activeMode === 'register' ? 'is-active' : 'is-inactive-right' ?>" aria-hidden="<?= $activeMode === 'register' ? 'false' : 'true' ?>">
         <?php if (!empty($registerError)): ?>
             <div class="tl-callout tl-callout-danger mb-3" role="alert">
                 <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
@@ -220,6 +221,7 @@ $old = $old ?? [];
             </button>
         </form>
     </div>
+    </div>
 
     <div class="text-center pt-2 mt-3 border-top" style="border-color: var(--glass-border) !important;">
         <span class="text-muted font-mono" style="font-size: 0.7rem;">
@@ -231,11 +233,21 @@ $old = $old ?? [];
 <script>
 function switchAuthTab(mode) {
     const isReg = (mode === 'register');
-    document.getElementById('panelLogin').style.display = isReg ? 'none' : 'block';
-    document.getElementById('panelRegister').style.display = isReg ? 'block' : 'none';
-
+    const tabs = document.getElementById('authTabs');
+    const panelLogin = document.getElementById('panelLogin');
+    const panelRegister = document.getElementById('panelRegister');
     const tabLogin = document.getElementById('tabLogin');
     const tabRegister = document.getElementById('tabRegister');
+
+    tabs.classList.toggle('is-register', isReg);
+
+    panelLogin.classList.toggle('is-active', !isReg);
+    panelLogin.classList.toggle('is-inactive-left', isReg);
+    panelLogin.setAttribute('aria-hidden', isReg ? 'true' : 'false');
+
+    panelRegister.classList.toggle('is-active', isReg);
+    panelRegister.classList.toggle('is-inactive-right', !isReg);
+    panelRegister.setAttribute('aria-hidden', !isReg ? 'true' : 'false');
 
     tabLogin.classList.toggle('active', !isReg);
     tabLogin.setAttribute('aria-selected', !isReg ? 'true' : 'false');
