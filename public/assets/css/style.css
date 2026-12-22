@@ -785,22 +785,25 @@ a:hover {
 }
 
 .form-select {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
+    --bs-form-select-bg-img: none;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
     background-image: var(--select-chevron) !important;
     background-repeat: no-repeat !important;
     background-position: right 0.65rem center !important;
     background-size: 12px 12px !important;
-    padding-right: 2.15rem;
+    padding-right: 2.15rem !important;
     line-height: 1.35;
     text-transform: none;
     white-space: nowrap;
+    vertical-align: middle;
 }
 
 .form-select-sm {
+    height: 32px;
     min-height: 30px;
-    padding: 0.25rem 2rem 0.25rem 0.65rem;
+    padding: 0.25rem 2.1rem 0.25rem 0.65rem !important;
     font-size: 0.78rem;
 }
 
@@ -1377,43 +1380,32 @@ a:hover {
 .tl-reveal[data-delay="2"], .delay-2 { transition-delay: 100ms; }
 .tl-reveal[data-delay="3"], .delay-3 { transition-delay: 150ms; }
 
-/* Hero Entrance & Sequential Swimlane Scan (from main, GPU-composited) */
-@keyframes heroBadgeFadeIn {
-    0% { opacity: 0; transform: translate3d(0, -10px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes heroTitleReveal {
-    0% { opacity: 0; transform: translate3d(0, 18px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes heroSubtitleFade {
-    0% { opacity: 0; transform: translate3d(0, 14px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes heroButtonsPop {
-    0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes heroCardSlideIn {
-    0% { opacity: 0; transform: translate3d(24px, 10px, 0) scale(0.98); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes swimlaneItemScan {
-    0% { opacity: 0; transform: translate3d(-16px, 0, 0); }
+/* Calm, Unified Hero Entrance (no jittery multi-timing bounce) */
+@keyframes tlHeroCalm {
+    0% { opacity: 0; transform: translate3d(0, 10px, 0); }
     100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-.anim-hero-badge { animation: heroBadgeFadeIn 0.55s var(--ease-out-expo) 0.05s both; }
-.anim-hero-title { animation: heroTitleReveal 0.65s var(--ease-out-expo) 0.12s both; }
-.anim-hero-sub { animation: heroSubtitleFade 0.6s var(--ease-out-expo) 0.22s both; }
-.anim-hero-cta { animation: heroButtonsPop 0.6s var(--ease-out-expo) 0.32s both; }
-.anim-hero-bullets { animation: heroSubtitleFade 0.6s var(--ease-out-expo) 0.42s both; }
-.anim-hero-mockup { animation: heroCardSlideIn 0.7s var(--ease-out-expo) 0.2s both; }
+.anim-hero-badge,
+.anim-hero-title,
+.anim-hero-sub,
+.anim-hero-cta,
+.anim-hero-bullets,
+.anim-hero-mockup {
+    animation: tlHeroCalm 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-hero-mockup { animation-delay: 0.06s; }
 
-.swimlane-anim-1 { animation: swimlaneItemScan 0.45s var(--ease-out-expo) 0.45s both; }
-.swimlane-anim-2 { animation: swimlaneItemScan 0.45s var(--ease-out-expo) 0.58s both; }
-.swimlane-anim-3 { animation: swimlaneItemScan 0.45s var(--ease-out-expo) 0.71s both; }
-.swimlane-anim-4 { animation: swimlaneItemScan 0.45s var(--ease-out-expo) 0.84s both; }
+.swimlane-anim-1,
+.swimlane-anim-2,
+.swimlane-anim-3,
+.swimlane-anim-4 {
+    animation: tlHeroCalm 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.swimlane-anim-1 { animation-delay: 0.08s; }
+.swimlane-anim-2 { animation-delay: 0.13s; }
+.swimlane-anim-3 { animation-delay: 0.18s; }
+.swimlane-anim-4 { animation-delay: 0.23s; }
 
 .tl-spec-item {
     display: flex;
@@ -1502,16 +1494,9 @@ a:hover {
     position: relative;
     overflow: hidden;
 }
+/* Static glass sheen instead of distracting infinite scan sweep */
 .tl-scan-card::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 60px;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent, rgba(77, 131, 255, 0.08), transparent);
-    animation: tlScanSweep 5.5s ease-in-out infinite;
+    content: none;
 }
 .hero-vanta-wrapper {
     position: relative;

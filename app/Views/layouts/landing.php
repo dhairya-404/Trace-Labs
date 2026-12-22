@@ -24,7 +24,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=15">
+    <link rel="stylesheet" href="/assets/css/style.css?v=16">
 </head>
 <body>
     <div id="scrollProgressBar" aria-hidden="true"></div>
@@ -151,5 +151,30 @@
     <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
     <script src="/assets/js/theme.js?v=4"></script>
     <script src="/assets/js/motion.js?v=3"></script>
+    <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
+    <script>
+    (function () {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        window.addEventListener('DOMContentLoaded', function () {
+            if (typeof Lenis === 'undefined') return;
+            var lenis = new Lenis({
+                lerp: 0.085,
+                smoothWheel: true,
+                wheelMultiplier: 0.95,
+                touchMultiplier: 1.4
+            });
+            var rafId;
+            function raf(time) {
+                lenis.raf(time);
+                rafId = window.requestAnimationFrame(raf);
+            }
+            rafId = window.requestAnimationFrame(raf);
+            window.addEventListener('beforeunload', function () {
+                if (rafId) window.cancelAnimationFrame(rafId);
+                lenis.destroy();
+            });
+        });
+    })();
+    </script>
 </body>
 </html>
