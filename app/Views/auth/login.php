@@ -173,24 +173,22 @@ $old = $old ?? [];
                 </select>
             </div>
 
-            <div class="row g-2 mb-3">
+            <div class="row g-3 mb-3">
                 <div class="col-sm-6">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label for="reg_password" class="form-label-mono mb-0">Passkey</label>
-                        <span class="text-muted font-mono" style="font-size: 0.66rem;">Min 8</span>
-                    </div>
+                    <label for="reg_password" class="form-label-mono">Passkey</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
                         <input type="password"
                                class="form-control"
                                id="reg_password"
                                name="password"
-                               placeholder="8+ chars..."
+                               placeholder="Min 8 chars..."
                                minlength="8"
                                required
                                autocomplete="new-password">
                         <button type="button"
                                 class="btn btn-outline-secondary btn-sm"
+                                style="border-color: var(--glass-border-strong);"
                                 onclick="togglePassword('reg_password', 'regEyeIcon')"
                                 aria-label="Show or hide password"
                                 title="Show/Hide Password">
@@ -207,7 +205,7 @@ $old = $old ?? [];
                                class="form-control"
                                id="reg_password_confirm"
                                name="password_confirm"
-                               placeholder="Re-enter..."
+                               placeholder="Re-enter passkey..."
                                minlength="8"
                                required
                                autocomplete="new-password">
