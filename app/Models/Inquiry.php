@@ -9,6 +9,29 @@ class Inquiry
 {
     public static function ensureTable(): void
     {
+        $driver = Database::getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'pgsql') {
+            Database::query(
+                "CREATE TABLE IF NOT EXISTS inquiries (
+                    id SERIAL PRIMARY KEY,
+                    docket_code VARCHAR(32) NOT NULL UNIQUE,
+                    company VARCHAR(160) NOT NULL,
+                    contact_email VARCHAR(160) NOT NULL,
+                    urgency VARCHAR(32) NOT NULL,
+                    sources TEXT,
+                    details TEXT,
+                    status VARCHAR(32) NOT NULL DEFAULT 'NEW',
+                    assigned_to VARCHAR(128) DEFAULT NULL,
+                    assigned_user_id INTEGER DEFAULT NULL,
+                    investigation_id INTEGER DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )"
+            );
+            try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+            try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+            return;
+        }
+
         Database::query(
             "CREATE TABLE IF NOT EXISTS inquiries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

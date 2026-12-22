@@ -109,5 +109,7 @@ CREATE TABLE IF NOT EXISTS inquiries (
     details TEXT,
     status VARCHAR(32) NOT NULL DEFAULT 'NEW',
     assigned_to VARCHAR(128) DEFAULT NULL,
+    assigned_user_id INTEGER DEFAULT NULL,
+    investigation_id INTEGER DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
