@@ -21,7 +21,9 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
+    <?php if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/timeline')): ?>
+    <link href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
+    <?php endif; ?>
     <link rel="stylesheet" href="/assets/css/style.css?v=22">
 </head>
 <body>
@@ -146,9 +148,16 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <?php $reqUri = $_SERVER['REQUEST_URI'] ?? ''; ?>
+    <?php if (str_contains($reqUri, '/timeline')): ?>
+    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <?php endif; ?>
+    <?php if (str_contains($reqUri, '/graph')): ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <?php endif; ?>
+    <?php if (preg_match('#^/investigations/\d+(\?.*)?$#', $reqUri) || str_contains($reqUri, '/desk/')): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <?php endif; ?>
 
     <script src="/assets/js/theme.js?v=6"></script>
     <script src="/assets/js/motion.js?v=3"></script>

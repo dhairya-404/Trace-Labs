@@ -9,6 +9,15 @@ class Inquiry
 {
     public static function ensureTable(): void
     {
+        static $ready = false;
+        if ($ready) {
+            return;
+        }
+        $flagFile = sys_get_temp_dir() . '/.tl_inq_ready_v2';
+        if (file_exists($flagFile)) {
+            $ready = true;
+            return;
+        }
         $driver = Database::getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME);
         if ($driver === 'pgsql') {
             Database::query(
@@ -29,6 +38,8 @@ class Inquiry
             );
             try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
             try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+            $ready = true;
+            @file_put_contents($flagFile, '1');
             return;
         }
 
@@ -50,6 +61,8 @@ class Inquiry
         );
         try { Database::query("ALTER TABLE inquiries ADD COLUMN assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
         try { Database::query("ALTER TABLE inquiries ADD COLUMN investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+        $ready = true;
+        @file_put_contents($flagFile, '1');
     }
 
     public static function create(array $data): array

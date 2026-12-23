@@ -72,18 +72,22 @@ class Database
 
     private static function initializePostgresSchema(PDO $pdo): void
     {
-        $exists = $pdo->query("SELECT to_regclass('public.users')")->fetchColumn();
-        if ($exists) {
+        $flagFile = sys_get_temp_dir() . '/.tl_pg_ready_v2';
+        if (file_exists($flagFile)) {
             return;
         }
-        $schemaFile = __DIR__ . '/../../database/schema.pgsql.sql';
-        $seedFile = __DIR__ . '/../../database/seed.pgsql.sql';
-        if (file_exists($schemaFile)) {
-            $pdo->exec((string)file_get_contents($schemaFile));
+        $exists = $pdo->query("SELECT to_regclass('public.users')")->fetchColumn();
+        if (!$exists) {
+            $schemaFile = __DIR__ . '/../../database/schema.pgsql.sql';
+            $seedFile = __DIR__ . '/../../database/seed.pgsql.sql';
+            if (file_exists($schemaFile)) {
+                $pdo->exec((string)file_get_contents($schemaFile));
+            }
+            if (file_exists($seedFile)) {
+                $pdo->exec((string)file_get_contents($seedFile));
+            }
         }
-        if (file_exists($seedFile)) {
-            $pdo->exec((string)file_get_contents($seedFile));
-        }
+        @file_put_contents($flagFile, '1');
     }
 
     private static function initializeSchema(PDO $pdo): void
