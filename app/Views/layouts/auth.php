@@ -20,19 +20,19 @@
 
     <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=23">
+    <link rel="stylesheet" href="/assets/css/style.css?v=24">
 </head>
 <body class="tl-auth-body">
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <div class="d-flex justify-content-between align-items-center w-100 px-3 py-2" style="position: fixed; top: 0; left: 0; z-index: 10;">
+    <header class="tl-auth-toolbar d-flex justify-content-between align-items-center w-100 py-2">
         <a href="/" class="btn btn-sm btn-outline-secondary tl-glass-pill px-3">
             <i class="bi bi-arrow-left" aria-hidden="true"></i> Home
         </a>
         <button type="button" class="btn btn-sm btn-outline-secondary theme-toggle tl-glass-pill" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
             <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
         </button>
-    </div>
+    </header>
 
     <main id="main-content" class="tl-auth-container tl-enter">
         <?= $content ?>

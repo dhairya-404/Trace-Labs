@@ -14,7 +14,7 @@ async function expectMode(page: Page, mode: 'login' | 'register') {
   }
 }
 
-test('switches desktop and narrow mobile forms with stable geometry and preserved drafts', async ({ page }) => {
+test('switches desktop and narrow mobile forms with compact geometry and preserved drafts', async ({ page }) => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, {width: 320, height: 640}]) {
     await page.setViewportSize(viewport);
     await page.goto('/login');
@@ -22,10 +22,22 @@ test('switches desktop and narrow mobile forms with stable geometry and preserve
     await page.locator('#email').fill('qa@example.test');
     await page.locator('#password').fill('qa-test-draft');
     const initialHeight = await page.locator('#authPanels').evaluate(el => (el as HTMLElement).offsetHeight);
+    // No hidden sign-up form may reserve blank space; toolbar stays above the card.
+    const compact = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return { gap: box('#panelLogin').top - box('#authTabs').bottom,
+        footerGap: box('.tl-auth-card > .border-top').top - box('#panelLogin').bottom,
+        toolbarGap: box('.tl-auth-card').top - box('.tl-auth-toolbar').bottom,
+        hiddenHeight: box('#panelRegister').height };
+    });
+    expect(compact.gap).toBeLessThan(32);
+    expect(compact.footerGap).toBeLessThan(32);
+    expect(compact.toolbarGap).toBeGreaterThanOrEqual(0);
+    expect(compact.hiddenHeight).toBe(0);
     await page.locator('#tabRegister').click();
     await expectMode(page, 'register');
     const registerHeight = await page.locator('#authPanels').evaluate(el => (el as HTMLElement).offsetHeight);
-    expect(registerHeight).toBe(initialHeight);
+    expect(registerHeight).toBeGreaterThan(initialHeight);
     await page.locator('#reg_name').fill('Draft name');
     await page.locator('#reg_password').fill('draft-password');
     await page.locator('#reg_password_confirm').fill('draft-password');
@@ -84,6 +96,6 @@ test('direct register route and reduced motion keep controls accessible', async 
   await expect(page.locator('#email')).not.toBeFocused();
   await page.locator('#tabLogin').click();
   await expectMode(page, 'login');
-  const duration = await page.locator('#panelLogin').evaluate(el => getComputedStyle(el).transitionDuration);
+  const duration = await page.locator('#panelLogin').evaluate(el => getComputedStyle(el).animationDuration);
   expect(duration.split(',').every(d => parseFloat(d) < 0.01)).toBe(true);
 });

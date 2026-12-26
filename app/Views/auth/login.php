@@ -69,7 +69,6 @@ $old = $old ?? [];
                            value="<?= \Tracelabs\Core\View::escape($old['email'] ?? ($_POST['email'] ?? '')) ?>"
                            placeholder="analyst@organization.com"
                            required
-                           <?= $activeMode === 'login' ? 'autofocus' : '' ?>
                            autocomplete="username">
                 </div>
             </div>
@@ -246,8 +245,9 @@ function switchAuthTab(mode) {
         selectedTab.focus({preventScroll: true});
     }
 
-    // A fixed grid footprint and reversible CSS transitions require no forced
-    // layout reads, animation restarts, resize handler, or animation timers.
+    // Change natural form height once, then animate only the incoming panel
+    // and tab thumb. No forced layout reads, resize handler, or timers.
+    document.getElementById('authPanels').classList.add('has-switched');
     tabs.classList.toggle('is-register', isReg);
     for (const [panel, tab, active] of [
         [panelLogin, tabLogin, !isReg],

@@ -1284,15 +1284,21 @@ a:hover {
     background-image: var(--mesh-bg);
     background-attachment: fixed;
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 3.25rem 1rem 1.25rem;
+    padding: 0 1rem 1.25rem;
+}
+
+.tl-auth-toolbar {
+    flex: none;
 }
 
 .tl-auth-container {
     width: 100%;
     max-width: 496px;
+    margin-block-start: clamp(0.75rem, 10vh, 5rem);
 }
 
 .tl-auth-card {
@@ -1385,55 +1391,48 @@ a:hover {
     color: var(--accent-primary);
 }
 
-/* Both forms share one natural grid cell. The larger form reserves space,
-   so tab toggles never animate layout or clip longer validation messages.
-   Only transform/opacity transition; transitions reverse from their current
-   values when the visitor switches again before they finish. */
+/* Reserve only the visible form's natural height. Switching modes changes
+   layout once; the incoming panel and thumb animate via transform/opacity.
+   No blank space, animated height, animated blur, or background repaints. */
 .tl-auth-panels {
-    display: grid;
     position: relative;
     overflow: hidden;
-    contain: layout paint;
 }
 
 .tl-auth-panel {
-    grid-area: 1 / 1;
-    align-self: center;
+    display: none;
     min-width: 0;
     width: 100%;
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
-    will-change: transform, opacity;
-    transition:
-        opacity 0.18s ease-out,
-        transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s linear 0.30s;
-}
-
-.tl-auth-panel.is-inactive-left {
-    transform: translate3d(-16px, 0, 0) scale(0.99);
-}
-
-.tl-auth-panel.is-inactive-right {
-    transform: translate3d(16px, 0, 0) scale(0.99);
 }
 
 .tl-auth-panel.is-active {
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    transform: translate3d(0, 0, 0) scale(1);
-    z-index: 1;
-    transition:
-        opacity 0.24s ease-out,
-        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s;
+    display: block;
+}
+
+@keyframes tlAuthPanelEnterLeft {
+    from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tlAuthPanelEnterRight {
+    from { opacity: 0; transform: translate3d(12px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.tl-auth-panels.has-switched .tl-auth-panel.is-active.is-inactive-left {
+    animation: tlAuthPanelEnterLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tl-auth-panels.has-switched .tl-auth-panel.is-active.is-inactive-right {
+    animation: tlAuthPanelEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (pointer: coarse), (max-width: 600px) {
     .tl-auth-body {
         background-attachment: scroll;
+    }
+    .tl-auth-container {
+        margin-block-start: 0.5rem;
     }
     .tl-auth-card {
         /* The existing translucent gradient preserves glass styling without
