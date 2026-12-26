@@ -11,7 +11,7 @@ jobs:
     env:
       APP_ENV: test
       TRACELAB_ENABLE_DEMO_ACCOUNTS: '1'
-      TRACELAB_SQLITE_PATH: ${{ runner.temp }}/tracelabs-ci.sqlite
+      TRACELAB_SQLITE_PATH: /tmp/tracelabs-ci.sqlite
 
     steps:
       - uses: actions/checkout@v4
