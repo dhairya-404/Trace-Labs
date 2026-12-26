@@ -1319,18 +1319,7 @@ a:hover {
     isolation: isolate;
 }
 
-/* Sliding liquid-glass spring thumb (GPU-composited with overshoot & stretch) */
-@keyframes tlThumbStretchRight {
-    0%   { transform: translate3d(0, 0, 0) scaleX(1); }
-    42%  { transform: translate3d(42%, 0, 0) scaleX(1.18); }
-    100% { transform: translate3d(100%, 0, 0) scaleX(1); }
-}
-@keyframes tlThumbStretchLeft {
-    0%   { transform: translate3d(100%, 0, 0) scaleX(1); }
-    42%  { transform: translate3d(58%, 0, 0) scaleX(1.18); }
-    100% { transform: translate3d(0, 0, 0) scaleX(1); }
-}
-
+/* Reversible liquid-glass spring thumb: compositor-friendly transform only. */
 .tl-auth-tabs::before {
     content: "";
     position: absolute;
@@ -1345,7 +1334,7 @@ a:hover {
     box-shadow: var(--glass-specular), 0 4px 16px -4px rgba(77, 131, 255, 0.35);
     transform: translate3d(0, 0, 0) scaleX(1);
     transform-origin: center;
-    transition: transform 0.42s cubic-bezier(0.34, 1.38, 0.64, 1);
+    transition: transform 0.32s cubic-bezier(0.34, 1.38, 0.64, 1);
     will-change: transform;
     z-index: 0;
     pointer-events: none;
@@ -1353,14 +1342,6 @@ a:hover {
 
 .tl-auth-tabs.is-register::before {
     transform: translate3d(100%, 0, 0) scaleX(1);
-}
-
-.tl-auth-tabs.anim-right::before {
-    animation: tlThumbStretchRight 0.42s cubic-bezier(0.34, 1.32, 0.64, 1) forwards;
-}
-
-.tl-auth-tabs.anim-left::before {
-    animation: tlThumbStretchLeft 0.42s cubic-bezier(0.34, 1.32, 0.64, 1) forwards;
 }
 
 [data-theme="light"] .tl-auth-tabs::before {
@@ -1404,52 +1385,62 @@ a:hover {
     color: var(--accent-primary);
 }
 
-/* Liquid height-morphing optical cross-dissolve panels */
+/* Both forms share one natural grid cell. The larger form reserves space,
+   so tab toggles never animate layout or clip longer validation messages.
+   Only transform/opacity transition; transitions reverse from their current
+   values when the visitor switches again before they finish. */
 .tl-auth-panels {
+    display: grid;
     position: relative;
     overflow: hidden;
-    transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: height;
+    contain: layout paint;
 }
 
 .tl-auth-panel {
-    position: absolute;
-    top: 0;
-    left: 0;
+    grid-area: 1 / 1;
+    align-self: center;
+    min-width: 0;
     width: 100%;
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
-    filter: blur(6px);
-    transform: translate3d(0, 0, 0) scale(0.98);
+    will-change: transform, opacity;
     transition:
-        opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.40s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s linear 0.40s;
-    will-change: transform, opacity, filter;
+        opacity 0.18s ease-out,
+        transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.30s;
 }
 
 .tl-auth-panel.is-inactive-left {
-    transform: translate3d(-24px, 0, 0) scale(0.98);
+    transform: translate3d(-16px, 0, 0) scale(0.99);
 }
 
 .tl-auth-panel.is-inactive-right {
-    transform: translate3d(24px, 0, 0) scale(0.98);
+    transform: translate3d(16px, 0, 0) scale(0.99);
 }
 
 .tl-auth-panel.is-active {
-    position: relative;
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
-    filter: blur(0px);
     transform: translate3d(0, 0, 0) scale(1);
+    z-index: 1;
     transition:
-        opacity 0.30s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s linear 0s;
+        opacity 0.24s ease-out,
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+    .tl-auth-body {
+        background-attachment: scroll;
+    }
+    .tl-auth-card {
+        /* The existing translucent gradient preserves glass styling without
+           repeatedly sampling the background on low-power mobile GPUs. */
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 /* ── Report Sheet & Print ───────────────────────────────────────────────── */

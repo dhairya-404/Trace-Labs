@@ -2,7 +2,7 @@
 $activeMode = ($mode ?? 'login') === 'register' ? 'register' : 'login';
 $old = $old ?? [];
 ?>
-<div class="tl-auth-card tl-spotlight">
+<div class="tl-auth-card">
     <div class="text-center mb-3">
         <div class="d-inline-flex align-items-center justify-content-center mb-2">
             <svg width="40" height="40" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -23,6 +23,8 @@ $old = $old ?? [];
         <button type="button"
                 id="tabLogin"
                 role="tab"
+                aria-controls="panelLogin"
+                tabindex="<?= $activeMode === 'login' ? '0' : '-1' ?>"
                 aria-selected="<?= $activeMode === 'login' ? 'true' : 'false' ?>"
                 class="tl-auth-tab <?= $activeMode === 'login' ? 'active' : '' ?>"
                 onclick="switchAuthTab('login')">
@@ -31,6 +33,8 @@ $old = $old ?? [];
         <button type="button"
                 id="tabRegister"
                 role="tab"
+                aria-controls="panelRegister"
+                tabindex="<?= $activeMode === 'register' ? '0' : '-1' ?>"
                 aria-selected="<?= $activeMode === 'register' ? 'true' : 'false' ?>"
                 class="tl-auth-tab <?= $activeMode === 'register' ? 'active' : '' ?>"
                 onclick="switchAuthTab('register')">
@@ -40,7 +44,7 @@ $old = $old ?? [];
 
     <div class="tl-auth-panels" id="authPanels">
     <!-- SIGN IN PANEL -->
-    <div id="panelLogin" class="tl-auth-panel <?= $activeMode === 'login' ? 'is-active' : 'is-inactive-left' ?>" aria-hidden="<?= $activeMode === 'login' ? 'false' : 'true' ?>">
+    <div id="panelLogin" class="tl-auth-panel is-inactive-left <?= $activeMode === 'login' ? 'is-active' : '' ?>" role="tabpanel" aria-labelledby="tabLogin" aria-hidden="<?= $activeMode === 'login' ? 'false' : 'true' ?>" <?= $activeMode === 'login' ? '' : 'inert' ?>>
         <?php if (!empty($error)): ?>
             <div class="tl-callout tl-callout-danger mb-3" role="alert">
                 <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
@@ -65,7 +69,7 @@ $old = $old ?? [];
                            value="<?= \Tracelabs\Core\View::escape($old['email'] ?? ($_POST['email'] ?? '')) ?>"
                            placeholder="analyst@organization.com"
                            required
-                           autofocus
+                           <?= $activeMode === 'login' ? 'autofocus' : '' ?>
                            autocomplete="username">
                 </div>
             </div>
@@ -109,7 +113,7 @@ $old = $old ?? [];
     </div>
 
     <!-- SIGN UP PANEL -->
-    <div id="panelRegister" class="tl-auth-panel <?= $activeMode === 'register' ? 'is-active' : 'is-inactive-right' ?>" aria-hidden="<?= $activeMode === 'register' ? 'false' : 'true' ?>">
+    <div id="panelRegister" class="tl-auth-panel is-inactive-right <?= $activeMode === 'register' ? 'is-active' : '' ?>" role="tabpanel" aria-labelledby="tabRegister" aria-hidden="<?= $activeMode === 'register' ? 'false' : 'true' ?>" <?= $activeMode === 'register' ? '' : 'inert' ?>>
         <?php if (!empty($registerError)): ?>
             <div class="tl-callout tl-callout-danger mb-3" role="alert">
                 <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
@@ -225,63 +229,47 @@ $old = $old ?? [];
 </div>
 
 <script>
-function syncAuthPanelsHeight() {
-    const panels = document.getElementById('authPanels');
-    const active = panels ? panels.querySelector('.tl-auth-panel.is-active') : null;
-    if (panels && active) {
-        panels.style.height = active.offsetHeight + 'px';
-    }
-}
-
 function switchAuthTab(mode) {
-    const isReg = (mode === 'register');
+    const isReg = mode === 'register';
     const tabs = document.getElementById('authTabs');
-    const panels = document.getElementById('authPanels');
+    if (tabs.classList.contains('is-register') === isReg) return;
+
     const panelLogin = document.getElementById('panelLogin');
     const panelRegister = document.getElementById('panelRegister');
     const tabLogin = document.getElementById('tabLogin');
     const tabRegister = document.getElementById('tabRegister');
+    const selectedTab = isReg ? tabRegister : tabLogin;
+    const outgoing = isReg ? panelLogin : panelRegister;
 
-    const wasReg = tabs.classList.contains('is-register');
-    if (wasReg === isReg) return;
-
-    // Lock current height for smooth liquid expansion/collapse
-    if (panels) {
-        const current = panels.querySelector('.tl-auth-panel.is-active');
-        if (current) panels.style.height = current.offsetHeight + 'px';
-        void panels.offsetHeight;
+    // Move focus before making a previously focused form inert (e.g. Safari).
+    if (outgoing.contains(document.activeElement) || tabs.contains(document.activeElement)) {
+        selectedTab.focus({preventScroll: true});
     }
 
-    // Trigger liquid squash-and-stretch thumb animation
-    tabs.classList.remove('anim-right', 'anim-left');
-    void tabs.offsetWidth;
-    tabs.classList.add(isReg ? 'anim-right' : 'anim-left');
+    // A fixed grid footprint and reversible CSS transitions require no forced
+    // layout reads, animation restarts, resize handler, or animation timers.
     tabs.classList.toggle('is-register', isReg);
-
-    panelLogin.classList.toggle('is-active', !isReg);
-    panelLogin.classList.toggle('is-inactive-left', isReg);
-    panelLogin.setAttribute('aria-hidden', isReg ? 'true' : 'false');
-
-    panelRegister.classList.toggle('is-active', isReg);
-    panelRegister.classList.toggle('is-inactive-right', !isReg);
-    panelRegister.setAttribute('aria-hidden', !isReg ? 'true' : 'false');
-
-    tabLogin.classList.toggle('active', !isReg);
-    tabLogin.setAttribute('aria-selected', !isReg ? 'true' : 'false');
-    tabRegister.classList.toggle('active', isReg);
-    tabRegister.setAttribute('aria-selected', isReg ? 'true' : 'false');
-
-    // Animate height smoothly to incoming panel
-    if (panels) {
-        const next = isReg ? panelRegister : panelLogin;
-        window.requestAnimationFrame(function () {
-            panels.style.height = next.offsetHeight + 'px';
-        });
+    for (const [panel, tab, active] of [
+        [panelLogin, tabLogin, !isReg],
+        [panelRegister, tabRegister, isReg]
+    ]) {
+        panel.classList.toggle('is-active', active);
+        panel.inert = !active;
+        panel.setAttribute('aria-hidden', String(!active));
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
     }
 }
 
-window.addEventListener('DOMContentLoaded', syncAuthPanelsHeight);
-window.addEventListener('resize', syncAuthPanelsHeight);
+document.getElementById('authTabs').addEventListener('keydown', function (event) {
+    if (!event.target.matches('[role="tab"]')) return;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const isReg = event.key === 'End' || (event.key !== 'Home' && event.target.id === 'tabLogin');
+    switchAuthTab(isReg ? 'register' : 'login');
+    document.getElementById(isReg ? 'tabRegister' : 'tabLogin').focus({preventScroll: true});
+});
 
 function togglePassword(inputId, iconId, extraInputId) {
     const input = document.getElementById(inputId);

@@ -72,7 +72,6 @@
             '.feature-card',
             '.card.tl-interactive',
             '.tl-scenario-btn',
-            '.tl-auth-card',
             '.tl-scan-card',
             '.sp-kpi'
         ].join(', ');

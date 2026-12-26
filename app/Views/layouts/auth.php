@@ -20,7 +20,7 @@
 
     <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=22">
+    <link rel="stylesheet" href="/assets/css/style.css?v=23">
 </head>
 <body class="tl-auth-body">
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -40,6 +40,6 @@
 
     <script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
     <script src="/assets/js/theme.js?v=4"></script>
-    <script src="/assets/js/motion.js?v=3"></script>
+    <script src="/assets/js/motion.js?v=4"></script>
 </body>
 </html>
