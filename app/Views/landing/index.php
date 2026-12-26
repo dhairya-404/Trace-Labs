@@ -1,3 +1,4 @@
+<?php $supportEmail = trim((string)getenv('TRACELAB_CONTACT_EMAIL')); $supportEmail = filter_var($supportEmail, FILTER_VALIDATE_EMAIL) ? $supportEmail : ''; ?>
 <!-- Hero Section -->
 <section class="hero-vanta-wrapper py-5">
     <div id="vantaHeroBg" class="hero-vanta-canvas" aria-hidden="true"></div>
@@ -28,6 +29,7 @@
                     <a href="/playground" class="btn btn-outline-secondary px-3">
                         <i class="bi bi-play-circle me-1" aria-hidden="true"></i> Client-Side Playground
                     </a>
+                    <a href="/#inquire" class="btn btn-outline-secondary px-3">Request investigation</a>
                 </div>
 
                 <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary anim-hero-bullets" style="border-color: var(--border-color) !important;">
@@ -41,12 +43,12 @@
                 <!-- Incident Triage Preview Card -->
                 <div class="card p-3 shadow-md anim-hero-mockup tl-scan-card tl-spotlight">
                     <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom font-mono small">
-                        <span class="text-danger fw-semibold d-inline-flex align-items-center gap-2"><span class="tl-live-dot" aria-hidden="true"></span>INCIDENT #1 TRIAGE WINDOW</span>
-                        <span class="tl-badge tl-badge-critical">CRITICAL BREACH</span>
+                        <span class="text-danger fw-semibold d-inline-flex align-items-center gap-2"><span class="tl-live-dot" aria-hidden="true"></span>SAMPLE INVESTIGATION</span>
+                        <span class="tl-badge tl-badge-critical">SIMULATED BREACH</span>
                     </div>
 
                     <div class="mb-3">
-                        <div class="form-label-mono mb-1">Cryptographic Fingerprint</div>
+                        <div class="form-label-mono mb-1">Example fingerprint (empty-input SHA-256)</div>
                         <div class="tl-hash-box text-truncate">
                             <i class="bi bi-fingerprint me-1" aria-hidden="true"></i>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
                         </div>
@@ -95,7 +97,7 @@
                 <span class="tl-eyebrow">Engineering Architecture</span>
                 <h2 class="h3 fw-bold mb-1">Purpose-Built Forensic Investigation Pipeline</h2>
                 <p class="text-secondary small mb-0" style="max-width: 58ch;">
-                    Every stage from raw log intake to court-ready reporting is deterministic, cryptographically fingerprinted, and traceable to the exact source line.
+                    Evidence intake fingerprints source files, then normalizes supported records for timeline reconstruction, entity correlation and reviewable reports.
                 </p>
             </div>
             <div class="col-lg-5 text-lg-end">
@@ -205,7 +207,7 @@
                         <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></div>
                         <div class="flex-grow-1">
                             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                <h3 class="h6 fw-semibold mb-0">Court-Ready Reports</h3>
+                                <h3 class="h6 fw-semibold mb-0">Review-Ready Reports</h3>
                                 <span class="tl-badge">PDF &bull; JSON</span>
                             </div>
                             <p class="text-secondary small mb-0">
@@ -264,7 +266,7 @@
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <h3 class="h6 fw-semibold mb-0">Emergency Incident Response &amp; Triage</h3>
-                                <span class="tl-badge">Rapid SLA</span>
+                                <span class="tl-badge">Priority intake</span>
                             </div>
                             <p class="text-secondary small mb-0">
                                 Intake SHA-256 fingerprinting, synchronized timeline reconstruction, and structured dossiers for active credential stuffing or lateral movement.
@@ -293,7 +295,7 @@
                                 <span class="tl-badge">Self-Hosted</span>
                             </div>
                             <p class="text-secondary small mb-0">
-                                Deploy TraceLab within private networks with isolated analyst workspaces and zero external telemetry dependencies.
+                                Deploy TraceLab within private networks with isolated analyst workspaces and a deployment configuration to be agreed with the operator.
                             </p>
                         </div>
                     </div>
@@ -309,7 +311,7 @@
                             <h4 class="fw-bold mb-0 font-sans">Submit Investigation Inquiry</h4>
                         </div>
                         <span class="tl-badge">
-                            <i class="bi bi-lock-fill text-success" aria-hidden="true"></i>CONFIDENTIAL // NDA
+                            <i class="bi bi-lock-fill text-success" aria-hidden="true"></i>INQUIRY INTAKE
                         </span>
                     </div>
 
@@ -317,13 +319,13 @@
                     <div id="inquirySuccessState" class="tl-callout tl-callout-success flex-column align-items-center text-center p-4 my-auto" style="display: none;">
                         <i class="bi bi-check-circle-fill text-success fs-1 mb-2"></i>
                         <h4 class="fw-bold font-sans mb-1">Inquiry Docket Logged</h4>
-                        <div class="tl-badge tl-badge-success mb-2" id="inquiryRefCode">#INQ-2026-9481</div>
+                        <div class="tl-badge tl-badge-success mb-2" id="inquiryRefCode"></div>
                         <p class="text-secondary small font-sans mb-2 mx-auto" style="max-width: 420px;">
-                            Your confidential forensic briefing has been securely queued. A Lead Incident Responder will review the parameters and reach out via encrypted communication.
+                            Your inquiry was recorded. Retain the reference number for follow-up. Response times and secure communication arrangements are agreed separately.
                         </p>
-                        <div class="font-mono small text-info">
-                            Direct Emergency Dispatch: <a href="mailto:dspats1975@gmail.com" class="fw-bold">dspats1975@gmail.com</a>
-                        </div>
+                        <?php if ($supportEmail !== ''): ?>
+                        <div class="font-mono small text-info">Contact: <a href="mailto:<?= \Tracelabs\Core\View::escape($supportEmail) ?>"><?= \Tracelabs\Core\View::escape($supportEmail) ?></a></div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Intake Form -->
@@ -339,16 +341,16 @@
                                     Organization / Company Name <span class="text-danger">*</span>
                                 </label>
                                 <div class="tl-form-focus">
-                                    <input type="text" class="form-control form-control-cyber" id="inq_company" name="company" placeholder="e.g. Acme Financial Technologies" required>
+                                    <input type="text" class="form-control form-control-cyber" id="inq_company" name="company" placeholder="e.g. Acme Financial Technologies" minlength="2" maxlength="160" required>
                                     <div class="tl-form-focus-line"></div>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <label for="inq_email" class="form-label text-secondary small font-mono mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                                    Official Work Email <span class="text-danger">*</span>
+                                    Contact email (work email preferred) <span class="text-danger">*</span>
                                 </label>
                                 <div class="tl-form-focus">
-                                    <input type="email" class="form-control form-control-cyber" id="inq_email" name="contact_email" placeholder="ciso@organization.com" required>
+                                    <input type="email" class="form-control form-control-cyber" id="inq_email" name="contact_email" placeholder="you@organization.com" maxlength="160" autocomplete="email" required>
                                     <div class="tl-form-focus-line"></div>
                                 </div>
                             </div>
@@ -361,7 +363,8 @@
                             <div class="tl-form-focus">
                                 <select class="form-select" id="inq_urgency" name="urgency" required>
                                     <option value="" disabled selected>Select Incident Urgency...</option>
-                                    <option value="critical">🚨 Critical: Active Incursion / Data Breach (Immediate Emergency SLA)</option>
+                                    <option value="critical">🚨 Critical: Active Incursion / Data Breach (Priority Review)</option>
+                                    <option value="support">Account access / password recovery help</option>
                                     <option value="insider">⚠️ Urgent: Suspected Insider Threat / Account Compromise</option>
                                     <option value="audit">🔍 Forensic Audit: Retrospective Post-Mortem &amp; Evidence Review</option>
                                     <option value="enterprise">🏢 Enterprise Deployment: On-Premises Perimeter Architecture</option>
@@ -398,19 +401,21 @@
                                 Incident Scope &amp; Brief Description
                             </label>
                             <div class="tl-form-focus">
-                                <textarea class="form-control form-control-cyber" id="inq_details" name="details" rows="3" placeholder="Brief outline of observed anomalies, anomalous IP footprints, affected systems, or specific investigative goals..."></textarea>
+                                <textarea class="form-control form-control-cyber" id="inq_details" name="details" rows="3" maxlength="2000" placeholder="Briefly describe your request. Do not include passwords, personal identifiers or raw evidence."></textarea>
                                 <div class="tl-form-focus-line"></div>
                             </div>
                         </div>
 
                         <div class="mt-auto pt-2">
                             <button type="submit" class="btn btn-cyber-primary w-100 py-3 font-mono fw-bold d-flex align-items-center justify-content-center gap-2">
-                                <span>Transmit Confidential Inquiry</span>
+                                <span>Submit investigation inquiry</span>
                                 <i class="bi bi-arrow-right"></i>
                             </button>
                             <div class="d-flex justify-content-between align-items-center mt-3 small font-mono text-muted" style="font-size: 0.72rem;">
-                                <span><i class="bi bi-shield-check text-success me-1"></i> Strict NDA Protocol</span>
-                                <span>Emergency Dispatch: <a href="mailto:dspats1975@gmail.com" class="text-info text-decoration-none">dspats1975@gmail.com</a></span>
+                                <a href="#privacy">Privacy &amp; service information</a>
+                                <?php if ($supportEmail !== ''): ?>
+                                <a href="mailto:<?= \Tracelabs\Core\View::escape($supportEmail) ?>"><?= \Tracelabs\Core\View::escape($supportEmail) ?></a>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </form>
@@ -424,25 +429,50 @@
                 <i class="bi bi-shield-lock-fill text-info me-1"></i> End-to-End Cryptographic Custody
             </div>
             <div class="col-md-3 col-6">
-                <i class="bi bi-lightning-charge-fill text-danger me-1"></i> 2-Hour Emergency Response SLA
+                <i class="bi bi-lightning-charge-fill text-danger me-1"></i> Priority Triage Requests
             </div>
             <div class="col-md-3 col-6">
-                <i class="bi bi-file-earmark-check-fill text-success me-1"></i> Court-Admissible Forensic Dossiers
+                <i class="bi bi-file-earmark-check-fill text-success me-1"></i> Reviewable Forensic Dossiers
             </div>
             <div class="col-md-3 col-6">
-                <i class="bi bi-hdd-network-fill text-warning me-1"></i> Zero-Knowledge On-Premises Ready
+                <i class="bi bi-hdd-network-fill text-warning me-1"></i> Isolated Workspace Design
             </div>
         </div>
     </div>
 </section>
 
+<section class="container py-4" id="privacy">
+    <div class="card p-4">
+        <h2 class="h5 fw-semibold">Privacy &amp; service information</h2>
+        <p class="text-secondary small">TraceLab is a forensic investigation project. The inquiry form stores your organization, contact email, selected objective and brief description in the application database for authorized intake review. Do not submit raw evidence, credentials, personal or confidential incident details via this public form. Use synthetic data for demonstrations.</p>
+        <p class="text-secondary small">The playground analyzes pasted text within your browser, whereas the authenticated workspace stores uploaded evidence records for analysis. Access is restricted to authorized accounts. A formal NDA, retention arrangements, legal admissibility and response times require separate agreement; this website does not promise a particular SLA or legal outcome.</p>
+        <p class="text-secondary small mb-0">For sign-in or account recovery assistance, select Account access / password recovery help in the inquiry form. Never share a password. Automated reset email is not configured.</p>
+    </div>
+</section>
+
 <script>
+const companyInput = document.getElementById('inq_company');
+const urgencyInput = document.getElementById('inq_urgency');
+const detailsInput = document.getElementById('inq_details');
+companyInput.addEventListener('input', function () {
+    companyInput.setCustomValidity(companyInput.value.trim().length < 2 ? 'Enter at least two non-space characters.' : '');
+});
+function validateInquiryDetails() {
+    const required = ['critical', 'insider', 'support'].includes(urgencyInput.value);
+    detailsInput.required = required;
+    detailsInput.setCustomValidity(required && detailsInput.value.trim().length < 10 ? 'Describe the request using at least 10 characters.' : '');
+}
+urgencyInput.addEventListener('change', validateInquiryDetails);
+detailsInput.addEventListener('input', validateInquiryDetails);
 async function handleInquirySubmit(event) {
     event.preventDefault();
     const form = document.getElementById('inquiryForm');
     const errBox = document.getElementById('inquiryErrorAlert');
     const errText = document.getElementById('inquiryErrorText');
     const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+    companyInput.setCustomValidity(companyInput.value.trim().length < 2 ? 'Enter at least two non-space characters.' : '');
+    validateInquiryDetails();
+    if (!form.reportValidity()) return;
 
     if (errBox) errBox.classList.add('d-none');
     if (submitBtn) submitBtn.disabled = true;
@@ -467,7 +497,7 @@ async function handleInquirySubmit(event) {
             window.tlToast({
                 type: 'success',
                 title: 'Inquiry Docket Logged',
-                message: 'Your confidential forensic briefing has been securely queued. Ref: ' + (data.docket_code || ''),
+                message: 'Inquiry recorded. Ref: ' + (data.docket_code || ''),
                 duration: 5000
             });
         }

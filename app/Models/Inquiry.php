@@ -13,12 +13,13 @@ class Inquiry
         if ($ready) {
             return;
         }
-        $flagFile = sys_get_temp_dir() . '/.tl_inq_ready_v2';
-        if (file_exists($flagFile)) {
+        $driver = Database::getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME);
+        // Cache only hosted PostgreSQL DDL, scoped to the actual database and migration version.
+        $flagFile = sys_get_temp_dir() . '/.tl_inq_ready_v3_' . hash('sha256', (string)(getenv('DATABASE_URL') ?: getenv('POSTGRES_URL')));
+        if ($driver === 'pgsql' && file_exists($flagFile)) {
             $ready = true;
             return;
         }
-        $driver = Database::getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME);
         if ($driver === 'pgsql') {
             Database::query(
                 "CREATE TABLE IF NOT EXISTS inquiries (
@@ -36,8 +37,8 @@ class Inquiry
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )"
             );
-            try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
-            try { Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+            Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS assigned_user_id INTEGER DEFAULT NULL");
+            Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS investigation_id INTEGER DEFAULT NULL");
             $ready = true;
             @file_put_contents($flagFile, '1');
             return;
@@ -59,16 +60,20 @@ class Inquiry
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )"
         );
-        try { Database::query("ALTER TABLE inquiries ADD COLUMN assigned_user_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
-        try { Database::query("ALTER TABLE inquiries ADD COLUMN investigation_id INTEGER DEFAULT NULL"); } catch (\Throwable $e) {}
+        $columns = array_column(Database::fetchAll("PRAGMA table_info(inquiries)"), 'name');
+        if (!in_array('assigned_user_id', $columns, true)) {
+            Database::query("ALTER TABLE inquiries ADD COLUMN assigned_user_id INTEGER DEFAULT NULL");
+        }
+        if (!in_array('investigation_id', $columns, true)) {
+            Database::query("ALTER TABLE inquiries ADD COLUMN investigation_id INTEGER DEFAULT NULL");
+        }
         $ready = true;
-        @file_put_contents($flagFile, '1');
     }
 
     public static function create(array $data): array
     {
         self::ensureTable();
-        $docketCode = '#INQ-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $docketCode = '#INQ-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(6)));
 
         Database::query(
             "INSERT INTO inquiries (docket_code, company, contact_email, urgency, sources, details, status)

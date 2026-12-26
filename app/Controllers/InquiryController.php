@@ -42,17 +42,26 @@ class InquiryController extends Controller
             $sources = '';
         }
 
-        $allowedUrgency = ['critical', 'insider', 'audit', 'enterprise'];
+        $allowedUrgency = ['critical', 'insider', 'audit', 'enterprise', 'support'];
         if (strlen($company) < 2 || strlen($company) > 160) {
             $this->json(['ok' => false, 'error' => 'Please enter a valid organization name (2–160 characters).'], 422);
             return;
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->json(['ok' => false, 'error' => 'Please enter a valid work email address.'], 422);
+        if (strlen($email) > 160 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->json(['ok' => false, 'error' => 'Please enter a valid contact email address.'], 422);
             return;
         }
         if (!in_array($urgency, $allowedUrgency, true)) {
             $this->json(['ok' => false, 'error' => 'Please select an engagement urgency level.'], 422);
+            return;
+        }
+
+        if (in_array($urgency, ['critical', 'insider', 'support'], true) && strlen($details) < 10) {
+            $this->json(['ok' => false, 'error' => 'Please provide at least 10 characters describing the issue, without passwords or sensitive evidence.'], 422);
+            return;
+        }
+        if (strlen($details) > 2000) {
+            $this->json(['ok' => false, 'error' => 'Please keep the description to 2000 characters or fewer.'], 422);
             return;
         }
 
@@ -71,20 +80,17 @@ class InquiryController extends Controller
         ], 201);
     }
 
-    private const INTAKE_ADMIN_ROLES = ['Lead Examiner', 'Faculty Evaluator', 'Admin'];
-
     private function requireIntakeAdmin(): ?int
     {
         $userId = $this->requireAuth();
         if ($userId === null) {
             return null;
         }
-        $role = (string)($_SESSION['user_role'] ?? '');
-        if (!in_array($role, self::INTAKE_ADMIN_ROLES, true)) {
+        if (!User::canAccessIntake($userId)) {
             http_response_code(403);
             $this->view('errors/403', [
                 'pageTitle' => '403 — Access Denied',
-                'message' => 'Intake Desk access is restricted to Lead Examiners and Administrators.'
+                'message' => 'Intake Desk access requires explicit administrator authorization.'
             ]);
             return null;
         }

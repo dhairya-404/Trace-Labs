@@ -21,8 +21,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <?php if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground')): ?>
+    <link rel="stylesheet" href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css">
+    <?php endif; ?>
     <link rel="stylesheet" href="/assets/css/style.css?v=22">
 </head>
 <body>
@@ -58,7 +61,10 @@
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/logs') ? 'active' : '' ?>" href="/logs">SIEM Formats</a>
                         </li>
-                    </ul>
+                                            <li class="nav-item">
+                            <a class="nav-link tl-nav-pill-link" href="/#inquire">Request investigation</a>
+                        </li>
+</ul>
 
                     <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
                         <button type="button" class="btn btn-sm tl-glass-pill tl-nav-icon-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
@@ -105,7 +111,7 @@
     </script>
     <?php endif; ?>
 
-    <main id="main-content" class="tl-enter">
+    <main id="main-content" tabindex="-1" class="tl-enter">
         <?= $content ?>
     </main>
 
@@ -140,7 +146,7 @@
                 </div>
             </div>
             <div class="border-top pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted" style="border-color: var(--border-color) !important;">
-                <span>&copy; 2026 TraceLab DFIR</span>
+                <span>&copy; 2026 TraceLab DFIR &bull; <a href="/#privacy">Privacy &amp; service information</a></span>
                 <span>PHP 8.3 MVC &bull; SQLite &bull; Isolation Forest ML</span>
             </div>
         </div>
@@ -149,11 +155,13 @@
     <!-- Toast notification container (motion.js ensures it if absent) -->
     <div id="tlToastContainer" class="tl-toast-container" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
+    <?php if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground')): ?>
+    <script src="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.js"></script>
+    <?php endif; ?>
     <script src="/assets/js/theme.js?v=4"></script>
     <script src="/assets/js/motion.js?v=3"></script>
-    <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
+    <script src="/assets/vendor/lenis-1.1.18/lenis.min.js" defer></script>
     <script>
     (function () {
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

@@ -11,7 +11,12 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                 <span class="font-mono small text-secondary">SHA-256: <code class="text-info"><?= \Tracelabs\Core\View::escape($importedSha256) ?></code></span>
             </div>
         </div>
-        <span class="tl-badge tl-badge-success">SHA-256 INTEGRITY VERIFIED</span>
+        <span class="tl-badge tl-badge-success">SHA-256 FINGERPRINT RECORDED</span>
+    </div>
+<?php endif; ?>
+<?php if (!empty($rejectedCount)): ?>
+    <div class="tl-callout tl-callout-danger mb-4" role="alert">
+        <?= (int)$rejectedCount ?> file(s) were rejected; other valid files were imported. Correct the rejected inputs before retrying. Do not re-upload accepted files.
     </div>
 <?php endif; ?>
 

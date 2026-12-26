@@ -26,6 +26,14 @@ class TimelineController extends Controller
 
         $events = Event::getByInvestigation($id, $filters);
         $files = Investigation::getFiles($id);
+        $providedDigest = (string)$request->get('sha256', '');
+        $importedSha256 = null;
+        foreach ($files as $file) {
+            if (preg_match('/^[a-f0-9]{64}$/', $providedDigest) && hash_equals((string)$file['sha256_hash'], $providedDigest)) {
+                $importedSha256 = $providedDigest;
+                break;
+            }
+        }
 
         $this->view('timeline/index', [
             'pageTitle' => "Timeline — {$investigation['title']}",
@@ -33,7 +41,8 @@ class TimelineController extends Controller
             'events' => $events,
             'files' => $files,
             'filters' => $filters,
-            'importedSha256' => $request->get('sha256')
+            'importedSha256' => $importedSha256,
+            'rejectedCount' => max(0, (int)$request->get('rejected', 0))
         ]);
     }
 

@@ -19,10 +19,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
     <?php if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/timeline')): ?>
-    <link href="https://unpkg.com/vis-timeline@7.7.3/styles/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
+    <link href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
     <?php endif; ?>
     <link rel="stylesheet" href="/assets/css/style.css?v=22">
 </head>
@@ -96,7 +96,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                                 Role Desk
                             </a>
                         </li>
-                        <?php if (in_array($_SESSION['user_role'] ?? '', ['Lead Examiner', 'Faculty Evaluator', 'Admin'], true)): ?>
+                        <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/inquiries') ? 'active' : '' ?>" href="/inquiries">
                                 Inquiries
@@ -147,16 +147,16 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
     <?php $reqUri = $_SERVER['REQUEST_URI'] ?? ''; ?>
     <?php if (str_contains($reqUri, '/timeline')): ?>
-    <script src="https://unpkg.com/vis-timeline@7.7.3/standalone/umd/vis-timeline-graph2d.min.js"></script>
+    <script src="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.js"></script>
     <?php endif; ?>
     <?php if (str_contains($reqUri, '/graph')): ?>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <script src="/assets/vendor/cytoscape-3.28.1/cytoscape.min.js"></script>
     <?php endif; ?>
     <?php if (preg_match('#^/investigations/\d+(\?.*)?$#', $reqUri) || str_contains($reqUri, '/desk/')): ?>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="/assets/vendor/chart.js-4.4.4/chart.umd.js"></script>
     <?php endif; ?>
 
     <script src="/assets/js/theme.js?v=6"></script>

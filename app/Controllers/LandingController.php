@@ -32,7 +32,7 @@ class LandingController extends Controller
             'target_swimlane' => 'Network Flows',
             'triage_rule' => 'RULE-02: Volumetric Egress Anomaly',
             'description' => 'Detect multi-gigabyte sensitive database egress streams, covert DNS tunneling, and outbound Command & Control beacons.',
-            'schema' => 'receive_time, src_ip, dst_ip, src_port, dst_port, app, bytes_sent, bytes_received, session_end_reason',
+            'schema' => 'receive_time, src_ip, dst_ip, dst_port, app, bytes_sent, bytes_received, session_end_reason',
             'anatomy' => 'Firewall traffic logs record bidirectional byte counters (bytes_sent vs. bytes_received). In typical user browsing, incoming bytes vastly exceed outgoing bytes. In data exfiltration events, this ratio violently flips: thousands of megabytes exit an internal file server towards an overseas cloud hosting provider or foreign IP over encrypted ports.',
             'sample_snippet' => "2026-11-07 03:00:15,10.0.1.50,198.51.100.44,443,ssl,45000,120000,aged-out\n2026-11-07 03:10:00,10.0.1.50,203.0.113.88,443,ssl,4800000000,45000,tcp-fin\n2026-11-07 03:25:00,10.0.1.50,203.0.113.88,443,ssl,120000,34000,aged-out"
         ],
@@ -47,7 +47,7 @@ class LandingController extends Controller
             'description' => 'Reconstruct high-frequency SSH password sprays, analyze automated botnet dictionary attacks, and track sudo privilege transitions.',
             'schema' => 'timestamp_iso, hostname, daemon, pid, message, user, remote_ip, port',
             'anatomy' => 'SSH authentication events in Linux records provide immediate visibility into password spraying and credential dictionary attacks. Repeated Failed password for invalid user messages clustered within seconds indicate automated tooling like Hydra or Medusa. An immediate Accepted password following bursts signifies a breached perimeter host.',
-            'sample_snippet' => "Nov 07 02:14:05 web01 sshd[14201]: Failed password for root from 198.51.100.44 port 49152 ssh2\nNov 07 02:14:22 web01 sshd[14205]: Failed password for admin from 198.51.100.44 port 49153 ssh2\nNov 07 02:14:41 web01 sshd[14210]: Failed password for deploy from 198.51.100.44 port 49154 ssh2\nNov 07 02:15:45 web01 sshd[14218]: Accepted password for admin from 198.51.100.44 port 49155 ssh2"
+            'sample_snippet' => "2026-11-07T02:14:05Z web01 sshd[14201]: Failed password for root from 198.51.100.44 port 49152 ssh2\n2026-11-07T02:14:22Z web01 sshd[14205]: Failed password for admin from 198.51.100.44 port 49153 ssh2\n2026-11-07T02:14:41Z web01 sshd[14210]: Failed password for deploy from 198.51.100.44 port 49154 ssh2\n2026-11-07T02:15:45Z web01 sshd[14218]: Accepted password for admin from 198.51.100.44 port 49155 ssh2"
         ],
         'apache-access-log-analyzer' => [
             'slug' => 'apache-access-log-analyzer',
@@ -78,7 +78,8 @@ class LandingController extends Controller
         $this->view('playground/index', [
             'pageTitle' => 'Interactive SIEM Log Playground — TraceLab',
             'metaDescription' => 'Free client-side security utility. Paste raw server or firewall logs to calculate instant SHA-256 evidence digests and render interactive chronological timeline swimlanes.',
-            'metaKeywords' => 'free log parser, log timeline generator, SHA256 log hash, forensic playground, DFIR tool, vis-timeline online'
+            'metaKeywords' => 'free log parser, log timeline generator, SHA256 log hash, forensic playground, DFIR tool, vis-timeline online',
+            'guideSample' => self::$articles[(string)$request->get('sample', '')]['sample_snippet'] ?? ''
         ], 'landing');
     }
 

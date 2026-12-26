@@ -12,6 +12,9 @@ $dbDriver = $databaseUrl !== '' ? 'pgsql' : 'sqlite';
 
 // Determine SQLite path (supports persistent local storage or serverless writable /tmp on Vercel)
 $sqlitePath = __DIR__ . '/../database/tracelabs.sqlite';
+if (!getenv('VERCEL') && getenv('APP_ENV') === 'test' && getenv('TRACELAB_SQLITE_PATH')) {
+    $sqlitePath = (string)getenv('TRACELAB_SQLITE_PATH');
+}
 if ($dbDriver === 'sqlite' && (getenv('VERCEL') || (!is_writable(dirname($sqlitePath)) && !is_writable($sqlitePath)))) {
     $tmpDb = sys_get_temp_dir() . '/tracelabs.sqlite';
     if (!file_exists($tmpDb) && file_exists($sqlitePath)) {

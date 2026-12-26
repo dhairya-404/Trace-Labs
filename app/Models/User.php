@@ -7,6 +7,35 @@ use Tracelabs\Core\Database;
 
 class User
 {
+    /** Demo identities are local/test fixtures only, never public-host credentials. */
+    public static function demoAccountsEnabled(): bool
+    {
+        return !getenv('VERCEL') && in_array(strtolower((string)getenv('APP_ENV')), ['development', 'test'], true)
+            && getenv('TRACELAB_ENABLE_DEMO_ACCOUNTS') === '1';
+    }
+
+    public static function isDemoIdentity(string $email): bool
+    {
+        $domain = strtolower(substr(strrchr($email, '@') ?: '', 1));
+        return in_array($domain, ['tracelab.local', 'tracelabs.local', 'mi6.gov'], true);
+    }
+
+    public static function canAccessIntake(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+        $user = self::findPublicById($userId);
+        if (!$user || (!self::demoAccountsEnabled() && self::isDemoIdentity((string)$user['email']))) {
+            return false;
+        }
+        // Public role preferences do not convey a permission. An administrator
+        // explicitly provisions a user ID through deployment configuration.
+        $ids = array_filter(array_map('trim', explode(',', (string)getenv('TRACELAB_INTAKE_ADMIN_USER_IDS'))),
+            static fn(string $id): bool => ctype_digit($id) && (int)$id > 0);
+        return in_array((string)$userId, $ids, true);
+    }
+
     public static function findByEmail(string $email): ?array
     {
         $clean = strtolower(trim($email));
@@ -34,8 +63,8 @@ class User
         // 1. Direct match by email or alias
         $user = self::findByEmail($id);
 
-        // 2. Shorthand username lookup (e.g. "analyst", "responder", "intel", "auditor", "admin")
-        if (!$user && !str_contains($id, '@')) {
+        // Shorthand aliases exist only in the explicitly enabled local demo.
+        if (self::demoAccountsEnabled() && !$user && !str_contains($id, '@')) {
             $aliases = [
                 'analyst' => 'analyst@tracelab.local',
                 'admin' => 'analyst@tracelab.local',
@@ -57,33 +86,10 @@ class User
             return null;
         }
 
-        // Known passkeys for resilient evaluation & serverless seeding
-        $knownKeys = [
-            'analyst@tracelab.local' => 'tracelab2026',
-            'analyst@tracelabs.local' => 'tracelab2026',
-            'responder@tracelab.local' => 'responder2026',
-            'responder@tracelabs.local' => 'responder2026',
-            'intel@tracelab.local' => 'intel2026',
-            'intel@tracelabs.local' => 'intel2026',
-            'auditor@tracelab.local' => 'auditor2026',
-            'auditor@tracelabs.local' => 'auditor2026',
-            'analyst@mi6.gov' => 'BondJamesBond.@007',
-            'q.branch@mi6.gov' => 'Gadgets&Telemetry#07',
-            'moneypenny@mi6.gov' => 'ClearanceLevel@Alpha9',
-            'm.director@mi6.gov' => 'Directorate@MI6#2026',
-        ];
-
-        $valid = password_verify($password, $user['password_hash']);
-        $userEmail = strtolower($user['email']);
-        if (!$valid && isset($knownKeys[$userEmail]) && $password === $knownKeys[$userEmail]) {
-            $valid = true;
-            try {
-                $newHash = password_hash($password, PASSWORD_DEFAULT);
-                Database::query("UPDATE users SET password_hash = :hash WHERE id = :id", ['hash' => $newHash, 'id' => $user['id']]);
-            } catch (\Throwable $e) {}
+        if (!self::demoAccountsEnabled() && self::isDemoIdentity((string)$user['email'])) {
+            return null;
         }
-
-        return $valid ? $user : null;
+        return password_verify($password, (string)$user['password_hash']) ? $user : null;
     }
 
     public static function create(array $data): int
@@ -111,88 +117,91 @@ class User
 
     public static function seedDefaultUser(): void
     {
+        if (!self::demoAccountsEnabled()) {
+            return;
+        }
         $users = [
             // Lead Investigator (both tracelab and tracelabs aliases)
             [
                 'name' => 'Lead Investigator',
                 'email' => 'analyst@tracelab.local',
-                'hash' => password_hash('tracelab2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'tracelab2026',
                 'role' => 'Lead Examiner'
             ],
             [
                 'name' => 'Lead Investigator',
                 'email' => 'analyst@tracelabs.local',
-                'hash' => password_hash('tracelab2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'tracelab2026',
                 'role' => 'Lead Examiner'
             ],
             // Incident Responder
             [
                 'name' => 'Alex Rivera',
                 'email' => 'responder@tracelab.local',
-                'hash' => password_hash('responder2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'responder2026',
                 'role' => 'Incident Responder'
             ],
             [
                 'name' => 'Alex Rivera',
                 'email' => 'responder@tracelabs.local',
-                'hash' => password_hash('responder2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'responder2026',
                 'role' => 'Incident Responder'
             ],
             // Threat Intel Analyst
             [
                 'name' => 'Dr. Maya Lin',
                 'email' => 'intel@tracelab.local',
-                'hash' => password_hash('intel2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'intel2026',
                 'role' => 'Threat Intel Analyst'
             ],
             [
                 'name' => 'Dr. Maya Lin',
                 'email' => 'intel@tracelabs.local',
-                'hash' => password_hash('intel2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'intel2026',
                 'role' => 'Threat Intel Analyst'
             ],
             // Legal Auditor
             [
                 'name' => 'Sarah Sterling, Esq.',
                 'email' => 'auditor@tracelab.local',
-                'hash' => password_hash('auditor2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'auditor2026',
                 'role' => 'Legal Auditor'
             ],
             [
                 'name' => 'Sarah Sterling, Esq.',
                 'email' => 'auditor@tracelabs.local',
-                'hash' => password_hash('auditor2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'auditor2026',
                 'role' => 'Legal Auditor'
             ],
             // MI6 Demo Accounts (Isolated Detective's Desks)
             [
                 'name' => 'James Bond (007)',
                 'email' => 'analyst@mi6.gov',
-                'hash' => password_hash('BondJamesBond.@007', PASSWORD_DEFAULT),
+                'fixture_password' => 'BondJamesBond.@007',
                 'role' => 'Lead Examiner'
             ],
             [
                 'name' => 'Q (Quartermaster)',
                 'email' => 'q.branch@mi6.gov',
-                'hash' => password_hash('Gadgets&Telemetry#07', PASSWORD_DEFAULT),
+                'fixture_password' => 'Gadgets&Telemetry#07',
                 'role' => 'Threat Intel Analyst'
             ],
             [
                 'name' => 'Eve Moneypenny',
                 'email' => 'moneypenny@mi6.gov',
-                'hash' => password_hash('ClearanceLevel@Alpha9', PASSWORD_DEFAULT),
+                'fixture_password' => 'ClearanceLevel@Alpha9',
                 'role' => 'Incident Responder'
             ],
             [
                 'name' => 'M (Director)',
                 'email' => 'm.director@mi6.gov',
-                'hash' => password_hash('Directorate@MI6#2026', PASSWORD_DEFAULT),
+                'fixture_password' => 'Directorate@MI6#2026',
                 'role' => 'Faculty Evaluator'
             ]
         ];
 
         foreach ($users as $u) {
-            $existing = Database::fetch("SELECT id FROM users WHERE LOWER(email) = :email", ['email' => strtolower($u['email'])]);
+            $existing = Database::fetch("SELECT id, password_hash FROM users WHERE LOWER(email) = :email", ['email' => strtolower($u['email'])]);
             if (!$existing) {
                 try {
                     Database::query(
@@ -201,11 +210,17 @@ class User
                         [
                             'name' => $u['name'],
                             'email' => $u['email'],
-                            'hash' => $u['hash'],
+                            'hash' => password_hash($u['fixture_password'], PASSWORD_DEFAULT),
                             'role' => $u['role']
                         ]
                     );
                 } catch (\Throwable $e) {}
+            } elseif (!password_verify($u['fixture_password'], (string)$existing['password_hash'])) {
+                // Only local disposable demo fixtures are reset; hosted users never enter this method.
+                Database::query("UPDATE users SET password_hash = :hash WHERE id = :id", [
+                    'hash' => password_hash($u['fixture_password'], PASSWORD_DEFAULT),
+                    'id' => $existing['id'],
+                ]);
             }
         }
     }

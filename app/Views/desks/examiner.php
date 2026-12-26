@@ -2,12 +2,14 @@
     <div>
         <span class="tl-eyebrow"><i class="bi bi-shield-shaded" aria-hidden="true"></i> Lead Examiner &bull; Command &amp; Provenance Desk</span>
         <h1 class="tl-page-title">Evidence Custody &amp; Case Command</h1>
-        <p class="tl-page-subtitle">Oversee multi-source evidence intake, verify SHA-256 chain of custody, and dispatch incoming investigations.</p>
+        <p class="tl-page-subtitle">Oversee multi-source evidence intake, verify SHA-256 chain of custody, and review incoming investigations when authorized.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
         <a href="/inquiries" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-inbox" aria-hidden="true"></i> Intake Queue (<?= (int)($inquiryCounts['NEW'] ?? 0) ?> New)
         </a>
+        <?php endif; ?>
         <a href="/investigations/create" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> New Investigation
         </a>
@@ -27,12 +29,14 @@
             <div class="metric-value text-info" data-count="<?= count($files) ?>"><?= count($files) ?></div>
         </div>
     </div>
+    <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
     <div class="col-6 col-md-3">
         <div class="metric-tile">
             <div class="metric-label">New Inquiries</div>
             <div class="metric-value text-warning" data-count="<?= (int)($inquiryCounts['NEW'] ?? 0) ?>"><?= (int)($inquiryCounts['NEW'] ?? 0) ?></div>
         </div>
     </div>
+    <?php endif; ?>
     <div class="col-6 col-md-3">
         <div class="metric-tile">
             <div class="metric-label">Custody Standard</div>

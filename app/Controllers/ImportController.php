@@ -101,7 +101,7 @@ class ImportController extends Controller
         RuleEngine::analyze($id);
         MLServiceClient::scoreInvestigation($id);
 
-        $this->redirect("/investigations/{$id}/timeline?imported={$processed}&sha256=" . urlencode($lastSha256));
+        $this->redirect("/investigations/{$id}/timeline?imported={$processed}&rejected=" . count($errors) . "&sha256=" . urlencode($lastSha256));
     }
 
     /**

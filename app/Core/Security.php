@@ -11,10 +11,32 @@ class Security
     private static function sessionSecret(): string
     {
         $envSecret = getenv('APP_SECRET');
-        if (is_string($envSecret) && $envSecret !== '') {
+        if (is_string($envSecret) && strlen($envSecret) >= 32) {
             return $envSecret;
         }
-        return hash('sha256', __DIR__ . '::' . (string)(getenv('VERCEL_PROJECT_ID') ?: 'tracelab-serverless-session'));
+        // Serverless instances need a stable, cryptographically random secret.
+        // Never derive one from public project paths or identifiers.
+        static $secret = null;
+        if ($secret !== null) {
+            return $secret;
+        }
+        $scope = (string)getenv('VERCEL_PROJECT_ID') . ':' . (string)getenv('VERCEL_ENV');
+        $key = 'session_v2_' . hash('sha256', $scope);
+        $db = Database::getConnection();
+        $db->exec("CREATE TABLE IF NOT EXISTS app_runtime_secrets (secret_key VARCHAR(96) PRIMARY KEY, secret_value VARCHAR(128) NOT NULL)");
+        $stmt = $db->prepare("SELECT secret_value FROM app_runtime_secrets WHERE secret_key = :key");
+        $stmt->execute(['key' => $key]);
+        $value = $stmt->fetchColumn();
+        if (!is_string($value)) {
+            $insert = $db->prepare("INSERT INTO app_runtime_secrets (secret_key, secret_value) VALUES (:key, :value) ON CONFLICT (secret_key) DO NOTHING");
+            $insert->execute(['key' => $key, 'value' => bin2hex(random_bytes(32))]);
+            $stmt->execute(['key' => $key]);
+            $value = $stmt->fetchColumn();
+        }
+        if (!is_string($value) || strlen($value) < 32) {
+            throw new \RuntimeException('Secure session configuration is unavailable.');
+        }
+        return $secret = $value;
     }
 
     private static function isServerlessCookieMode(): bool
@@ -65,7 +87,9 @@ class Security
 
     public static function ensureSession(): void
     {
-        if (self::isServerlessCookieMode()) {
+        static $cookieRestored = false;
+        if (self::isServerlessCookieMode() && !$cookieRestored) {
+            $cookieRestored = true;
             if (!isset($_SESSION) || !is_array($_SESSION)) {
                 $_SESSION = [];
             }
@@ -80,7 +104,7 @@ class Security
                     }
                 }
             }
-        } elseif (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        } elseif (!self::isServerlessCookieMode() && session_status() === PHP_SESSION_NONE && !headers_sent()) {
             $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || (($_SERVER['SERVER_PORT'] ?? null) == 443)
                 || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

@@ -2,7 +2,7 @@
     <div>
         <span class="tl-eyebrow"><i class="bi bi-journal-check text-success" aria-hidden="true"></i> Legal Auditor &bull; Compliance &amp; Audit Desk</span>
         <h1 class="tl-page-title">Provenance Audit &amp; Dossier Exports</h1>
-        <p class="tl-page-subtitle">Verify SHA-256 non-repudiation, inspect Isolation Forest ML validation benchmarks, and export court-ready dossiers.</p>
+        <p class="tl-page-subtitle">Inspect SHA-256 evidence fingerprints, inspect Isolation Forest ML validation benchmarks, and export review-ready dossiers.</p>
     </div>
     <a href="/investigations" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-folder2-open" aria-hidden="true"></i> All Workspaces

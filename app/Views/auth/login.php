@@ -55,10 +55,10 @@ $old = $old ?? [];
             <?php endif; ?>
 
             <div class="mb-3">
-                <label for="email" class="form-label-mono">Analyst Identity / Email</label>
+                <label for="email" class="form-label-mono">Email address</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
-                    <input type="text"
+                    <input type="<?= \Tracelabs\Models\User::demoAccountsEnabled() ? 'text' : 'email' ?>"
                            class="form-control"
                            id="email"
                            name="email"
@@ -66,13 +66,13 @@ $old = $old ?? [];
                            placeholder="analyst@organization.com"
                            required
                            autofocus
-                           autocomplete="off">
+                           autocomplete="username">
                 </div>
             </div>
 
             <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label for="password" class="form-label-mono mb-0">Security Passkey</label>
+                    <label for="password" class="form-label-mono mb-0">Password</label>
                     <span class="text-muted font-mono" style="font-size: 0.7rem;">Encrypted Entry</span>
                 </div>
                 <div class="input-group">
@@ -81,9 +81,9 @@ $old = $old ?? [];
                            class="form-control"
                            id="password"
                            name="password"
-                           placeholder="Enter security passkey..."
+                           placeholder="Enter password..."
                            required
-                           autocomplete="new-password">
+                           autocomplete="current-password">
                     <button type="button"
                             class="btn btn-outline-secondary"
                             onclick="togglePassword('password', 'eyeIcon')"
@@ -95,12 +95,7 @@ $old = $old ?? [];
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="rememberMe">
-                    <label class="form-check-label text-secondary small" for="rememberMe">
-                        Remember workstation
-                    </label>
-                </div>
+                <a href="/#inquire" class="small text-info">Need help signing in?</a>
                 <span class="tl-badge">
                     <i class="bi bi-shield-check text-success" aria-hidden="true"></i>Zero Trust
                 </span>
@@ -161,7 +156,7 @@ $old = $old ?? [];
             </div>
 
             <div class="mb-2">
-                <label for="reg_role" class="form-label-mono">Analyst Role</label>
+                <label for="reg_role" class="form-label-mono">Workspace role (display preference)</label>
                 <select class="form-select form-select-sm font-mono" id="reg_role" name="role">
                     <?php
                     $selectedRole = $old['role'] ?? 'Investigator';
@@ -171,11 +166,12 @@ $old = $old ?? [];
                         <option value="<?= $r ?>" <?= $selectedRole === $r ? 'selected' : '' ?>><?= $r ?></option>
                     <?php endforeach; ?>
                 </select>
+                <small class="text-secondary">This selects your workspace view only; privileged access is granted separately.</small>
             </div>
 
             <div class="row g-3 mb-3">
                 <div class="col-sm-6">
-                    <label for="reg_password" class="form-label-mono">Passkey</label>
+                    <label for="reg_password" class="form-label-mono">Password</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
                         <input type="password"
@@ -198,14 +194,14 @@ $old = $old ?? [];
                 </div>
 
                 <div class="col-sm-6">
-                    <label for="reg_password_confirm" class="form-label-mono">Confirm Passkey</label>
+                    <label for="reg_password_confirm" class="form-label-mono">Confirm password</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
                         <input type="password"
                                class="form-control"
                                id="reg_password_confirm"
                                name="password_confirm"
-                               placeholder="Re-enter passkey..."
+                               placeholder="Re-enter password..."
                                minlength="8"
                                required
                                autocomplete="new-password">

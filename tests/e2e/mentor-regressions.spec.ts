@@ -1,0 +1,118 @@
+import {test, expect} from '@playwright/test';
+import {createHash, randomUUID} from 'node:crypto';
+
+const header = 'timestamp,account,ip_address,action,status';
+const valid = header + '\n2026-11-07 02:14:05,qa,192.0.2.10,login_failed,failed';
+test.describe('mentor demo regression', () => {
+  test('public playground validates, resets, hashes exact input, and retains custom text', async ({page}) => {
+    await page.goto('/playground');
+    await expect(page.locator('#statEventsCount')).toHaveText('7');
+    await expect(page.locator('#playgroundTimeline .vis-item')).not.toHaveCount(0);
+    await page.getByRole('button', {name:'Exfiltration'}).click();
+    await expect(page.locator('#statEventsCount')).toHaveText('3');
+    await page.getByRole('button', {name:'Clean Normal'}).click();
+    await expect(page.locator('#statEventsCount')).toHaveText('5');
+    await expect(page.locator('#statThreatsCount')).toHaveText('0');
+    const raw = page.locator('#rawLogInput');
+    await raw.fill(valid+'\n');
+    await expect(page.locator('#parseStatus')).toHaveText('Input changed');
+    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
+    await expect(page.locator('#playgroundSha256')).toHaveText(createHash('sha256').update(valid+'\n').digest('hex'));
+    await expect(page.locator('#statEventsCount')).toHaveText('1');
+    await page.getByRole('button',{name:'Fit All'}).click();
+    page.once('dialog',dialog=>dialog.dismiss());
+    await page.getByRole('button',{name:'Brute Force'}).click();
+    await expect(raw).toHaveValue(valid+'\n');
+    await raw.fill(header);
+    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
+    await expect(page.locator('#parseStatus')).toHaveText('No valid events');
+    await expect(page.locator('#statEventsCount')).toHaveText('0');
+    await expect(page.locator('#parseFeedback')).toContainText('No event records');
+    await raw.fill(header+'\n2026-02-30 01:00:00,qa,192.0.2.10,login_success,success');
+    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
+    await expect(page.locator('#parseFeedback')).toContainText('Invalid calendar date');
+    await raw.fill(header+'\n2026-11-07 02:14:05,"Doe, Jane",192.0.2.10,login_success,success');
+    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
+    await expect(page.locator('#statEventsCount')).toHaveText('1');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'Clear',exact:true}).click();
+    await expect(page.locator('#parseStatus')).toHaveText('Waiting for input');
+    await expect(raw).toHaveValue('');
+  });
+  test('all published guide samples render all events', async ({page}) => {
+    for (const [slug,n] of [['windows-event-4624-logon-analyzer',5],['palo-alto-traffic-exfiltration-timeline',3],['ssh-auth-log-brute-force-visualizer',4],['apache-access-log-analyzer',3]] as const) {
+      await page.goto('/logs/'+slug);
+      await page.getByRole('link',{name:'Open Playground'}).click();
+      await expect(page.locator('#parseStatus')).toContainText('SHA-256 computed');
+      await expect(page.locator('#statEventsCount')).toHaveText(String(n));
+      await expect(page.locator('#playgroundTimeline .vis-item')).not.toHaveCount(0);
+    }
+  });
+  test('inquiry validation and successful isolated submission', async ({page}) => {
+    await page.goto('/#inquire');
+    await expect(page.getByRole('link',{name:'Request investigation'}).first()).toBeVisible();
+    await page.locator('#inq_company').fill('   ');
+    await page.locator('#inq_email').fill('not-an-email');
+    await page.locator('#inq_urgency').selectOption('critical');
+    await page.locator('#inquiryForm button[type=submit]').click();
+    await expect(page.locator('#inq_company')).toHaveJSProperty('validationMessage','Enter at least two non-space characters.');
+    await page.locator('#inq_company').fill('QA synthetic client');
+    await page.locator('#inq_email').fill('qa@example.test');
+    await page.locator('#inquiryForm button[type=submit]').click();
+    await expect(page.locator('#inq_details')).toHaveJSProperty('validationMessage','Describe the request using at least 10 characters.');
+    await page.locator('#inq_details').fill('Synthetic QA inquiry only; no real incident.');
+    await page.getByRole('checkbox',{name:'Windows Event Logs'}).check();
+    await page.locator('#inquiryForm button[type=submit]').click();
+    await expect(page.locator('#inquirySuccessState')).toBeVisible();
+    await expect(page.locator('#inquiryRefCode')).toContainText('#INQ-');
+  });
+  test('register, import, timeline, graph, detections, report and sign out using isolated fixture', async ({page}) => {
+    const email='qa-'+randomUUID()+'@example.test', password='QA-'+randomUUID();
+    await page.goto('/register');
+    await page.locator('#reg_name').fill('QA synthetic user');
+    await page.locator('#reg_email').fill(email);
+    await page.locator('#reg_role').selectOption('Lead Examiner');
+    await page.locator('#reg_password').fill(password);
+    await page.locator('#reg_password_confirm').fill(password);
+    await page.locator('form[action="/register"] button[type=submit]').click();
+    await page.waitForURL('**/investigations/**/import*');
+    const id=Number(new URL(page.url()).pathname.split('/')[2]);
+    expect(id).toBeGreaterThan(0);
+    await page.locator('#log_file').setInputFiles({name:'qa.csv',mimeType:'text/csv',buffer:Buffer.from(valid)});
+    await page.waitForURL('**/timeline?imported=*');
+    const report=await page.request.get('/investigations/'+id+'/report/json');
+    expect(report.status()).toBe(200);
+    const data=await report.json();
+    expect(data.summary_metrics.total_events_normalized).toBe(1);
+    expect(data.evidence_files[0].sha256_hash).toBe(createHash('sha256').update(valid).digest('hex'));
+    for (const route of ['graph','timeline','detections','report']) {
+      const response=await page.goto('/investigations/'+id+'/'+route); expect(response?.status()).toBe(200);
+    }
+    const forbidden=await page.goto('/inquiries');
+    expect(forbidden?.status()).toBe(403);
+    await page.goto('/logout');
+    await page.goto('/login');
+    await page.locator('#email').fill(email);
+    await page.locator('#password').fill('wrong-'+password);
+    await page.locator('form[action="/login"] button[type=submit]').click();
+    await expect(page.getByRole('alert')).toContainText('Invalid');
+    await page.locator('#password').fill(password);
+    await page.locator('form[action="/login"] button[type=submit]').click();
+    await page.waitForURL('**/investigations**');
+    await page.goto('/logout');
+    await page.goto('/investigations');
+    expect(page.url()).toContain('/login');
+  });
+  test('narrow mobile pages fit and theme toggles', async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    for(const route of ['/','/playground','/logs','/login','/register']) {
+      await page.goto(route);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),route).toBe(true);
+    }
+    await page.goto('/');
+    await page.getByRole('button',{name:'Toggle navigation'}).click();
+    const pre=await page.locator('html').getAttribute('data-theme');
+    await page.getByRole('button',{name:'Toggle light or dark theme'}).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme',pre!);
+  });
+});

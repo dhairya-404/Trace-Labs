@@ -2,19 +2,24 @@ name: TraceLabs CI
 
 on:
   push:
-    branches: [ main, master, upgrade/tracelabs-v2 ]
+    branches: [ main, master, staging, upgrade/tracelabs-v2 ]
   pull_request:
 
 jobs:
   test-pipeline-and-e2e:
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      TRACELAB_ENABLE_DEMO_ACCOUNTS: '1'
+      TRACELAB_SQLITE_PATH: ${{ runner.temp }}/tracelabs-ci.sqlite
+
     steps:
       - uses: actions/checkout@v4
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_sqlite, sqlite3, curl
+          extensions: pdo_sqlite, sqlite3, curl, simplexml
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -26,6 +31,10 @@ jobs:
           python -m uvicorn main:app --app-dir ml_service --host 127.0.0.1 --port 8001 &
           php -S 127.0.0.1:8080 -t public &
           sleep 3
+      - name: Lint PHP
+        run: find app config public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run Playground Unit Tests
+        run: node --test tests/unit/playground.test.cjs
       - name: Run PHP Pipeline Test
         run: php tests/test_pipeline.php
       - name: Install & Run Playwright E2E

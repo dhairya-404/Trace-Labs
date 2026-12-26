@@ -1,6 +1,8 @@
 # Environment & Dependencies
 .env
 vendor/
+!/public/assets/vendor/
+!/public/assets/vendor/**
 node_modules/
 
 # Python Cache & Virtual Environments

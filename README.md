@@ -202,7 +202,7 @@ python ml_service/standalone_server.py
 ### Step 3: Start the PHP Web Application
 In a separate terminal, launch PHP's built-in development server from the repository root:
 ```bash
-php -S localhost:8000 -t public
+APP_ENV=development TRACELAB_ENABLE_DEMO_ACCOUNTS=1 php -S localhost:8000 -t public
 ```
 
 ### Step 4: Access the Forensic Workbench
@@ -211,9 +211,9 @@ Open your web browser and navigate to:
 http://localhost:8000
 ```
 
-#### Default Analyst Clearance Credentials:
+#### Disposable local demo credentials only:
 - **Analyst ID:** `analyst@tracelab.local`
-- **Clearance Key:** `tracelab2026`
+- **Demo password:** `tracelab2026`
 
 ---
 
@@ -224,7 +224,7 @@ Follow this structured workflow during project demonstrations, committee evaluat
 1. **Intake & Cryptographic Chain of Custody (Minute 1):**
    - Click **"Start New Investigation"** and label the workspace `Incident Alpha: Multi-Stage Threat`.
    - Under the quick-demo buttons, click **"Load Scenario 1 (Brute Force)"**.
-   - Direct the examiners' attention to the computed **SHA-256 Digital Fingerprint**. Explain how this guarantees that raw evidentiary logs cannot be modified post-seizure without detection.
+   - Direct the examiners' attention to the computed **SHA-256 Digital Fingerprint**. Explain that comparing the original file’s SHA-256 against the recorded digest detects byte-level changes; it does not establish authenticity or legal admissibility by itself.
 
 2. **Temporal Reconstruction on the Unified Timeline (Minute 2):**
    - Navigate to **"2. Timeline"**.
@@ -260,3 +260,22 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 **Dhairya Patel** ([@dhairya-404](https://github.com/dhairya-404))  
 *Capstone Project — 6th Semester Computer Science & Cybersecurity*  
 *TraceLabs Core Research & Development*
+
+
+## Mentor-demo staging verification
+
+Hosted deployments disable the built-in public demo identities and use real account registration. The selectable analyst role is a workspace preference, not an access grant. Set the following in the **staging/preview environment only**, as appropriate:
+
+- A unique APP_SECRET of at least 32 random characters (or the server will persist a random secret per deployment scope in its database). Existing hosted sessions may require signing in again.
+- TRACELAB_INTAKE_ADMIN_USER_IDS: comma-separated existing, verified user IDs approved by the project owner for confidential inquiry access. Default is no intake access. Do not use public demo identities. If the desk is part of the demo, provision a dedicated real test operator with a strong password and explicitly authorize its ID.
+- TRACELAB_CONTACT_EMAIL: a genuine approved project/business contact address. If unset the website uses its contact form and makes no response-time or NDA guarantees. Automated email password reset requires a configured delivery provider; the site offers an explicit manual account access request instead.
+
+The playground hashes the exact text present in the textarea; the private import workspace hashes original uploaded bytes. Missing or invalid timestamps are rejected rather than replaced with the current clock. Zone-less full timestamps are UTC. Yearless syslog in the playground needs an explicit year; private imports require an explicit full timestamp. CSV physical starting line numbers and NDJSON source lines are recorded; structured JSON/XML uses a record index. Partial public parses explicitly report rejected records, and imports reject entire malformed files without partial database writes.
+
+For local regression checks use a disposable database; never point the test commands at a production connection:
+
+    npm ci
+    npm test
+    APP_ENV=test TRACELAB_ENABLE_DEMO_ACCOUNTS=1 TRACELAB_SQLITE_PATH=/tmp/tracelab-test.sqlite php tests/test_pipeline.php
+
+Start the local app on port 8080 with those test-only environment variables, install Playwright Chromium and run npm run test:e2e. The GitHub Actions workflow checks staging pushes. The Python ML service runs locally on port 8001; hosted deployments without a connected live ML service use the explicitly labelled heuristic fallback. Do not present fallback results as live Isolation Forest predictions.

@@ -39,10 +39,10 @@
             <div class="card p-4 my-4">
                 <h3 class="h6 fw-semibold mb-2">Test this format in the playground</h3>
                 <p class="small text-secondary mb-3">
-                    Paste the snippet into the client-side playground for real-time SHA-256 fingerprinting and timeline swimlanes.
+                    Open the snippet directly in the client-side playground for real-time SHA-256 fingerprinting and timeline swimlanes.
                 </p>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a href="/playground" class="btn btn-primary btn-sm">
+                    <a href="/playground?sample=<?= rawurlencode($article['slug']) ?>" class="btn btn-primary btn-sm">
                         <i class="bi bi-play-circle" aria-hidden="true"></i> Open Playground
                     </a>
                     <a href="/login" class="btn btn-outline-secondary btn-sm">

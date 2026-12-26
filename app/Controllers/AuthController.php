@@ -82,7 +82,8 @@ class AuthController extends Controller
         }
 
         User::seedDefaultUser();
-        $user = User::authenticate($email, $password);
+        $validIdentifier = filter_var($email, FILTER_VALIDATE_EMAIL) !== false || (User::demoAccountsEnabled() && preg_match('/^[a-z]+$/i', $email));
+        $user = $validIdentifier && $password !== '' ? User::authenticate($email, $password) : null;
 
         if ($user) {
             Security::resetRateLimit($bucket);
@@ -107,7 +108,7 @@ class AuthController extends Controller
         $this->view('auth/login', [
             'pageTitle' => 'Sign In — TraceLab',
             'mode' => 'login',
-            'error' => 'Invalid analyst identity or security passkey. Please verify your credentials.',
+            'error' => 'Invalid analyst identity or password. Please verify your credentials.',
             'registerError' => null,
             'old' => ['email' => $email],
             'next' => Security::isSafeRedirectPath($next) ? $next : ''
@@ -156,12 +157,12 @@ class AuthController extends Controller
         $error = null;
         if (strlen($name) < 2 || strlen($name) > 80) {
             $error = 'Please enter your full name or badge alias (2–80 characters).';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || User::isDemoIdentity($email)) {
             $error = 'Please provide a valid email address.';
         } elseif (strlen($password) < 8) {
-            $error = 'Security passkey must be at least 8 characters long.';
+            $error = 'Password must be at least 8 characters long.';
         } elseif ($password !== $passwordConfirm) {
-            $error = 'Security passkeys do not match. Please re-enter them.';
+            $error = 'Passwords do not match. Please re-enter them.';
         } elseif (User::findByEmail($email) !== null) {
             $error = 'An account with this email already exists. Please sign in instead.';
         }

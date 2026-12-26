@@ -8,6 +8,7 @@ use Tracelabs\Core\Database;
 use Tracelabs\Core\Request;
 use Tracelabs\Models\Inquiry;
 use Tracelabs\Models\Investigation;
+use Tracelabs\Models\User;
 use Tracelabs\Services\MLServiceClient;
 
 class RoleDeskController extends Controller
@@ -32,7 +33,7 @@ class RoleDeskController extends Controller
              LIMIT 25",
             ['uid' => $userId]
         );
-        $inquiryCounts = Inquiry::countsByStatus();
+        $inquiryCounts = User::canAccessIntake($userId) ? Inquiry::countsByStatus() : [];
 
         $this->view('desks/examiner', [
             'pageTitle' => 'Command & Provenance Desk — Lead Examiner',

@@ -11,9 +11,12 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <h1 class="tl-page-title"><?= \Tracelabs\Core\View::escape($_SESSION['user_name'] ?? 'Analyst') ?>'s Desk</h1>
         <p class="tl-page-subtitle"><?= \Tracelabs\Core\View::escape($roleProfile['mission']) ?></p>
     </div>
-    <a href="/investigations/create" class="btn btn-primary">
-        <i class="bi bi-plus-lg" aria-hidden="true"></i> New Investigation
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" id="startOnboardingBtn" class="btn btn-outline-secondary">Help &amp; Tour</button>
+        <a href="/investigations/create" class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> New Investigation
+        </a>
+    </div>
 </div>
 
 <?php if (!empty($assignedInquiries)): ?>
@@ -162,3 +165,44 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
+
+<dialog id="onboardingPopover" class="card p-4" style="width:min(90vw, 32rem); color:var(--bs-body-color); background:var(--bs-body-bg);" aria-labelledby="onboardingTitle">
+    <p class="small font-mono text-secondary" id="onboardingProgress" aria-live="polite">Step 1 of 7</p>
+    <h2 class="h5" id="onboardingTitle">Welcome</h2>
+    <p id="onboardingText" class="text-secondary"></p>
+    <div class="d-flex gap-2 justify-content-between">
+        <button type="button" id="onboardingSkipBtn" class="btn btn-outline-secondary">Close tour</button>
+        <button type="button" id="onboardingNextBtn" class="btn btn-primary">Next</button>
+    </div>
+</dialog>
+<style>
+#onboardingPopover:not([open]) { display:none; }
+#onboardingPopover::backdrop { background:rgba(0,0,0,.65); }
+</style>
+<script>
+(function(){
+    const steps=[
+        ['Workspaces','Start a new investigation or open your private desk.'],
+        ['Evidence intake','Upload synthetic CSV or JSON data. Each file receives a SHA-256 fingerprint.'],
+        ['Timeline','Inspect UTC-normalized event times and use search or swimlanes.'],
+        ['Entity graph','Look at relationships between accounts, IP addresses and devices.'],
+        ['Detection','Review rule flags and anomaly scores as indicators, not proof.'],
+        ['Report','Inspect and export the report, including source provenance.'],
+        ['Safety and sign out','Use only authorized data; sign out after completing your session.']
+    ];
+    const dialog=document.getElementById('onboardingPopover');
+    const launch=document.getElementById('startOnboardingBtn');
+    const next=document.getElementById('onboardingNextBtn');
+    let index=0;
+    function render(){
+        document.getElementById('onboardingTitle').textContent=steps[index][0];
+        document.getElementById('onboardingText').textContent=steps[index][1];
+        document.getElementById('onboardingProgress').textContent='Step '+(index+1)+' of '+steps.length;
+        next.textContent=index===steps.length-1?'Finish':'Next';
+    }
+    launch.addEventListener('click',()=>{index=0;render();dialog.showModal();});
+    next.addEventListener('click',()=>{if(index===steps.length-1){dialog.close();}else{index++;render();}});
+    document.getElementById('onboardingSkipBtn').addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>launch.focus());
+})();
+</script>

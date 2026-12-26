@@ -18,6 +18,9 @@ class LogNormalizer
         }
 
         $fileContent = file_get_contents($filePath);
+        if ($fileContent === false || $fileContent === '') {
+            throw new \RuntimeException('The evidence file is empty or unreadable.');
+        }
         $sha256 = hash('sha256', $fileContent);
         $fileSize = filesize($filePath);
         $extension = strtolower(pathinfo($originalFilename, PATHINFO_EXTENSION));
@@ -43,33 +46,50 @@ class LogNormalizer
             $parsedRecords = self::parseCsv($filePath);
         }
 
-        // 2. Register raw file record
-        $fileId = self::registerRawFile($investigationId, $originalFilename, $extension, $sha256, $fileSize);
-
-        // 3. Normalize each record into unified event schema
+        // Validate every record before creating any evidence or events.
         $normalizedEvents = [];
-        $lineNumber = 1;
-
-        foreach ($parsedRecords as $record) {
-            $norm = self::normalizeSingleRecord($record);
+        foreach ($parsedRecords as $index => $record) {
+            $lineNumber = is_array($record) ? ($record['__source_line'] ?? $index + 1) : $index + 1;
+            if (!is_array($record)) {
+                throw new \RuntimeException("Invalid event record {$lineNumber}: expected an object.");
+            }
+            unset($record['__source_line']);
+            try {
+                $norm = self::normalizeSingleRecord($record);
+            } catch (\RuntimeException $e) {
+                throw new \RuntimeException("Record {$lineNumber}: " . $e->getMessage());
+            }
             $norm['investigation_id'] = $investigationId;
-            $norm['file_id'] = $fileId;
-            $norm['raw_line_number'] = $lineNumber++;
-            $norm['raw_data_json'] = json_encode($record, JSON_UNESCAPED_SLASHES);
-
-            $eventId = self::insertEvent($norm);
-            $norm['id'] = $eventId;
+            $norm['raw_line_number'] = $lineNumber;
+            $norm['raw_data_json'] = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
             $normalizedEvents[] = $norm;
-
-            // 4. Extract Entities & Build Entity Graph Links
-            self::extractEntitiesAndLinks($investigationId, $eventId, $norm);
+        }
+        if (empty($normalizedEvents)) {
+            throw new \RuntimeException('No valid events found.');
         }
 
-        // Update raw_file count
-        Database::query("UPDATE raw_files SET raw_event_count = :count WHERE id = :id", [
-            'count' => count($normalizedEvents),
-            'id' => $fileId
-        ]);
+        // Write the complete manifest/events/links together, or leave no partial evidence.
+        $db = Database::getConnection();
+        $db->beginTransaction();
+        try {
+            $fileId = self::registerRawFile($investigationId, $originalFilename, $extension, $sha256, $fileSize);
+            foreach ($normalizedEvents as &$norm) {
+                $norm['file_id'] = $fileId;
+                $norm['id'] = self::insertEvent($norm);
+                self::extractEntitiesAndLinks($investigationId, $norm['id'], $norm);
+            }
+            unset($norm);
+            Database::query("UPDATE raw_files SET raw_event_count = :count WHERE id = :id", [
+                'count' => count($normalizedEvents),
+                'id' => $fileId
+            ]);
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
 
         return [
             'file_id' => $fileId,
@@ -102,20 +122,33 @@ class LogNormalizer
             throw new \RuntimeException('Unable to read uploaded CSV file.');
         }
 
-        $headers = fgetcsv($handle);
+        $headers = fgetcsv($handle, 0, ',', '"', '');
         if (!$headers || count(array_filter($headers, fn($h) => trim((string)$h) !== '')) === 0) {
             fclose($handle);
             throw new \RuntimeException('The uploaded CSV file is empty or missing a header row. Expected columns: timestamp, account, ip_address, device_id, action, status, details.');
         }
 
+        // Recognize the two documented headerless SIEM CSV layouts without losing row 1.
+        $firstRecord = null;
+        if (count($headers) === 8 && preg_match('/^\\d{4}-\\d{2}-\\d{2}/', (string)$headers[0]) && preg_match('/^\\d{4}$/', (string)$headers[1])) {
+            $firstRecord = $headers;
+            $headers = ['timestamp', 'eventid', 'targetusername', 'targetdomainname', 'logontype', 'ipaddress', 'workstationname', 'status'];
+        } elseif (in_array(count($headers), [8, 9], true) && preg_match('/^\\d{4}-\\d{2}-\\d{2}/', (string)$headers[0])
+            && filter_var(trim((string)$headers[1]), FILTER_VALIDATE_IP) && filter_var(trim((string)$headers[2]), FILTER_VALIDATE_IP)) {
+            $firstRecord = $headers;
+            $headers = count($headers) === 8
+                ? ['timestamp', 'src_ip', 'dst_ip', 'dst_port', 'app', 'bytes_sent', 'bytes_received', 'session_end_reason']
+                : ['timestamp', 'src_ip', 'dst_ip', 'src_port', 'dst_port', 'app', 'bytes_sent', 'bytes_received', 'session_end_reason'];
+        }
+
         // Clean header strings (strip BOM / non-ASCII control chars)
         $headers = array_map(fn($h) => strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', (string)$h))), $headers);
 
-        $hasTimestamp = count(array_intersect($headers, ['timestamp', 'time', 'datetime', 'date'])) > 0;
+        $hasTimestamp = count(array_intersect($headers, ['timestamp', 'timestamp_utc', 'receive_time', 'time', 'datetime', 'date'])) > 0;
         $hasForensicSignal = count(array_intersect($headers, [
             'account', 'user', 'username', 'user_name', 'src_user',
             'ip_address', 'ip', 'src_ip', 'client_ip', 'source_ip',
-            'action', 'event', 'event_type', 'activity'
+            'action', 'event', 'event_type', 'activity', 'eventid', 'bytes_sent'
         ])) > 0;
 
         if (!$hasTimestamp || !$hasForensicSignal) {
@@ -125,20 +158,46 @@ class LogNormalizer
             );
         }
 
+        if (count(array_unique($headers)) !== count($headers) || in_array('', $headers, true)) {
+            fclose($handle);
+            throw new \RuntimeException('CSV headers must be nonempty and unique.');
+        }
+        // Count physical source lines, including quoted multiline fields.
+        $bytes = file_get_contents($filePath);
+        if ($bytes === false) {
+            fclose($handle);
+            throw new \RuntimeException('Unable to read CSV source lines.');
+        }
+        if ($firstRecord !== null) {
+            $row = array_combine($headers, $firstRecord);
+            $row['__source_line'] = 1;
+            $rows[] = $row;
+        }
+        $position = (int)ftell($handle);
+        $lineNumber = 1 + preg_match_all('/\\r\\n|\\r|\\n/', substr($bytes, 0, $position));
         $malformedCount = 0;
-        while (($data = fgetcsv($handle)) !== false) {
+        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            $startLine = $lineNumber;
+            $end = (int)ftell($handle);
+            $lineNumber += preg_match_all('/\\r\\n|\\r|\\n/', substr($bytes, $position, $end - $position));
+            $position = $end;
             // Skip completely blank lines
             if ($data === [null] || (count($data) === 1 && trim((string)$data[0]) === '')) {
                 continue;
             }
             if (count($data) === count($headers)) {
-                $rows[] = array_combine($headers, $data);
+                $row = array_combine($headers, $data);
+                $row['__source_line'] = $startLine;
+                $rows[] = $row;
             } else {
                 $malformedCount++;
             }
         }
         fclose($handle);
 
+        if ($malformedCount > 0) {
+            throw new \RuntimeException("{$malformedCount} CSV record(s) have mismatched column counts. Correct or remove them before importing.");
+        }
         if (empty($rows)) {
             $detail = $malformedCount > 0 ? " ({$malformedCount} row(s) had mismatched column counts)" : '';
             throw new \RuntimeException("No valid event rows were found in the CSV file{$detail}. Please verify the delimiter is a comma and each row matches the header columns.");
@@ -162,15 +221,18 @@ class LogNormalizer
 
         // Fallback: NDJSON / JSONL (one JSON object per line)
         $rows = [];
-        foreach (preg_split('/\r\n|\r|\n/', trim($content)) as $line) {
+        foreach (preg_split('/\r\n|\r|\n/', $content) as $lineIndex => $line) {
             $line = trim($line);
             if ($line === '') {
                 continue;
             }
             $obj = json_decode($line, true);
-            if (is_array($obj)) {
-                $rows[] = isset($obj['eventName'], $obj['eventTime']) ? self::mapCloudTrailRecord($obj) : $obj;
+            if (!is_array($obj)) {
+                throw new \RuntimeException('Malformed JSON/NDJSON record. Correct the file before importing.');
             }
+            $row = isset($obj['eventName'], $obj['eventTime']) ? self::mapCloudTrailRecord($obj) : $obj;
+            $row['__source_line'] = $lineIndex + 1;
+            $rows[] = $row;
         }
         return $rows;
     }
@@ -182,7 +244,7 @@ class LogNormalizer
         $action = $r['eventName'] ?? $r['action'] ?? 'cloud_api_call';
         $err = $r['errorCode'] ?? $r['errorMessage'] ?? null;
         return [
-            'timestamp' => $r['eventTime'] ?? $r['timestamp'] ?? date('c'),
+            'timestamp' => $r['eventTime'] ?? $r['timestamp'] ?? '',
             'account' => $account,
             'ip_address' => $r['sourceIPAddress'] ?? $r['ip_address'] ?? '0.0.0.0',
             'device_id' => $r['eventSource'] ?? $r['awsRegion'] ?? 'cloud-audit',
@@ -219,7 +281,7 @@ class LogNormalizer
         foreach ($eventNodes as $ev) {
             $sys = $ev->System ?? null;
             $eventId = (string)($sys->EventID ?? '0');
-            $ts = (string)($sys->TimeCreated['SystemTime'] ?? date('c'));
+            $ts = (string)($sys->TimeCreated['SystemTime'] ?? '');
             $computer = (string)($sys->Computer ?? 'WIN-HOST');
 
             $dataMap = [];
@@ -258,7 +320,7 @@ class LogNormalizer
     private static function parseTextLog(string $content): array
     {
         $rows = [];
-        foreach (preg_split('/\r\n|\r|\n/', $content) as $rawLine) {
+        foreach (preg_split('/\r\n|\r|\n/', $content) as $lineIndex => $rawLine) {
             $line = trim($rawLine);
             if ($line === '' || str_starts_with($line, '#')) {
                 continue;
@@ -272,6 +334,7 @@ class LogNormalizer
                 $isFail = $code >= 400;
                 $action = str_contains(strtolower($m[5]), 'login') ? ($isFail ? 'login_failed' : 'login_success') : 'http_' . strtolower($m[4]);
                 $rows[] = [
+                    '__source_line' => $lineIndex + 1,
                     'timestamp' => $tsFormatted,
                     'account' => ($m[2] !== '-' ? $m[2] : 'anonymous'),
                     'ip_address' => $m[1],
@@ -312,6 +375,7 @@ class LogNormalizer
                 }
 
                 $rows[] = [
+                    '__source_line' => $lineIndex + 1,
                     'timestamp' => $ts,
                     'account' => $account,
                     'ip_address' => $ip,
@@ -332,14 +396,15 @@ class LogNormalizer
                     }
                 }
                 if (!empty($kv)) {
-                    $ts = $kv['timestamp'] ?? $kv['time'] ?? $kv['date'] ?? date('c');
+                    $ts = $kv['timestamp'] ?? $kv['time'] ?? $kv['date'] ?? '';
                     if (preg_match('/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)/', $line, $tsm)) {
                         $ts = $tsm[1];
                     }
                     $act = strtolower((string)($kv['action'] ?? $kv['event'] ?? 'firewall_event'));
                     $st = strtolower((string)($kv['status'] ?? (in_array($act, ['deny', 'drop', 'block', 'blocked'], true) ? 'failed' : 'success')));
                     $rows[] = [
-                        'timestamp' => $ts,
+                        '__source_line' => $lineIndex + 1,
+                    'timestamp' => $ts,
                         'account' => $kv['user'] ?? $kv['account'] ?? $kv['srcuser'] ?? 'anonymous',
                         'ip_address' => $kv['src'] ?? $kv['src_ip'] ?? $kv['ip'] ?? $kv['source_ip'] ?? '0.0.0.0',
                         'device_id' => $kv['devname'] ?? $kv['device'] ?? $kv['host'] ?? 'FW-PERIMETER',
@@ -347,8 +412,10 @@ class LogNormalizer
                         'status' => $st,
                         'details' => $kv['msg'] ?? $kv['details'] ?? $line,
                     ];
+                    continue;
                 }
             }
+            throw new \RuntimeException('Unrecognized text log at line ' . ($lineIndex + 1) . '.');
         }
         return $rows;
     }
@@ -356,26 +423,48 @@ class LogNormalizer
     private static function normalizeSingleRecord(array $raw): array
     {
         // 1. Standardize Timestamp
-        $rawTs = $raw['timestamp'] ?? $raw['time'] ?? $raw['datetime'] ?? $raw['date'] ?? date('c');
+        $rawTs = $raw['timestamp'] ?? $raw['timestamp_utc'] ?? $raw['receive_time'] ?? $raw['time'] ?? $raw['datetime'] ?? $raw['date'] ?? '';
         $normalizedTs = self::standardizeDate((string)$rawTs);
 
         // 2. Standardize Account / User
-        $account = $raw['account'] ?? $raw['user'] ?? $raw['username'] ?? $raw['user_name'] ?? $raw['src_user'] ?? 'anonymous';
+        $account = $raw['account'] ?? $raw['targetusername'] ?? $raw['user'] ?? $raw['username'] ?? $raw['user_name'] ?? $raw['src_user'] ?? 'anonymous';
 
         // 3. Standardize IP
-        $ip = $raw['ip_address'] ?? $raw['ip'] ?? $raw['src_ip'] ?? $raw['client_ip'] ?? $raw['source_ip'] ?? '0.0.0.0';
+        $ip = $raw['ip_address'] ?? $raw['ipaddress'] ?? $raw['ip'] ?? $raw['src_ip'] ?? $raw['client_ip'] ?? $raw['source_ip'] ?? '0.0.0.0';
 
         // 4. Standardize Device
-        $device = $raw['device_id'] ?? $raw['device'] ?? $raw['host'] ?? $raw['hostname'] ?? $raw['workstation'] ?? 'DEV-UNKNOWN';
+        $device = $raw['device_id'] ?? $raw['device'] ?? $raw['host'] ?? $raw['hostname'] ?? $raw['workstation'] ?? $raw['workstationname'] ?? 'DEV-UNKNOWN';
 
         // 5. Standardize Action
-        $action = strtolower((string)($raw['action'] ?? $raw['event'] ?? $raw['event_type'] ?? $raw['activity'] ?? 'generic_event'));
+        $action = strtolower(trim((string)($raw['action'] ?? $raw['event'] ?? $raw['event_type'] ?? $raw['activity'] ?? '')));
 
         // 6. Standardize Status
-        $status = strtolower((string)($raw['status'] ?? $raw['result'] ?? $raw['outcome'] ?? 'success'));
+        $status = strtolower((string)($raw['status'] ?? $raw['result'] ?? $raw['outcome'] ?? 'unknown'));
+        if (isset($raw['eventid'])) {
+            $eventId = trim((string)$raw['eventid']);
+            [$action, $status] = match ($eventId) {
+                '4624' => ['login_success', 'success'],
+                '4625' => ['login_failed', 'failed'],
+                '4634', '4647' => ['logout', 'success'],
+                '4672' => ['privilege_escalation', 'unknown'],
+                default => ['win_event_' . $eventId, 'unknown'],
+            };
+        } elseif (isset($raw['bytes_sent'], $raw['src_ip'])) {
+            if (!is_numeric($raw['bytes_sent']) || (float)$raw['bytes_sent'] < 0) {
+                throw new \RuntimeException('Invalid outbound byte count.');
+            }
+            $action = (float)$raw['bytes_sent'] >= 100000000 ? 'data_export' : 'network_traffic';
+            $status = 'observed';
+        }
+        if ($action === '') {
+            throw new \RuntimeException('Missing an activity/action field.');
+        }
 
         // 7. Details / Message
         $details = $raw['details'] ?? $raw['message'] ?? $raw['msg'] ?? $raw['description'] ?? 'Event record captured';
+        if (isset($raw['bytes_sent'], $raw['dst_ip'])) {
+            $details = 'Outbound traffic: ' . $raw['bytes_sent'] . ' bytes to ' . $raw['dst_ip'];
+        }
 
         return [
             'timestamp' => $normalizedTs,
@@ -390,11 +479,25 @@ class LogNormalizer
 
     private static function standardizeDate(string $rawDate): string
     {
+        $rawDate = trim($rawDate);
+        // Raw syslog omits a year; never infer one from the current clock.
+        if (preg_match('/^[A-Za-z]{3}\\s+\\d{1,2}\\s+\\d{2}:\\d{2}:\\d{2}$/', $rawDate)) {
+            throw new \RuntimeException('A syslog timestamp is missing its year; provide an explicit year and timezone.');
+        }
+        $iso = '/^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:?\\d{2})?$/i';
+        $apache = '/^\\d{2}\\s+[A-Za-z]{3}\\s+\\d{4}\\s+\\d{2}:\\d{2}:\\d{2}\\s+[+-]\\d{4}$/';
+        if (!preg_match($iso, $rawDate) && !preg_match($apache, $rawDate)) {
+            throw new \RuntimeException('Missing or invalid timestamp. Use an explicit date and time.');
+        }
         try {
-            $dt = new \DateTime($rawDate);
-            return $dt->format('Y-m-d H:i:s');
-        } catch (\Exception) {
-            return date('Y-m-d H:i:s');
+            $dt = new \DateTimeImmutable($rawDate, new \DateTimeZone('UTC'));
+            $issues = \DateTimeImmutable::getLastErrors();
+            if ($issues !== false && ($issues['warning_count'] || $issues['error_count'])) {
+                throw new \RuntimeException('Invalid calendar date or time.');
+            }
+            return $dt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        } catch (\Exception $e) {
+            throw new \RuntimeException('Invalid calendar date or timezone.');
         }
     }
 
@@ -423,7 +526,7 @@ class LogNormalizer
         $entitiesMap = [];
 
         // Account Entity
-        if (!empty($norm['account']) && $norm['account'] !== 'anonymous') {
+        if (!empty($norm['account']) && !in_array(strtolower($norm['account']), ['anonymous', 'unknown', '-'], true)) {
             $entitiesMap['account'] = self::upsertEntity($invId, 'account', $norm['account'], $norm['timestamp']);
         }
 

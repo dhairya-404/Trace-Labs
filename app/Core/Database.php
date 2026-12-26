@@ -72,7 +72,7 @@ class Database
 
     private static function initializePostgresSchema(PDO $pdo): void
     {
-        $flagFile = sys_get_temp_dir() . '/.tl_pg_ready_v2';
+        $flagFile = sys_get_temp_dir() . '/.tl_pg_ready_v3_' . hash('sha256', (string)(getenv('DATABASE_URL') ?: getenv('POSTGRES_URL')));
         if (file_exists($flagFile)) {
             return;
         }
@@ -83,7 +83,7 @@ class Database
             if (file_exists($schemaFile)) {
                 $pdo->exec((string)file_get_contents($schemaFile));
             }
-            if (file_exists($seedFile)) {
+            if (\Tracelabs\Models\User::demoAccountsEnabled() && file_exists($seedFile)) {
                 $pdo->exec((string)file_get_contents($seedFile));
             }
         }
@@ -100,7 +100,7 @@ class Database
             $pdo->exec($sql);
         }
 
-        if (file_exists($seedFile)) {
+        if (\Tracelabs\Models\User::demoAccountsEnabled() && file_exists($seedFile)) {
             $seedSql = file_get_contents($seedFile);
             $pdo->exec($seedSql);
         }
