@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>TraceLab · Timeline preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1119;color:#e8eef8;font:15px/1.55 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:clamp(20px,5vw,64px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #293548;padding-bottom:16px;gap:12px}header strong{letter-spacing:.12em}small,p,time{color:#aebdd1}h1{font-size:clamp(30px,5vw,46px);margin:24px 0 2px;letter-spacing:-.04em}p{margin:0 0 20px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 16px}button{font:inherit;color:inherit;background:#192333;border:1px solid #36445b;padding:9px 13px;border-radius:8px;cursor:pointer}button:hover{background:#23334d}button[aria-pressed=true]{background:#2553ad;border-color:#628de0}button:focus-visible{outline:3px solid #a8ccff;outline-offset:3px}.panel{background:#141c28;border:1px solid #2b384c;border-radius:14px;overflow:hidden}.axis,.lane{display:grid;grid-template-columns:132px repeat(4,minmax(0,1fr));align-items:stretch}.axis div,.lane>div{padding:14px 10px;border-bottom:1px solid #2b384c}.lane>div:not(:first-child){border-left:1px solid #263244;min-height:90px}.axis div{font-size:12px;color:#aebdd1}.lane button{width:100%;text-align:left}.lane small{display:block}.auth{color:#a9c9ff}.network{color:#ffcc9d}.system{color:#9de2dd}.flag{color:#ff9bab}.detail-head{padding:20px}.detail-head h2{margin:0 0 5px}ol{margin:0;padding:0;list-style:none}li{padding:12px 20px;border-top:1px solid #2b384c}li button{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;text-align:left;width:100%;background:transparent;border-color:transparent}li p{margin:8px 13px 0;color:#becde1}footer{margin-top:16px;color:#aebdd1} [hidden]{display:none!important}@media(max-width:650px){.axis,.lane{grid-template-columns:80px repeat(4,minmax(0,1fr))}.axis div,.lane>div{padding:8px 4px;overflow-wrap:anywhere}.lane button{font-size:12px;padding:6px}.lane strong{font-size:12px}li button{grid-template-columns:1fr;gap:2px}}
+</style>
+<main>
+<header><strong>TRACELAB</strong><small>Timeline preview · Synthetic data</small></header>
+<h1>Investigation timeline</h1><p>Review activity across categories, then open a group to inspect its events.</p>
+<nav aria-label="Timeline view"><button id="overviewTab" aria-pressed="true">Overview</button><button id="burstTab" aria-pressed="false">Login burst</button></nav>
+<section id="overview" class="panel" aria-label="Grouped swimlanes">
+<div class="axis"><div>UTC</div><div>Nov 1–14</div><div>Nov 15–30</div><div>Dec 1–14</div><div>Dec 15–31</div></div>
+<div class="lane"><div><strong class="auth">Authentication</strong></div><div><button id="burst">4 logins<small class="flag">1 flagged</small></button></div><div></div><div></div><div></div></div>
+<div class="lane"><div><strong class="network">Network</strong></div><div><span>2 transfers</span></div><div></div><div></div><div>1 web request</div></div>
+<div class="lane"><div><strong class="system">System</strong></div><div></div><div></div><div>1 restart</div><div></div></div>
+</section>
+<section id="detail" class="panel" hidden aria-label="Login burst details">
+<div class="detail-head"><h2>SSH login burst</h2><small>7 November · 02:10 UTC · 4 events · demoops</small></div>
+<ol>
+<li><button aria-expanded="false" aria-controls="event1"><time>02:10:00</time><strong>Failed SSH login</strong><small>Record 1</small></button><p id="event1" hidden>demoops · 198.51.100.12 · ssh-burst.log, line 1</p></li>
+<li><button aria-expanded="false" aria-controls="event2"><time>02:10:10</time><strong>Failed SSH login</strong><small>Record 2</small></button><p id="event2" hidden>demoops · 198.51.100.12 · ssh-burst.log, line 2</p></li>
+<li><button aria-expanded="false" aria-controls="event3"><time>02:10:20</time><strong>Failed SSH login</strong><small>Record 3</small></button><p id="event3" hidden>demoops · 198.51.100.12 · ssh-burst.log, line 3</p></li>
+<li><button aria-expanded="false" aria-controls="event4"><time>02:10:30</time><strong>Successful SSH login</strong><small class="flag">Flagged · Record 4</small></button><p id="event4" hidden>demoops · 198.51.100.12 · ssh-burst.log, line 4 · Successful login after three failures.</p></li>
+</ol></section><footer>All times are UTC.</footer></main>
+<script>
+const overview=document.querySelector('#overview'), detail=document.querySelector('#detail');
+const overviewTab=document.querySelector('#overviewTab'), burstTab=document.querySelector('#burstTab');
+function showBurst(active){
+ overview.hidden=active; detail.hidden=!active;
+ overviewTab.setAttribute('aria-pressed',String(!active)); burstTab.setAttribute('aria-pressed',String(active));
+}
+overviewTab.onclick=()=>showBurst(false);
+burstTab.onclick=()=>showBurst(true);
+document.querySelector('#burst').onclick=()=>{showBurst(true);burstTab.focus()};
+detail.querySelectorAll('button[aria-controls]').forEach(button=>button.onclick=()=>{
+ const content=document.getElementById(button.getAttribute('aria-controls'));
+ content.hidden=!content.hidden;
+ button.setAttribute('aria-expanded',String(!content.hidden));
+});
+</script></html>

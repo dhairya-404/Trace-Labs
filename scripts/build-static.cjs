@@ -16,7 +16,7 @@ for (const relative of fs.readdirSync(output, { recursive: true })) {
   }
 }
 function isAsset(file) {
-  return /\.(css|js|svg|png|ico|woff2?|txt|md|xml)$/i.test(file) || path.basename(file) === 'LICENSE';
+  return file === path.join(source, 'assets', 'timeline-preview.html') || file === path.join(output, 'assets', 'timeline-preview.html') || /\.(css|js|svg|png|ico|woff2?|txt|md|xml)$/i.test(file) || path.basename(file) === 'LICENSE';
 }
 for (const file of ['robots.txt', 'sitemap.xml', 'favicon.svg', 'favicon.ico', 'favicon.png']) {
   fs.copyFileSync(path.join(source, file), path.join(output, file));
