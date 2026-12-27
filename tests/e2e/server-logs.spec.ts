@@ -76,3 +76,53 @@ test('client signs back in, creates a case, imports server logs and exports the 
   expect((await page.pdf({format:'A4'})).subarray(0,4).toString()).toBe('%PDF');
   expect(errors).toEqual([]);
 });
+
+test('uploaded SSH group drills into individual records across viewport sizes', async ({page}) => {
+  test.setTimeout(180000);
+  const errors: string[] = [];
+  page.on('pageerror', err => errors.push(err.message));
+  const email = randomUUID()+'@example.test', password = 'Demo-'+randomUUID();
+  await page.goto('/register');
+  await page.fill('#reg_name','Synthetic Analyst');
+  await page.fill('#reg_email',email);
+  await page.selectOption('#reg_role','Lead Examiner');
+  await page.fill('#reg_password',password);
+  await page.fill('#reg_password_confirm',password);
+  await page.click('form[action="/register"] button[type=submit]');
+  await page.waitForURL('**/investigations/**/import*');
+
+  const burst = `2026-12-18T02:10:00Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2
+2026-12-18T02:10:10Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2
+2026-12-18T02:10:20Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2
+2026-12-18T02:10:30Z demo-ssh sshd[42]: Accepted publickey for demoops from 198.51.100.12 port 55000 ssh2`;
+  await page.locator('#log_file').setInputFiles([
+    {name:'burst.log', mimeType:'text/plain', buffer:Buffer.from(burst)},
+    {name:'service.csv', mimeType:'text/csv', buffer:Buffer.from('timestamp,account,action\n2026-12-18T11:00:00Z,qa,service_restart')}
+  ]);
+  await page.waitForURL('**/timeline?imported=*');
+  const chart = page.locator('#chart');
+  for (const width of [1280,390]) {
+    await page.setViewportSize({width,height:850});
+    await expect(chart.locator('.lane')).toHaveCount(2);
+    await chart.getByRole('button',{name:/4 events/}).click();
+    await expect(chart.locator('.lane')).toHaveCount(1);
+    await expect(chart.locator('.failed')).toHaveCount(3);
+    await expect(chart.locator('.success')).toHaveText(/Success/);
+    await expect(page.locator('#context')).toContainText('3 failed');
+    await chart.locator('.success').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#eventModalBody')).toContainText('burst.log');
+    await expect(page.locator('#eventModalBody')).toContainText('line #4');
+    await expect(page.locator('#eventModal.show')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#eventModal')).toBeHidden();
+    await page.locator('[onclick="timelineFit()"]').click();
+  }
+  await page.locator('#modeUnifiedBtn').click();
+  await expect(chart.locator('.lane')).toHaveCount(1);
+  await page.fill('#liveSearchInput','absent-user');
+  await expect(chart).toContainText('No events');
+  await page.fill('#liveSearchInput','demoops');
+  await expect(page.locator('#sequence button')).toHaveCount(4);
+  expect(errors).toEqual([]);
+});

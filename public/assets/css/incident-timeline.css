@@ -1,0 +1,46 @@
+#visualization {
+ --edge:#2b3544; --muted:#b6c6dd; --blue:#8cbaff; --red:#ff9099;
+ background:#121923;color:#edf2fa;border-radius:12px;font:14px/1.5 system-ui;
+ container-type:inline-size;
+}
+#visualization #chart{padding:0 16px}
+#visualization .lane{align-items:center;gap:10px;display:grid;grid-template-columns:128px 1fr;border-bottom:1px solid var(--edge);color:var(--tone);font-weight:600}
+#visualization .track{height:91px;position:relative;background:linear-gradient(90deg,#273040 1px,transparent 1px) 0 0/25% 100%}
+#visualization .track:before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid #354051}
+#visualization .axis{margin-left:138px;display:flex;justify-content:space-between;padding:15px 0}
+#visualization .mark{cursor:pointer;position:absolute;left:var(--x);top:50%;transform:translate(-50%,-50%);padding:0;width:36px;height:36px;border-radius:50%;border:1px solid var(--tone);background:#182638;color:var(--tone);font:600 14px monospace}
+#visualization .mark.active{outline:2px solid white;outline-offset:3px}
+#visualization .mark b{position:absolute;right:-5px;top:-7px;color:var(--red);font-size:14px;text-shadow:0 1px 4px #000}
+#visualization .mark em{position:absolute;top:43px;left:50%;transform:translateX(-50%);font:12px system-ui;white-space:nowrap}
+#visualization .map{padding:16px}
+#visualization #mini{overflow:hidden;position:relative;height:48px;margin:8px 0;background:repeating-linear-gradient(90deg,#243040 0 2px,transparent 2px 6px) bottom/100% 5px no-repeat;cursor:crosshair;touch-action:none}
+#visualization #mini i{position:absolute;bottom:0;width:5px;background:#7cacf5;border-radius:2px}
+#visualization #brush{position:absolute;top:0;bottom:0;background:#659cff1a;border:1px solid #78aeff;border-radius:4px;pointer-events:none}
+#visualization .mark.failed,#visualization .mark.success{font:bold 21px system-ui}
+#visualization .failed{--tone:#ffa2a9;color:var(--tone)}
+#visualization .success{--tone:#72e4bc;color:var(--tone)}
+#visualization .mark.failed{background:#391e2a;border-radius:9px}
+#visualization .mark.success{background:#103b34}
+#visualization .mark em{font-weight:600}
+#visualization .focused .track{height:122px}
+#visualization .mark time{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);font-size:11px}
+#visualization .mark:hover,#visualization .mark:focus-visible{z-index:3;box-shadow:0 0 0 6px #ffffff12}
+#visualization #context{overflow-wrap:anywhere;padding:12px 16px;background:#1b293c;border-left:3px solid var(--blue)}
+#visualization #context strong{display:block}
+#visualization #context small{display:block;margin-top:3px}
+#visualization #brush{background:#609fff30;border:2px solid #95c4ff;box-shadow:0 0 8px #679fff55}
+#visualization #mini.zoomed #brush{min-width:10px;box-shadow:0 0 0 3px #428cff44,0 0 12px #588bff}
+
+#visualization :is(time,small,#activity){font:12px/1.6 monospace;color:var(--muted)}
+#visualization button:focus-visible{outline:3px solid white;outline-offset:3px}
+#visualization #sequence{max-height:215px;overflow:auto}
+#visualization #sequence button{display:block;text-align:left;width:100%;border:none;border-top:1px solid var(--edge);padding:10px 16px;background:transparent;color:inherit;overflow-wrap:anywhere}
+#visualization #sequence button:hover{background:#203858}
+#visualization .axis{align-items:center}
+@container (max-width:650px){
+ #visualization .lane{grid-template-columns:1fr;gap:0;padding-top:10px}
+ #visualization .axis{margin:0}
+ #visualization :is(time, .mark time){font-size:10px}
+ #visualization .mark{width:30px;height:30px}
+ #visualization .mark em{top:34px;font-size:10px}
+}

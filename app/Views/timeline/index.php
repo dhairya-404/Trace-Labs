@@ -85,17 +85,20 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(0.3)" title="Pan right"><i class="bi bi-chevron-right"></i></button>
             </div>
 
-            <!-- Legend -->
-            <div class="d-none d-lg-flex align-items-center gap-2" style="font-family: var(--font-mono); font-size: var(--text-xs);">
-                <span style="color: var(--cat-auth);"><i class="bi bi-person-badge me-1"></i>Auth</span>
-                <span style="color: var(--cat-network);"><i class="bi bi-hdd-network me-1"></i>Network</span>
-                <span style="color: var(--cat-system);"><i class="bi bi-terminal me-1"></i>System</span>
-                <span style="color: var(--signal-critical);"><i class="bi bi-exclamation-triangle me-1"></i>Anomaly</span>
-            </div>
         </div>
     </div>
     <div class="card-body p-2" style="background: transparent;">
-        <div id="visualization" style="height: 400px; width: 100%;"></div>
+        <link rel="stylesheet" href="/assets/css/incident-timeline.css">
+        <div id="visualization">
+            <div id="chart">Loading timeline…</div>
+            <div id="context" hidden></div>
+            <div class="map">
+                <div id="activity" aria-live="polite"></div>
+                <div id="mini"><div id="brush"></div></div>
+                <small>◆ Flagged · × Failed login · ✓ Successful login · Select a count or drag across activity to zoom.</small>
+            </div>
+            <div id="sequence"></div>
+        </div>
     </div>
 </div>
 
@@ -263,13 +266,10 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
     </div>
 </div>
 
+<script src="/assets/js/incident-timeline.js"></script>
 <script>
 let timelineInstance = null;
-let timelineDataSet = null;
-let timelineGroupsDataSet = null;
 let rawTimelineItems = [];
-let rawTimelineGroups = [];
-let currentViewMode = 'swimlanes';
 const totalEventsCount = <?= count($events) ?>;
 let filterFlaggedOnly = false;
 let isolatedField = null;
@@ -292,50 +292,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 return res.json();
             })
             .then(data => {
-                let items = [];
-                let groups = [];
-                if (Array.isArray(data)) {
-                    items = data;
-                } else if (data && data.items) {
-                    items = data.items;
-                    groups = data.groups || [];
-                }
-
+                const items = Array.isArray(data) ? data : data.items;
                 if (items.length === 0) {
                     container.innerHTML = '<div class="text-center" style="padding: var(--sp-8); color: var(--ink-secondary);">No timeline events recorded yet.</div>';
                     return;
                 }
 
                 rawTimelineItems = items;
-                rawTimelineGroups = groups;
-                timelineDataSet = new vis.DataSet(items);
-                timelineGroupsDataSet = new vis.DataSet(groups);
-
-                const options = {
-                    height: '400px',
-                    maxHeight: 460,
-                    verticalScroll: true,
-                    horizontalScroll: true,
-                    zoomKey: 'ctrlKey',
-                    stack: true,
-                    showCurrentTime: false,
-                    moment: date => vis.moment(date).utc(),
-                    zoomMin: 1000 * 10,
-                    zoomMax: 1000 * 60 * 60 * 24 * 60,
-                    margin: { item: { horizontal: 8, vertical: 8 }, axis: 10 },
-                    orientation: 'top',
-                    groupHeightMode: 'auto',
-                    selectable: true,
-                    multiselect: false
-                };
-
-                timelineInstance = new vis.Timeline(container, timelineDataSet, timelineGroupsDataSet, options);
-
-                timelineInstance.on('select', function(properties) {
-                    if (properties.items.length > 0) {
-                        openEventModal(properties.items[0]);
-                    }
-                });
+                timelineInstance = createIncidentTimeline(container, items, openEventModal);
 
                 const urlParams = new URLSearchParams(window.location.search);
                 isolatedField = ['ip', 'account', 'device', 'action'].find(field => urlParams.get(field));
@@ -355,7 +319,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else if (urlParams.get('focus') === 'alerts' || urlParams.get('filter') === 'flagged') {
                     showTodaysAlerts();
                 } else {
-                    timelineInstance.fit({ animation: motion(400) });
+                    performLiveFilter();
                 }
             })
             .catch(() => {
@@ -382,16 +346,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function switchTimelineMode(mode) {
     if (!timelineInstance) return;
-    currentViewMode = mode;
+    timelineInstance.setMode(mode);
     const swimBtn = document.getElementById('modeSwimlanesBtn');
     const uniBtn = document.getElementById('modeUnifiedBtn');
 
     if (mode === 'swimlanes') {
-        timelineInstance.setGroups(timelineGroupsDataSet);
         if (swimBtn) { swimBtn.classList.add('active'); swimBtn.classList.remove('btn-outline-secondary'); swimBtn.classList.add('btn-primary'); }
         if (uniBtn) { uniBtn.classList.remove('active'); uniBtn.classList.add('btn-outline-secondary'); uniBtn.classList.remove('btn-primary'); }
     } else {
-        timelineInstance.setGroups(null);
         if (uniBtn) { uniBtn.classList.add('active'); uniBtn.classList.remove('btn-outline-secondary'); uniBtn.classList.add('btn-primary'); }
         if (swimBtn) { swimBtn.classList.remove('active'); swimBtn.classList.add('btn-outline-secondary'); swimBtn.classList.remove('btn-primary'); }
     }
@@ -489,18 +451,7 @@ function performLiveFilter() {
         counterText.innerHTML = 'Showing all <strong style="color: var(--signal-info);">' + totalEventsCount + '</strong> events';
     }
 
-    if (timelineInstance && timelineDataSet && rawTimelineItems.length > 0) {
-        const filteredTimelineData = rawTimelineItems.filter(item => visibleIds.has(String(item.id)));
-        const currentIds = new Set(timelineDataSet.getIds());
-        const remove = [...currentIds].filter(id => !visibleIds.has(String(id)));
-        const add = filteredTimelineData.filter(item => !currentIds.has(item.id));
-        if (remove.length) timelineDataSet.remove(remove);
-        if (add.length) timelineDataSet.add(add);
-
-        if (filteredTimelineData.length > 0) {
-            timelineInstance.fit({ animation: motion(350) });
-        }
-    }
+    timelineInstance?.filter(visibleIds);
 }
 
 function setQuickSearch(val) {
