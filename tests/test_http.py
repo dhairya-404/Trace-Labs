@@ -1,6 +1,7 @@
 """Black-box business and session regression tests. Only local, disposable storage."""
 
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -52,6 +53,7 @@ class TestLocalHTTP(unittest.TestCase):
         cls.addClassCleanup(cls.log.close)
         cls.server = subprocess.Popen(
             ["php", "-d", "upload_max_filesize=10M", "-d", "post_max_size=12M",
+             "-d", f"session.save_path={cls.tmp.name}", "-d", "log_errors=1",
              "-S", address, "-t", "public"],
             cwd=ROOT, env=env, stdout=cls.log, stderr=cls.log,
         )
@@ -85,7 +87,12 @@ class TestLocalHTTP(unittest.TestCase):
         cls.log.seek(0)
         for line in cls.log:
             if any(word in line for word in (b"PHP Warning", b"PHP Fatal", b"PHP Notice")):
-                raise AssertionError("Unexpected PHP diagnostic during local suite")
+                # Include source and diagnostic category only. Logs can contain request data.
+                location = re.search(rb"([\w.-]+\.php) on line (\d+)", line)
+                category = re.search(rb"PHP (Warning|Fatal error|Notice):\s+([\w:]+)", line)
+                where = location.groups() if location else "startup"
+                kind = category.groups() if category else "PHP"
+                raise AssertionError(f"Unexpected diagnostic {kind} at {where}")
 
     def test_roles_and_ownership(self):
         for i,c in enumerate(self.clients):
