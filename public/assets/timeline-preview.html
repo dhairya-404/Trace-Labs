@@ -55,6 +55,26 @@ summary{cursor:pointer}
 footer{padding:20px 0 36px;color:var(--muted)}
 @media(max-width:980px){.layout{grid-template-columns:1fr}}
 @media(max-width:620px){.lane{grid-template-columns:1fr;gap:0;padding-top:10px}.axis{margin:0}.track{height:72px}.tools input{width:100%}.tools button{padding:8px;font-size:13px}.mark{width:30px;height:30px}.mark em{top:33px;font-size:10px}#list button{grid-template-columns:70px 1fr 1fr 14px;padding:12px 8px;font-size:12px;overflow-wrap:anywhere}header span{font-size:10px}.axis time{font-size:10px}}
+.mark.failed,.mark.success{font:bold 21px system-ui}
+.failed{--tone:#ffa2a9;color:var(--tone)}
+.success{--tone:#72e4bc;color:var(--tone)}
+.mark.failed{background:#391e2a;border-radius:9px}
+.mark.success{background:#103b34}
+.mark em{font-weight:600}
+.focused .track{height:122px}
+.mark time{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);font-size:11px}
+.mark:hover,.mark:focus-visible{z-index:3;box-shadow:0 0 0 6px #ffffff12}
+#context{padding:12px 16px;background:#1b293c;border-left:3px solid var(--blue)}
+#context strong{display:block}
+#context small{display:block;margin-top:3px}
+#brush{background:#609fff30;border:2px solid #95c4ff;box-shadow:0 0 8px #679fff55}
+#mini.zoomed #brush{min-width:10px;box-shadow:0 0 0 3px #428cff44,0 0 12px #588bff}
+aside{border-top:2px solid var(--blue)}
+@media(prefers-reduced-motion:no-preference){
+ .focused .track{animation:reveal .22s ease-out}
+ @keyframes reveal{from{opacity:.5;transform:translateY(4px)}}
+}
+@media(max-width:620px){.mark time{font-size:10px}.focused .track{height:108px}}
 </style>
 <header><svg width="27" height="27" viewBox="0 0 28 28" fill="none" stroke="#75baff" stroke-width="2"><circle cx="14" cy="14" r="11" stroke-dasharray="50 19"/><path d="M4 14h6l3-6 3 12 3-6h7"/></svg><strong>TRACELAB</strong><span>SYNTHETIC CASE / PREVIEW</span></header>
 <main>
@@ -65,6 +85,7 @@ footer{padding:20px 0 36px;color:var(--muted)}
 <button id="burst">SSH burst</button>
 <button id="fit">Fit all</button></div>
 <div id="chart"></div>
+<div id="context" hidden></div>
 <div class="map"><div class="label">ACTIVITY · 01:00 – 11:00 UTC</div><div id="mini"><div id="brush"></div></div><small>Drag across the bars to zoom. Select a count to open a group.</small></div>
 <div class="bar"><strong>Event sequence</strong><span id="count" aria-live="polite"></span></div><div id="list"></div>
 </section>
@@ -119,12 +140,21 @@ function render(){
  const visible=matches.filter(e=>e.seconds>=low&&e.seconds<=high);
  if(!visible.includes(selected))selected=visible[0];
  el('flag').setAttribute('aria-pressed',String(flagged));
- el('burst').setAttribute('aria-pressed',String(low===7800-5.1&&high===7830+5.1));
+ const burst=visible.length===4&&visible.every(e=>e.file==='ssh-burst.log');
+ el('burst').setAttribute('aria-pressed',String(burst));
+ const context=el('context');
+ context.hidden=!burst;
+ if(burst){
+   context.innerHTML='<strong>Successful SSH login after 3 failed attempts</strong><small>30 seconds · demoops · 198.51.100.12</small>';
+ }
  el('count').textContent=visible.length+' of '+events.length+' events';
  const span=high-low;
  const chart=el('chart');
  chart.innerHTML='<div class="axis">'+Array.from({length:5},(_,i)=>'<time>'+clock(low+span*i/4).slice(0,span>600?5:8)+'</time>').join('')+'</div>';
+ chart.classList.toggle('focused',span<=90);
  lanes.forEach((label,index)=>{
+ const items=visible.filter(e=>e.lane===index);
+ if(!items.length)return;
  const lane=document.createElement('div');
  lane.className='lane';lane.style.setProperty('--tone',tones[index]);
  lane.innerHTML='<span>'+label+'</span><div class="track"></div>';
@@ -133,7 +163,7 @@ function render(){
  const width=track.clientWidth;
  const x=e=>22+(width-44)*(e.seconds-low)/span;
  const groups=[];
- for(const e of visible.filter(e=>e.lane===index)){
+ for(const e of items){
  const prev=groups.at(-1);
  if(prev&&x(e)-x(prev[0])<52)prev.push(e);
  else groups.push([e]);
@@ -144,10 +174,15 @@ function render(){
  button.className='mark'+(group.includes(selected)?' active':'');
  button.style.setProperty('--x',x(e)+'px');
  const flags=group.filter(item=>item.alerts.length).length;
- button.textContent=many?group.length:'●';
+ const outcome=e.action==='login failed'?'failed':e.action==='login success'?'success':'';
+ if(!many&&outcome)button.classList.add(outcome);
+ button.textContent=many?group.length:outcome==='failed'?'×':outcome==='success'?'✓':'●';
  if(flags)button.innerHTML+='<b>◆</b>';
- if(!many&&span<=90)button.innerHTML+='<em>'+e.action.replace('login ','')+'</em>';
- button.title=(many?group.length+' events':e.action)+' · '+e.t+' UTC · '+flags+' flagged';
+ if(!many&&span<=90){
+   button.innerHTML+='<time>'+e.t+'</time>';
+   if(outcome)button.innerHTML+='<em>'+(outcome==='failed'?'Failed':'Success')+'</em>';
+ }
+ button.title=(many?group.length+' events · '+e.t+' – '+group.at(-1).t:e.action+' · '+e.user+' · '+e.t)+' UTC · '+flags+' flagged';
  button.setAttribute('aria-label',button.title);
  button.onclick=()=>many?zoom(group):choose(e);
  track.append(button);
@@ -159,10 +194,12 @@ function render(){
  const row=document.createElement('button');
  row.innerHTML='<time>'+e.t+'</time><span class="event">'+e.action+'</span><span>'+e.user+'</span><b>'+(e.alerts.length?'◆':'')+'</b>';
  row.setAttribute('aria-pressed',String(selected===e));
+ if(e.action.startsWith('login '))row.querySelector('.event').classList.add(e.action.split(' ')[1]);
  row.onclick=()=>choose(e);
  el('list').append(row);
  }
  const mini=el('mini');
+ mini.classList.toggle('zoomed',span<end-start);
  mini.querySelectorAll('i').forEach(bar=>bar.remove());
  const bins=new Map();
  for(const e of matches){
