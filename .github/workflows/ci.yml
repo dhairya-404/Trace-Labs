@@ -25,6 +25,9 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          # Avoid the JIT startup warning from loading an unused coverage extension.
+          coverage: none
+          ini-values: opcache.jit=off, opcache.jit_buffer_size=0
           extensions: pdo_sqlite, sqlite3, curl, simplexml
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
