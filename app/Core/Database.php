@@ -29,9 +29,28 @@ final class Database
             return self::getConnection()->query('SELECT 1')->fetchColumn() === 1;
         }
         $db = self::connect();
-        $db->query('SELECT id FROM users WHERE 1 = 0');
-        $db->query('SELECT id FROM events WHERE 1 = 0');
-        return true;
+        // Exercise the same transaction and statement lifecycle as a private request.
+        // Never apply migrations, acquire write locks or read customer rows here.
+        $db->beginTransaction();
+        try {
+            if ($db->query('SHOW transaction_read_only')->fetchColumn() !== 'off') {
+                return false;
+            }
+            $db->exec('SET TRANSACTION READ ONLY');
+            $db->query('SELECT id FROM users WHERE FALSE');
+            $db->query('SELECT id FROM events WHERE FALSE');
+            $db->query('SELECT bucket, attempts, reset_at FROM rate_limits WHERE FALSE');
+            $db->query('SELECT id, docket_code FROM inquiries WHERE FALSE');
+            $check = $db->prepare("SELECT has_table_privilege(?, 'INSERT')
+                AND has_table_privilege('rate_limits', 'INSERT')
+                AND has_table_privilege('rate_limits', 'UPDATE')");
+            $check->execute(['inquiries']);
+            $allowed = $check->fetchColumn();
+            unset($check);
+            return $allowed && $db->query('SELECT 1')->fetchColumn() === 1;
+        } finally {
+            $db->rollBack();
+        }
     }
 
     private static function connect(): PDO
@@ -54,6 +73,9 @@ final class Database
                 throw new RuntimeException('Invalid database configuration.');
             }
             $dsn = "pgsql:host={$host};port={$port};dbname={$name};sslmode={$ssl};connect_timeout=5";
+            // Use libpq parameter binding without session-scoped statement names.
+            // A pooler can remap names and PDO's DEALLOCATE can abort the transaction.
+            $options[PDO::PGSQL_ATTR_DISABLE_PREPARES] = true;
             return new PDO($dsn, rawurldecode($parts['user'] ?? ''), rawurldecode($parts['pass'] ?? ''), $options);
         }
         if (getenv('VERCEL') || getenv('VERCEL_URL')) {

@@ -81,7 +81,11 @@ set_exception_handler(static function (Throwable $error): void {
     }
     $invalid = $error instanceof InvalidArgumentException;
     if (!$invalid) {
-        error_log('TraceLab request failed (' . get_class($error) . ', ' . (int)$error->getCode() . ')');
+        // Preserve SQLSTATE (e.g. 25P02) without logging SQL, form data or credentials.
+        $state = (string)$error->getCode();
+        error_log(sprintf('TraceLab request failed (%s, %s, %s:%d)', get_class($error),
+            preg_match('/^[A-Z0-9]{5}$/D', $state) ? $state : 'unknown',
+            basename($error->getFile()), $error->getLine()));
     }
     header('Cache-Control: no-store');
     \Tracelabs\Core\Response::json(['error' => $invalid ? 'Invalid request data.' : 'Service temporarily unavailable.'], $invalid ? 400 : 503);

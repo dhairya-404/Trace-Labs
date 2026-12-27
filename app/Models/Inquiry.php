@@ -11,9 +11,9 @@ class Inquiry
     {
         $docketCode = '#INQ-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(6)));
 
-        Database::query(
+        $insert = Database::query(
             "INSERT INTO inquiries (docket_code, company, contact_email, urgency, sources, details, status)
-             VALUES (:docket_code, :company, :contact_email, :urgency, :sources, :details, 'NEW')",
+             VALUES (:docket_code, :company, :contact_email, :urgency, :sources, :details, 'NEW') RETURNING id",
             [
                 'docket_code' => $docketCode,
                 'company' => $data['company'],
@@ -24,7 +24,8 @@ class Inquiry
             ]
         );
 
-        $id = (int)Database::lastInsertId();
+        $id = (int)$insert->fetchColumn();
+        $insert->closeCursor();
         return [
             'id' => $id,
             'docket_code' => $docketCode,

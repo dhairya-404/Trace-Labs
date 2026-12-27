@@ -11,6 +11,17 @@ permissions:
 jobs:
   test-pipeline-and-e2e:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: audit_http_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - "127.0.0.1:55432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d audit_http_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       APP_ENV: test
       TRACELAB_ENABLE_DEMO_ACCOUNTS: '1'
@@ -28,7 +39,7 @@ jobs:
           # Avoid the JIT startup warning from loading an unused coverage extension.
           coverage: none
           ini-values: opcache.jit=off, opcache.jit_buffer_size=0
-          extensions: pdo_sqlite, sqlite3, curl, simplexml
+          extensions: pdo_pgsql, pdo_sqlite, sqlite3, curl, simplexml
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -39,6 +50,14 @@ jobs:
         run: |
           python -S tests/test_ml.py
           python tests/test_ml.py
+          python tests/test_http.py
+      - name: Check PostgreSQL statement cleanup, inquiry receipts and hosted sessions
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:55432/audit_http_ci?sslmode=disable
+          TRACELAB_ENABLE_DEMO_ACCOUNTS: '0'
+          VERCEL_URL: localhost
+        run: |
+          php tests/test_pg_session.php
           python tests/test_http.py
       - name: Start ML & PHP servers
         run: |

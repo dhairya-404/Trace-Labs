@@ -73,6 +73,8 @@ class TestLocalHTTP(unittest.TestCase):
             cls.addClassCleanup(c.close)
             cls.clients.append(c)
             pw = secrets.token_hex(24)
+            if i == 0:
+                cls.first_password = pw
             r = c.post("/register", data=dict(
                 name="Synthetic Twin", email=f"role{i}@example.test", role=role,
                 password=pw, password_confirm=pw, csrf_token=token(c, "/register")))
@@ -111,6 +113,20 @@ class TestLocalHTTP(unittest.TestCase):
                           "/investigations/"+self.ids[i]+"/import","/investigations/"+self.ids[i]+"/detections/rerun"]:
                 self.assertEqual(c.post(route).status_code,403,route)
             self.assertEqual(c.get("/investigations/"+self.ids[i]+"oops").status_code,404)
+
+    def test_anonymous_intake_and_login(self):
+        with httpx.Client(base_url=self.base, trust_env=False, timeout=30) as c:
+            self.assertEqual(c.get("/health").status_code, 200)
+            result = c.post("/inquiries", json=dict(
+                csrf_token=token(c, "/"), company="QA", contact_email="intake@example.test",
+                details="Synthetic incident review", urgency="insider", sources=["windows", "firewall", "cloud"]))
+            self.assertEqual(result.status_code, 201)
+            self.assertGreater(result.json()["id"], 0)
+            self.assertIn(result.json()["docket_code"], self.clients[0].get("/inquiries").text)
+            login = c.post("/login", data=dict(csrf_token=token(c, "/login"),
+                           email="role0@example.test", password=self.first_password))
+            self.assertEqual(login.status_code, 302)
+            self.assertEqual(c.get("/investigations").status_code, 200)
 
     def test_dispatch(self):
         admin, assignee, other = self.clients[:3]
