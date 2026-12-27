@@ -131,6 +131,23 @@ test.describe('mentor demo regression', () => {
     await expect(rows).toHaveCount(9);
     await page.locator('button[onclick="clearEntityIsolation()"]').click();
     await expect(rows).toHaveCount(17);
+    await page.goto(base+'/detections');
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    const ratio=await page.locator('a.btn-primary[href$="/report"]').first().evaluate(el=>{
+      const style=getComputedStyle(el);
+      function luminance(rgb:string) {
+        const [r,g,b]=rgb.match(/\d+/g)!.map(v=>Number(v)/255)
+          .map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4);
+        return r*0.2126+g*0.7152+b*0.0722;
+      }
+      const fg=luminance(style.color), bg=luminance(style.backgroundColor);
+      return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+    });
+    expect.soft(ratio).toBeGreaterThanOrEqual(4.5);
+    await page.goto(base+'/report');
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    await page.emulateMedia({media:'print'});
+    await expect(page.locator('.tl-report-sheet .text-secondary').first()).toHaveCSS('color','rgb(15, 23, 42)');
   });
   test('narrow mobile pages fit and theme toggles', async ({page}) => {
     await page.setViewportSize({width:390,height:844});

@@ -26,7 +26,7 @@
     <?php if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground')): ?>
     <link rel="stylesheet" href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css">
     <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/style.css?v=22">
+    <link rel="stylesheet" href="/assets/css/style.css?v=23">
 </head>
 <body>
     <div id="scrollProgressBar" aria-hidden="true"></div>

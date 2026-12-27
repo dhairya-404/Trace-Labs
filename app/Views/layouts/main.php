@@ -24,7 +24,7 @@
     <?php if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/timeline')): ?>
     <link href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
     <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/style.css?v=22">
+    <link rel="stylesheet" href="/assets/css/style.css?v=23">
 </head>
 <body>
 <?php

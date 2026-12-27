@@ -928,6 +928,14 @@ a:hover {
     font-size: 0.76rem;
 }
 
+/* Keep the brighter accent for links on dark surfaces. Filled controls need
+   a deeper blue for small white labels. */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-cyber-primary {
+    --accent-primary: #3566db;
+    --accent-primary-hover: #2957c2;
+}
+
 .btn-primary,
 .btn-cyber-primary {
     background-color: var(--accent-primary);
@@ -1465,6 +1473,12 @@ a:hover {
         color: #000000 !important;
     }
     .no-print { display: none !important; }
+    html[data-theme] .tl-report-sheet * {
+        color: #0f172a !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
     .tl-report-sheet {
         box-shadow: none !important;
         border: none !important;
