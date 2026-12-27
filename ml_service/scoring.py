@@ -4,7 +4,10 @@ import hmac
 import os
 from typing import Any
 
-from model import CONTAMINATION, TraceLabAnomalyDetector, utc_time
+if __package__:
+    from .model import CONTAMINATION, TraceLabAnomalyDetector, utc_time
+else:
+    from model import CONTAMINATION, TraceLabAnomalyDetector, utc_time
 
 MAX_BODY = 6 * 1024 * 1024
 MAX_EVENTS = 10000

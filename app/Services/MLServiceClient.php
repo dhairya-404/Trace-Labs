@@ -27,10 +27,14 @@ final class MLServiceClient
         if (count($events) > 10000) {
             $reason = 'local_batch_limit';
         } elseif ($endpoint && function_exists('curl_init')) {
-            $health = self::request($endpoint, '/', null, 750);
+            // The bundled function handles health and scoring at one path. Allow
+            // for cold imports of the numerical libraries on the first request.
+            $bundled = parse_url($endpoint, PHP_URL_PATH) === '/api/ml';
+            $health = self::request($endpoint, $bundled ? '' : '/', null, $bundled ? 12000 : 750);
             if (($health['status'] ?? '') === 'online' && ($health['protocol'] ?? null) === 1
                 && in_array($health['engine'] ?? '', self::REMOTE_ENGINES, true)) {
-                $response = self::request($endpoint, '/api/score', self::payload($investigationId, $events), 4500);
+                $payload = self::payload($investigationId, $events);
+                $response = self::request($endpoint, $bundled ? '' : '/api/score', $payload, $bundled ? 8000 : 4500);
                 if (!self::valid($response, $investigationId, $events, $health['engine'])) {
                     $response = null;
                     $reason = 'invalid_or_unavailable_response';
@@ -82,7 +86,8 @@ final class MLServiceClient
         }
         $url = rtrim($url, '/');
         $parts = parse_url($url);
-        if (!$parts || !filter_var($url, FILTER_VALIDATE_URL) || array_diff(array_keys($parts), ['scheme', 'host', 'port'])
+        if (!$parts || !filter_var($url, FILTER_VALIDATE_URL) || array_diff(array_keys($parts), ['scheme', 'host', 'port', 'path'])
+            || !in_array($parts['path'] ?? '', ['', '/api/ml'], true)
             || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
             return null;
         }
@@ -101,7 +106,7 @@ final class MLServiceClient
     private static function request(string $url, string $path, ?array $payload, int $timeoutMs): ?array
     {
         $headers = ['Accept: application/json', 'Content-Type: application/json'];
-        if ($token = getenv('TRACELAB_ML_TOKEN')) {
+        if ($payload !== null && ($token = getenv('TRACELAB_ML_TOKEN'))) {
             $headers[] = 'Authorization: Bearer ' . $token;
         }
         $handle = curl_init($url . $path);
@@ -111,7 +116,7 @@ final class MLServiceClient
         $body = '';
         curl_setopt_array($handle, [
             CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_CONNECTTIMEOUT_MS => 500,
+            CURLOPT_CONNECTTIMEOUT_MS => min($timeoutMs, 2000),
             CURLOPT_TIMEOUT_MS => $timeoutMs,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body): int {

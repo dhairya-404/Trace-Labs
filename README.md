@@ -185,7 +185,9 @@ From the repository root, use a dedicated Python 3.12 environment.
     python -m pip install -r ml_service/requirements.txt
     python ml_service/main.py
 
-Development and test default to http://127.0.0.1:8001. For hosted scoring, configure TRACELAB_ML_URL with an approved HTTPS service origin and set the same random TRACELAB_ML_TOKEN of at least 32 characters on both services. Approve the transfer of pseudonymized event features before enabling it. The health check at / has a 750 ms budget and scoring has 4.5 seconds.
+Development and test default to http://127.0.0.1:8001. For hosted scoring, configure TRACELAB_ML_URL with an approved HTTPS service origin and set the same random TRACELAB_ML_TOKEN of at least 32 characters on both services. Approve the transfer of pseudonymized event features before enabling it. The standalone server has a 750 ms health budget and 4.5 seconds for scoring.
+
+For the bundled Vercel Python function, set TRACELAB_ML_URL to the approved HTTPS production domain followed by /api/ml. Set TRACELAB_ML_TOKEN as a sensitive production variable, unique to that deployment environment. Both functions read the same secret. GET /api/ml reports engine and configuration status without the token. POST requires a bearer token even on loopback. Health gets 12 seconds for cold starts and scoring gets 8 seconds. Test with python tests/test_hosted_ml.py after installing both requirements files. Use Re-Run Pipeline in Detections to replace earlier fallback results for an existing case.
 
 The Python service reports ISOLATION_FOREST or HEURISTIC_PYTHON. PHP uses HEURISTIC_PHP if hosted scoring is unconfigured, unavailable or returns invalid results. Scores are investigative leads. Historical scores with unknown provenance stay unverified until analysis runs again.
 

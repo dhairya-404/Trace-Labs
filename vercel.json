@@ -8,6 +8,10 @@
   "buildCommand": "node scripts/build-static.cjs",
   "outputDirectory": "dist",
   "functions": {
+    "api/ml.py": {
+      "maxDuration": 30,
+      "includeFiles": "ml_service/*.py"
+    },
     "api/index.php": {
       "runtime": "vercel-php@0.7.3"
     }
