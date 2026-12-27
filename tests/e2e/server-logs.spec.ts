@@ -1,0 +1,78 @@
+import {test, expect} from '@playwright/test';
+import {createHash, randomUUID} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+
+test('client signs back in, creates a case, imports server logs and exports the analysis', async ({page}) => {
+  test.setTimeout(180000);
+  const errors: string[] = [];
+  page.on('pageerror', err => errors.push(err.message));
+  const email = randomUUID()+'@example.test', password = 'Demo-'+randomUUID();
+  await page.goto('/register');
+  await page.fill('#reg_name','Synthetic Analyst');
+  await page.fill('#reg_email',email);
+  await page.selectOption('#reg_role','Lead Examiner');
+  await page.fill('#reg_password',password);
+  await page.fill('#reg_password_confirm',password);
+  await page.click('form[action="/register"] button[type=submit]');
+  await page.waitForURL('**/investigations/**/import*');
+  await page.locator('form[action="/logout"] button').first().click();
+  await page.waitForURL('**/login');
+  await page.fill('#email',email);
+  await page.fill('#password',password);
+  await page.click('form[action="/login"] button[type=submit]');
+  await page.waitForURL('**/investigations**');
+  await page.locator('a[href="/investigations/create"]').first().click();
+  await page.fill('input[name=title]','Server fixture review');
+  await page.fill('textarea[name=description]','Isolated synthetic evidence');
+  await page.fill('input[name=lead_analyst]','Test Examiner');
+  await page.click('form[action="/investigations"] button[type=submit]');
+  await page.waitForURL('**/investigations/**/import*');
+  const base = new URL(page.url()).pathname.split('/import')[0];
+  const examples: Record<string, string> = {
+    'palo.csv':'2026-01-02T12:00:00Z,192.0.2.1,198.51.100.22,443,ssl,100000000,25,end',
+    'members.tsv':'timestamp\taccount\taction\n2026-02-01T03:01:00Z\tqa\tread',
+    'iis.w3c':'#Fields: date time c-ip cs-method cs-uri-stem sc-status\n2026-02-01 03:02:00 192.0.2.2 GET /index 403',
+    'secure':'<34>1 2026-02-01T03:03:00Z host sshd 432 - - Accepted publickey for qa from 192.0.2.4 port 1234 ssh2',
+    'auth.log.1':'2026-02-01T03:04:00Z host sshd[5]: Failed password for qa from 192.0.2.5 port 1234 ssh2',
+    'vpn.txt':'date=2026-02-01 time=03:05:00 tz="+0530" devname=gw srcip=192.0.2.6 action=deny',
+    'error.log':'2026/02/01 03:06:00 [error] 523#12: *1 upstream timed out, client: 192.0.2.7, server: example.test',
+    'access_log':'192.0.2.1 - - [10/Oct/2026:13:55:36 -0700] "GET /login HTTP/1.1" 200 2326',
+    'container.jsonl':'{"time":"2026-02-01T03:06:01.123456789Z","log":"Started","stream":"stdout"}',
+    'pod.log':'2026-02-01T03:06:02.123Z stderr F waiting for worker',
+    'service.ndjson':'{"timestamp":"2026-02-01T03:09:00Z","action":"service_restart"}',
+    'host.syslog':'2026-01-02T01:00:00Z server sshd[12]: Failed password for bob from 2001:db8::1 port 22 ssh2',
+    'audit.json':'{"Records":[{"eventName":"ListBuckets","eventTime":"2026-02-01T03:07:00Z","sourceIPAddress":"192.0.2.10"}]}',
+    'windows.xml':'\uFEFF<Event><System><EventID>4625</EventID><TimeCreated SystemTime="2026-02-01T03:08:00Z"/></System></Event>',
+  };
+  const files = Object.entries(examples).map(([name,body])=>({
+    name, mimeType:'application/octet-stream', buffer:Buffer.from(body,name.endsWith('.xml')?'utf16le':'utf8')
+  }));
+  await page.locator('#log_file').setInputFiles(files);
+  await page.waitForURL('**/timeline?imported=*');
+  expect(new URL(page.url()).searchParams.get('rejected')).toBe('0');
+  await expect(page.locator('#eventsTableBody [data-id]')).toHaveCount(files.length);
+  await page.goto(base+'/graph');
+  for(const ext of ['Csv','Json']) {
+    const ready=page.waitForEvent('download');
+    await page.click('#spExport'+ext+'Btn');
+    const bytes=await readFile(await (await ready).path(),'utf8');
+    if(ext==='Json') expect(JSON.parse(bytes).entities.length).toBeGreaterThan(0);
+    else expect(bytes).toContain('entity,type,status');
+  }
+  await page.goto(base+'/detections');
+  await page.click('form[action$="/detections/rerun"] button');
+  await page.waitForURL('**/detections?analyzed=1');
+  await page.goto(base+'/report');
+  const ready=page.waitForEvent('download');
+  await page.locator('a[href$="/report/json"]').first().click();
+  const report=JSON.parse(await readFile(await (await ready).path(),'utf8'));
+  expect(report.full_event_timeline).toHaveLength(files.length);
+  expect(report.evidence_files).toHaveLength(files.length);
+  for(const f of files) {
+    expect(report.evidence_files).toContainEqual(expect.objectContaining({
+      filename:f.name, sha256_hash:createHash('sha256').update(f.buffer).digest('hex')
+    }));
+  }
+  expect((await page.pdf({format:'A4'})).subarray(0,4).toString()).toBe('%PDF');
+  expect(errors).toEqual([]);
+});

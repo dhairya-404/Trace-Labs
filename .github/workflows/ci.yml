@@ -41,7 +41,7 @@ jobs:
           # Avoid the JIT startup warning from loading an unused coverage extension.
           coverage: none
           ini-values: opcache.jit=off, opcache.jit_buffer_size=0
-          extensions: pdo_pgsql, pdo_sqlite, sqlite3, curl, simplexml
+          extensions: mbstring, pdo_pgsql, pdo_sqlite, sqlite3, curl, simplexml
       - name: Setup Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -75,6 +75,7 @@ jobs:
         run: |
           php tests/test_pipeline.php
           php tests/test_integrity.php
+          php tests/test_server_logs.php
           TRACELAB_ML_URL=http://127.0.0.1:8001 php tests/test_detection.php
       - name: Install & Run Playwright E2E
         run: |

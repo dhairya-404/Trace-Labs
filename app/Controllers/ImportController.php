@@ -12,8 +12,6 @@ use Tracelabs\Services\MLServiceClient;
 
 class ImportController extends Controller
 {
-    private const ALLOWED_EXTS = ['csv', 'json', 'jsonl', 'ndjson', 'log', 'txt', 'syslog', 'xml'];
-
     public static function limits(): array
     {
         $post = ini_parse_quantity((string)ini_get('post_max_size'));
@@ -81,7 +79,7 @@ class ImportController extends Controller
             $filename = basename((string)$file['name']);
             $tempPath = (string)$file['tmp_name'];
             $fileSize = (int)($file['size'] ?? 0);
-            $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
 
             if (strlen($filename) > 255 || !preg_match('//u', $filename)) {
                 $errors[] = 'Invalid or overly long file name.';
@@ -100,8 +98,8 @@ class ImportController extends Controller
                 $errors[] = "{$filename}: empty file.";
                 continue;
             }
-            if (!in_array($ext, self::ALLOWED_EXTS, true)) {
-                $errors[] = "{$filename}: unsupported format (.{$ext}).";
+            if (LogNormalizer::formatFor($filename) === null) {
+                $errors[] = "{$filename}: unsupported format. Export as structured CSV, JSON, Windows XML or a supported text log.";
                 continue;
             }
             try {

@@ -4,6 +4,7 @@
   "regions": [
     "sin1"
   ],
+  "installCommand": "",
   "buildCommand": "node scripts/build-static.cjs",
   "outputDirectory": "dist",
   "functions": {

@@ -123,6 +123,10 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(result.status_code, 201)
             self.assertGreater(result.json()["id"], 0)
             self.assertIn(result.json()["docket_code"], self.clients[0].get("/inquiries").text)
+            demo = c.post("/login", data=dict(csrf_token=token(c, "/login"),
+                          email="analyst@tracelab.local", password=secrets.token_hex(12)))
+            self.assertEqual(demo.status_code, 401)
+            self.assertIn("local demo", demo.text)
             login = c.post("/login", data=dict(csrf_token=token(c, "/login"),
                            email="role0@example.test", password=self.first_password))
             self.assertEqual(login.status_code, 302)

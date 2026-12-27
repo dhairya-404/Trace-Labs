@@ -66,7 +66,6 @@
                         type="file"
                         id="log_file"
                         name="log_files[]"
-                        accept=".csv,.json,.jsonl,.ndjson,.log,.txt,.syslog,.xml"
                         multiple
                     >
                     <div id="dropzoneIdle">
@@ -76,8 +75,10 @@
                             Select one or multiple files &mdash; ingestion starts automatically
                         </div>
                         <div class="font-mono text-muted" style="font-size: 0.72rem;">
-                            .csv &bull; .json &bull; .jsonl &bull; .ndjson &bull; .log &bull; .syslog &bull; .xml &bull; .txt <br>Up to <?= round($limits['file'] / 1048576, 2) ?> MiB per file, <?= round($limits['batch'] / 1048576, 2) ?> MiB per batch and <?= $limits['count'] ?> files.
+                            .csv &bull; .tsv &bull; .w3c &bull; .json &bull; .jsonl &bull; .ndjson &bull; .log &bull; .syslog &bull; .xml &bull; .txt <br>Up to <?= round($limits['file'] / 1048576, 2) ?> MiB per file, <?= round($limits['batch'] / 1048576, 2) ?> MiB per batch and <?= $limits['count'] ?> files.
                         <br>Up to 10,000 events per file. Duplicate files are skipped.
+                        <br>Use UTF-8 or UTF-16 with a byte order mark. Include the year and time. Times without a zone use UTC.
+                        <br>For binary Windows EVTX, archives or packet captures, export supported text records first. The fingerprint covers the uploaded export.
                         </div>
                     </div>
                     <div id="dropzoneBusy" hidden>
@@ -150,8 +151,8 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td class="fw-semibold">Structured CSV</td>
-                            <td class="text-secondary">.csv</td>
+                            <td class="fw-semibold">Structured CSV / TSV</td>
+                            <td class="text-secondary">.csv, .tsv</td>
                             <td class="text-secondary">timestamp, account, ip_address, device_id, action, status</td>
                         </tr>
                         <tr>
@@ -161,7 +162,7 @@
                         </tr>
                         <tr>
                             <td class="fw-semibold">Linux SSH / Syslog</td>
-                            <td class="text-secondary">.log, .syslog, .txt</td>
+                            <td class="text-secondary">.log, .syslog, .txt, secure, messages, auth.log.1</td>
                             <td class="text-secondary">timestamp, host, user, src_ip, action, outcome</td>
                         </tr>
                         <tr>
@@ -173,6 +174,16 @@
                             <td class="fw-semibold">Firewall / VPN KV</td>
                             <td class="text-secondary">.log, .txt</td>
                             <td class="text-secondary">time, src, dst, user, action, bytes_out</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Web servers</td>
+                            <td class="text-secondary">.log, .txt, .w3c</td>
+                            <td>Apache and Nginx access or error logs, IIS W3C with #Fields</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Containers</td>
+                            <td class="text-secondary">.log, .jsonl, .ndjson</td>
+                            <td>Docker JSON logs or complete CRI records (.log)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -192,7 +203,7 @@
             </div>
             <div class="card-body p-3">
                 <p class="text-secondary small mb-3">
-                    Every ingested file is cryptographically stamped for provenance and judicial auditability.
+                    Compare the stored SHA-256 digest with the original upload to check for byte changes.
                 </p>
 
                 <?php if (empty($files)): ?>

@@ -111,7 +111,9 @@ class AuthController extends Controller
         $this->view('auth/login', [
             'pageTitle' => 'Sign In — TraceLab',
             'mode' => 'login',
-            'error' => 'Invalid analyst identity or password. Please verify your credentials.',
+            'error' => !User::demoAccountsEnabled() && preg_match('/@tracelabs?\.local$/iD', $email)
+                ? 'This address is for the local demo only. Use Sign Up with your own email or sign in with a registered account.'
+                : 'Invalid analyst identity or password. Please verify your credentials.',
             'registerError' => null,
             'old' => ['email' => $email],
             'next' => Security::isSafeRedirectPath($next) ? $next : ''

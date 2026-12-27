@@ -252,6 +252,15 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 *TraceLabs Core Research & Development*
 
 
+## Private server log imports
+
+Use **Upload & Fingerprint** for structured CSV or TSV with a full timestamp and action, JSON, JSONL, NDJSON, CloudTrail Records, Windows Event XML, or supported text logs. The file chooser also allows conventional Linux names such as secure, messages, access_log and auth.log.1. Each file is validated independently. Only accepted files appear in the manifest.
+
+- Apache and Nginx access and error layouts, SSH and syslog with a full date, RFC 5424 version 1 with nil structured data, and key-value firewall records are supported in text logs.
+- For IIS W3C include the #Fields line with date, time, c-ip, cs-method, cs-uri-stem and sc-status. Docker JSON logs need time, stream and log. Kubernetes CRI text logs require complete records.
+- Use UTF-8 or BOM-marked UTF-16. Supply the year and UTC offset where possible. Zone-less dates use UTC. Preserve the original separately when exporting EVTX, compressed logs, packet captures or other binary formats. The stored digest is of the exact file submitted.
+- The 10,000-event per-file ceiling and the displayed file and batch limits apply. Split large inputs at complete record boundaries, retaining required headers. Vercel uses a conservative 4 MiB batch limit, subject to lower PHP limits.
+
 ## Database rollout
 
 Back up and rehearse on a disposable copy first. The first application database connection applies the schema and database/analysis.sql transactionally. Hosted health probes only check base table access. Allow for index creation and lock time. Before reverting to older code, reconcile any new writes against an isolated pre-upgrade snapshot. Old readers can double-count superseded runs. Prefer a forward fix and retain the original evidence and history.

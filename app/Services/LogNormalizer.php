@@ -10,6 +10,18 @@ class LogNormalizer
     public const MAX_FILE_BYTES = 10 * 1024 * 1024;
     public const MAX_RECORDS = 10000;
 
+    /** Resolve only known log extensions and conventional Linux rotation names. */
+    public static function formatFor(string $filename): ?string
+    {
+        $name = strtolower(basename($filename));
+        if (preg_match('/^(?:messages|secure|syslog|auth|kern|daemon|audit|access_log|error_log|[^\/]+\.log)(?:[.-]\d{1,14})?$/D', $name)) {
+            return 'log';
+        }
+        $ext = pathinfo($name, PATHINFO_EXTENSION);
+        return in_array($ext, ['csv','tsv','json','jsonl','ndjson','log','txt','syslog','xml','w3c'], true)
+            ? $ext : null;
+    }
+
     private static function checkCapacity(int $count): void
     {
         if ($count > self::MAX_RECORDS) {
@@ -33,14 +45,32 @@ class LogNormalizer
         }
         $sha256 = hash('sha256', $fileContent);
         $fileSize = strlen($fileContent);
-        if ($fileSize > self::MAX_FILE_BYTES || str_contains($fileContent, "\0") || !preg_match('//u', $fileContent)) {
-            throw new \RuntimeException('Expected a UTF-8 log file of at most 10 MiB without binary data.');
+        $extension = self::formatFor($originalFilename);
+        if (!$extension || $fileSize > self::MAX_FILE_BYTES) {
+            throw new \RuntimeException('Unsupported log file or file size.');
+        }
+        // Windows exports often include a UTF-16 BOM. Hash bytes before decoding.
+        $bom = substr($fileContent, 0, 2);
+        if ($bom === "\xFF\xFE" || $bom === "\xFE\xFF") {
+            $encoding = $bom === "\xFF\xFE" ? 'UTF-16LE' : 'UTF-16BE';
+            $payload = substr($fileContent, 2);
+            if (!function_exists('mb_check_encoding') || !mb_check_encoding($payload, $encoding)) {
+                throw new \RuntimeException('Invalid UTF-16 export. Export this log as UTF-8.');
+            }
+            $fileContent = mb_convert_encoding($payload, 'UTF-8', $encoding);
+            unset($payload);
+            if ($extension === 'xml') {
+                $fileContent = preg_replace('/^(<\?xml\s[^?]*?encoding\s*=\s*["\x27])utf-16(?:be|le)?(?=["\x27])/i', '$1UTF-8', $fileContent);
+            }
+        }
+        if (str_contains($fileContent, "\0") || !preg_match('//u', $fileContent)) {
+            throw new \RuntimeException('Expected UTF-8 text or BOM-marked UTF-16 without binary data.');
         }
         // The digest and byte count always cover the unmodified input, including its BOM.
         if (str_starts_with($fileContent, "\xEF\xBB\xBF")) {
             $fileContent = substr($fileContent, 3);
         }
-        $extension = strtolower(pathinfo($originalFilename, PATHINFO_EXTENSION));
+
 
         // 1. Parse & validate records before registering file in Evidence Manifest
         $parsedRecords = [];
@@ -54,13 +84,15 @@ class LogNormalizer
             if (empty($parsedRecords)) {
                 throw new \RuntimeException("No Windows Event records found in XML file '{$originalFilename}'.");
             }
-        } elseif (in_array($extension, ['log', 'txt', 'syslog'], true)) {
-            $parsedRecords = self::parseTextLog($fileContent);
+        } elseif (in_array($extension, ['log', 'txt', 'syslog', 'w3c'], true)) {
+            $parsedRecords = str_starts_with(ltrim($fileContent), '{')
+                ? self::parseJson($fileContent, true)
+                : self::parseTextLog($fileContent);
             if (empty($parsedRecords)) {
                 throw new \RuntimeException("No recognizable syslog, SSH, firewall, or web access log lines found in '{$originalFilename}'.");
             }
         } else {
-            $parsedRecords = self::parseCsv($fileContent);
+            $parsedRecords = self::parseCsv($fileContent, $extension === 'tsv' ? "\t" : ',');
         }
 
         // Validate every record before creating any evidence or events.
@@ -71,6 +103,14 @@ class LogNormalizer
                 throw new \RuntimeException("Invalid event record {$lineNumber}: expected an object.");
             }
             $original = $record;
+            if (isset($record['stream'], $record['log'], $record['time']) && !isset($record['action'])) {
+                if (!in_array($record['stream'], ['stdout','stderr'], true) || !is_string($record['log'])) {
+                    throw new \RuntimeException("Invalid container record {$lineNumber}.");
+                }
+                $record['action'] = 'container_' . $record['stream'];
+                $record['details'] = $record['log'];
+                $record['status'] = 'observed';
+            }
             if (isset($record['eventName'], $record['eventTime'])) {
                 $record = self::mapCloudTrailRecord($record);
             }
@@ -139,7 +179,7 @@ class LogNormalizer
         return (int)Database::lastInsertId();
     }
 
-    private static function parseCsv(string $bytes): array
+    private static function parseCsv(string $bytes, string $separator): array
     {
         // fgetcsv alone silently repairs an unterminated quote and trailing junk.
         if (str_contains($bytes, '"')) {
@@ -152,8 +192,8 @@ class LogNormalizer
                     $i++;
                     continue;
                 }
-                if (($quoted && isset($bytes[$i + 1]) && !str_contains(",\r\n", $bytes[$i + 1]))
-                    || (!$quoted && $i > 0 && !str_contains(",\r\n", $bytes[$i - 1]))) {
+                if (($quoted && isset($bytes[$i + 1]) && !str_contains($separator . "\r\n", $bytes[$i + 1]))
+                    || (!$quoted && $i > 0 && !str_contains($separator . "\r\n", $bytes[$i - 1]))) {
                     throw new \RuntimeException('Invalid CSV quoting. Escape a double quote by doubling it.');
                 }
                 $quoted = !$quoted;
@@ -168,7 +208,7 @@ class LogNormalizer
             throw new \RuntimeException('Unable to read CSV data.');
         }
         rewind($handle);
-        $headers = fgetcsv($handle, 0, ',', '"', '');
+        $headers = fgetcsv($handle, 0, $separator, '"', '');
         if (!$headers || count(array_filter($headers, fn($h) => trim((string)$h) !== '')) === 0) {
             fclose($handle);
             throw new \RuntimeException('The uploaded CSV file is empty or missing a header row. Expected columns: timestamp, account, ip_address, device_id, action, status, details.');
@@ -216,7 +256,7 @@ class LogNormalizer
         $position = (int)ftell($handle);
         $lineNumber = 1 + preg_match_all('/\\r\\n|\\r|\\n/', substr($bytes, 0, $position));
         $malformedCount = 0;
-        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+        while (($data = fgetcsv($handle, 0, $separator, '"', '')) !== false) {
             $startLine = $lineNumber;
             $end = (int)ftell($handle);
             $lineNumber += preg_match_all('/\\r\\n|\\r|\\n/', substr($bytes, $position, $end - $position));
@@ -391,13 +431,81 @@ class LogNormalizer
     private static function parseTextLog(string $content): array
     {
         $rows = [];
+        $fields = null;
         foreach (self::lines($content) as $lineIndex => $rawLine) {
             $line = trim($rawLine);
+            if (stripos($line, '#Fields:') === 0) {
+                $fields = preg_split('/\s+/', strtolower(trim(substr($line, 8))));
+                if (count($fields) !== count(array_unique($fields))
+                    || array_diff(['date','time','c-ip','cs-method','cs-uri-stem','sc-status'], $fields)) {
+                    throw new \RuntimeException('Expected unique W3C fields including date, time, c-ip, cs-method, cs-uri-stem and sc-status.');
+                }
+                continue;
+            }
             if ($line === '' || str_starts_with($line, '#')) {
                 continue;
             }
 
             self::checkCapacity(count($rows) + 1);
+            if ($fields !== null) {
+                $values = preg_split('/\s+/', $line);
+                if (count($values) !== count($fields)) {
+                    throw new \RuntimeException('W3C field count mismatch at line ' . ($lineIndex + 1));
+                }
+                $w = array_combine($fields, $values);
+                if (!filter_var($w['c-ip'], FILTER_VALIDATE_IP) || !preg_match('/^[A-Za-z-]{1,24}$/D', $w['cs-method'])
+                    || !preg_match('/^[1-5]\d\d$/D', $w['sc-status'])) {
+                    throw new \RuntimeException('Invalid W3C request at line ' . ($lineIndex + 1));
+                }
+                $rows[$lineIndex] = [
+                    'raw_line' => $rawLine, 'fields' => $fields,
+                    'timestamp' => $w['date'] . 'T' . $w['time'] . 'Z',
+                    'ip_address' => $w['c-ip'], 'device_id' => $w['s-computername'] ?? 'WEB-EDGE',
+                    'account' => ($w['cs-username'] ?? '-') === '-' ? 'anonymous' : $w['cs-username'],
+                    'action' => 'http_' . strtolower($w['cs-method']),
+                    'status' => (int)$w['sc-status'] >= 400 ? 'failed' : 'success',
+                    'details' => $w['cs-method'] . ' ' . $w['cs-uri-stem'] . ' -> HTTP ' . $w['sc-status'],
+                ];
+                continue;
+            }
+
+            if (preg_match('~^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \[(emerg|alert|crit|error|warn|notice|info|debug)\] \d+#\d+: (.+)$~', $line, $ng)) {
+                preg_match('/(?:^|, )client: ([^, ]+)/', $ng[3], $client);
+                $rows[$lineIndex] = [
+                    'raw_line' => $rawLine, 'timestamp' => str_replace('/', '-', $ng[1]),
+                    'ip_address' => filter_var($client[1] ?? '', FILTER_VALIDATE_IP) ?: '0.0.0.0',
+                    'action' => 'nginx_' . $ng[2], 'status' => 'observed', 'details' => $ng[3],
+                ];
+                continue;
+            }
+
+            // Kubernetes CRI complete records. Do not fabricate events from partial chunks.
+            if (preg_match('/^(\S+) (stdout|stderr) ([FP]) (.*)$/D', $line, $cri)) {
+                if ($cri[3] !== 'F') {
+                    throw new \RuntimeException('Reassemble partial container messages before uploading.');
+                }
+                $rows[$lineIndex] = [
+                    'raw_line' => $rawLine, 'timestamp' => $cri[1], 'action' => 'container_' . $cri[2],
+                    'status' => 'observed', 'details' => $cri[4],
+                ];
+                continue;
+            }
+
+            if (preg_match('/^\[[A-Za-z]{3} ([A-Za-z]{3}) +(\d{1,2}) (\d\d:\d\d:\d\d(?:\.\d{1,6})?) (\d{4})\] \[(?:[\w-]+:)?([a-z]+)\] (.+)$/D', $line, $apache)) {
+                $month = array_search($apache[1], ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], true);
+                if ($month === false) {
+                    throw new \RuntimeException('Unknown Apache month at line ' . ($lineIndex + 1));
+                }
+                preg_match('/\[client ([0-9.]+)(?::\d+)?\]/', $apache[6], $client);
+                $rows[$lineIndex] = [
+                    'raw_line' => $rawLine,
+                    'timestamp' => sprintf('%s-%02d-%02d %s', $apache[4], $month + 1, $apache[2], $apache[3]),
+                    'action' => 'apache_' . $apache[5], 'status' => 'observed', 'details' => $apache[6],
+                    'ip_address' => filter_var($client[1] ?? '', FILTER_VALIDATE_IP) ?: '0.0.0.0',
+                ];
+                continue;
+            }
+
             // 1. Apache / Nginx Combined Access Log
             if (preg_match('/^(\S+)\s+\S+\s+(\S+)\s+\[([^\]]+)\]\s+"([A-Z]+)\s+([^\s"]+)[^"]*"\s+(\d{3})\s+(\S+)/', $line, $m)) {
                 $code = (int)$m[6];
@@ -418,6 +526,13 @@ class LogNormalizer
                 continue;
             }
 
+            // RFC 5424 version 1 with NILVALUE structured data. Preserve the original line.
+            if (preg_match('/^<(\d{1,3})>1 (\S+) (\S+) (\S+) \S+ \S+ - (.+)$/D', $line, $sys)) {
+                if ((int)$sys[1] > 191 || !preg_match('/(Z|[+-]\d\d:\d\d)$/D', $sys[2])) {
+                    throw new \RuntimeException('Invalid syslog priority or time at line ' . ($lineIndex + 1));
+                }
+                $line = $sys[2] . ' ' . $sys[3] . ' ' . $sys[4] . ': ' . $sys[5];
+            }
             // 2. Linux Syslog / SSH auth.log
             if (preg_match('/^([A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}|\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)\s+(\S+)\s+([^\s:]+)(?:\[\d+\])?:\s+(.+)$/', $line, $m)) {
                 $ts = $m[1];
@@ -469,6 +584,9 @@ class LogNormalizer
                 }
                 if (!empty($kv)) {
                     $ts = $kv['timestamp'] ?? $kv['time'] ?? $kv['date'] ?? '';
+                    if (!isset($kv['timestamp']) && isset($kv['date'], $kv['time'])) {
+                        $ts = $kv['date'] . 'T' . $kv['time'] . ($kv['tz'] ?? '');
+                    }
                     if (preg_match('/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\S*)/', $line, $tsm)) {
                         $ts = $tsm[1];
                     }
@@ -478,7 +596,7 @@ class LogNormalizer
                     'raw_line' => $rawLine,
                     'timestamp' => $ts,
                         'account' => $kv['user'] ?? $kv['account'] ?? $kv['srcuser'] ?? 'anonymous',
-                        'ip_address' => $kv['src'] ?? $kv['src_ip'] ?? $kv['ip'] ?? $kv['source_ip'] ?? '0.0.0.0',
+                        'ip_address' => $kv['src'] ?? $kv['srcip'] ?? $kv['src_ip'] ?? $kv['ip'] ?? $kv['source_ip'] ?? '0.0.0.0',
                         'device_id' => $kv['devname'] ?? $kv['device'] ?? $kv['host'] ?? 'FW-PERIMETER',
                         'action' => $act,
                         'status' => $st,
