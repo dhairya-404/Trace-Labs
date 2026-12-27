@@ -12,6 +12,7 @@
                 </div>
             </div>
 
+            <?php if (isset($error)): ?><p class="alert alert-danger" role="alert"><?= \Tracelabs\Core\View::escape($error) ?></p><?php endif; ?>
             <form action="/investigations" method="POST" autocomplete="off">
                 <?= \Tracelabs\Core\Security::csrfField() ?>
                 <div class="mb-3">
@@ -21,7 +22,7 @@
                     <input type="text"
                            class="form-control"
                            id="title"
-                           name="title"
+                           name="title" maxlength="255" value="<?= \Tracelabs\Core\View::escape($old['title'] ?? '') ?>"
                            placeholder="e.g. Incident Alpha: Credential Stuffing &amp; Lateral Breach"
                            required
                            autofocus>
@@ -31,9 +32,9 @@
                     <label for="description" class="form-label-mono">Objective &amp; Scope</label>
                     <textarea class="form-control"
                               id="description"
-                              name="description"
+                              name="description" maxlength="10000"
                               rows="3"
-                              placeholder="Summary of reported anomaly, initial triage alerts, or suspect actor footprints..."></textarea>
+                              placeholder="Summary of reported anomaly, initial triage alerts, or suspect actor footprints..."><?= \Tracelabs\Core\View::escape($old['description'] ?? '') ?></textarea>
                 </div>
 
                 <div class="mb-4">
@@ -41,8 +42,8 @@
                     <input type="text"
                            class="form-control"
                            id="lead_analyst"
-                           name="lead_analyst"
-                           value="<?= \Tracelabs\Core\View::escape($_SESSION['user_name'] ?? 'Lead Forensic Examiner') ?>">
+                           name="lead_analyst" maxlength="128"
+                           value="<?= \Tracelabs\Core\View::escape($old['analyst'] ?? $_SESSION['user_name'] ?? 'Lead Forensic Examiner') ?>">
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center pt-3 border-top flex-wrap gap-2">

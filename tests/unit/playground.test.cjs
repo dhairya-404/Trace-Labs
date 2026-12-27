@@ -62,3 +62,15 @@ test('every exact SIEM guide sample parses all records into the expected swimlan
         assert.ok(r.events.every(e=>e.start.startsWith('2026-11-07')));
     });
 });
+
+test('fractional SSH, NDJSON physical references, and strict field types', () => {
+    const ssh='2026-11-07T04:00:05.125Z web sshd[1]: Failed password for qa from 2001:db8::1 port 22';
+    assert.equal(parser.parse(ssh).events[0]?.start,'2026-11-07T04:00:05.125Z');
+    const row = {timestamp:'2026-11-07T04:00:05Z',action:'read'};
+    const json = JSON.stringify(row);
+    assert.deepEqual(parser.parse(json+'\n\n'+json).events.map(e=>e.line),[1,3]);
+    for (const extra of [{action:['read']},{timestamp:'2026-11-07T04:00:05+14:30'},{bytes_sent:'1.2',src_ip:'192.0.2.3'}]) {
+        assert.equal(parser.parse(JSON.stringify({...row,...extra})).events.length,0);
+    }
+    assert.equal(parser.parse(JSON.stringify({...row,eventid:'1102'})).events[0].action,'audit_log_cleared');
+});

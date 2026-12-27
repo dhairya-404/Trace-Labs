@@ -60,7 +60,7 @@
                     <li><strong class="text-light">Format:</strong> <?= \Tracelabs\Core\View::escape($article['format']) ?></li>
                     <li><strong class="text-light">Swimlane:</strong> <?= \Tracelabs\Core\View::escape($article['target_swimlane']) ?></li>
                     <li><strong class="text-light">Triage rule:</strong> <?= \Tracelabs\Core\View::escape($article['triage_rule']) ?></li>
-                    <li><strong class="text-light">ML metric:</strong> Volumetric + time outlier</li>
+                    <li><strong class="text-light">Scoring:</strong> See the recorded method in Detections</li>
                 </ul>
             </div>
 

@@ -16,13 +16,6 @@ abstract class Controller
     {
         Security::ensureSession();
 
-        // Re-check existing sessions so a disabled public demo account cannot continue using a stale session.
-        if (!empty($_SESSION['user_id'])) {
-            $user = User::findPublicById((int)$_SESSION['user_id']);
-            if (!$user || (!User::demoAccountsEnabled() && User::isDemoIdentity((string)$user['email']))) {
-                unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_role']);
-            }
-        }
         if (empty($_SESSION['user_id'])) {
             if ($asJson) {
                 $this->json(['error' => 'Authentication required'], 401);

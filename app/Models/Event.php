@@ -9,11 +9,11 @@ class Event
 {
     public static function getByInvestigation(int $invId, array $filters = []): array
     {
-        $sql = "SELECT e.*, rf.filename, rf.sha256_hash,
-                (SELECT COUNT(*) FROM findings WHERE event_id = e.id) as is_flagged,
-                (SELECT rule_name FROM findings WHERE event_id = e.id LIMIT 1) as flag_rule
+        $sql = "SELECT e.*, rf.filename, rf.sha256_hash, rf.file_format,
+                (SELECT COUNT(*) FROM active_findings WHERE event_id = e.id AND investigation_id = e.investigation_id) as is_flagged,
+                (SELECT rule_name FROM active_findings WHERE event_id = e.id AND investigation_id = e.investigation_id ORDER BY severity = 'CRITICAL' DESC, severity = 'HIGH' DESC, id LIMIT 1) as flag_rule
                 FROM events e
-                JOIN raw_files rf ON e.file_id = rf.id
+                JOIN raw_files rf ON e.file_id = rf.id AND e.investigation_id = rf.investigation_id
                 WHERE e.investigation_id = :inv_id";
         $params = ['inv_id' => $invId];
 
@@ -32,19 +32,33 @@ class Event
             $params['action'] = "%{$filters['action']}%";
         }
 
-        $sql .= " ORDER BY e.timestamp ASC";
+        $sql .= " ORDER BY e.timestamp, e.id";
         return Database::fetchAll($sql, $params);
     }
 
     public static function findById(int $id): ?array
     {
-        $sql = "SELECT e.*, rf.filename, rf.sha256_hash, rf.file_format,
-                f.rule_name, f.severity, f.plain_english_reason, f.ml_anomaly_score
-                FROM events e
-                JOIN raw_files rf ON e.file_id = rf.id
-                LEFT JOIN findings f ON f.event_id = e.id
-                WHERE e.id = :id";
-        return Database::fetch($sql, ['id' => $id]);
+        $event = Database::fetch("SELECT e.*, rf.filename, rf.sha256_hash, rf.file_format
+            FROM events e JOIN raw_files rf ON e.file_id = rf.id AND e.investigation_id = rf.investigation_id
+            WHERE e.id = ?", [$id]);
+        if (!$event) {
+            return null;
+        }
+        $event['findings'] = Database::fetchAll("SELECT rule_name, detection_source, severity, plain_english_reason, ml_anomaly_score
+            FROM active_findings WHERE event_id = ? AND investigation_id = ?
+            ORDER BY severity = 'CRITICAL' DESC, severity = 'HIGH' DESC, id", [$id, $event['investigation_id']]);
+        return $event + ($event['findings'][0] ?? [
+            'rule_name' => null, 'severity' => null, 'plain_english_reason' => null, 'ml_anomaly_score' => null,
+        ]);
+    }
+
+    public static function category(string $action): string
+    {
+        if (preg_match('/login|logon|logout|auth|password|session/i', $action)) {
+            return 'AUTH';
+        }
+        return preg_match('/firewall|connection|network|egress|traffic|port_scan|dns|packet|http_|data_export|exfil|outbound/i', $action)
+            ? 'NETWORK' : 'SYSTEM';
     }
 
     /**
@@ -61,28 +75,7 @@ class Event
             $status = strtolower($ev['status']);
             $isFailed = str_contains($status, 'fail') || str_contains($action, 'fail') || str_contains($action, 'blocked') || str_contains($action, 'deny');
 
-            // Categorize into forensic domain swimlanes
-            $category = 'SYSTEM';
-            if (
-                str_contains($action, 'login') ||
-                str_contains($action, 'logout') ||
-                str_contains($action, 'auth') ||
-                str_contains($action, 'password') ||
-                str_contains($action, 'session')
-            ) {
-                $category = 'AUTH';
-            } elseif (
-                str_contains($action, 'firewall') ||
-                str_contains($action, 'connection') ||
-                str_contains($action, 'network') ||
-                str_contains($action, 'egress') ||
-                str_contains($action, 'traffic') ||
-                str_contains($action, 'port') ||
-                str_contains($action, 'dns') ||
-                str_contains($action, 'packet')
-            ) {
-                $category = 'NETWORK';
-            }
+            $category = self::category($action);
 
             // Styled compact chip badge
             if ($isAnomaly || $isFailed) {
@@ -114,9 +107,9 @@ class Event
                 'group' => $category,
                 'category' => $category,
                 'content' => $chipHtml,
-                'start' => $ev['timestamp'],
+                'start' => str_replace(' ', 'T', $ev['timestamp']) . 'Z',
                 'className' => $className,
-                'title' => "Event #{$ev['id']}: {$ev['action']} by {$ev['account']} from {$ev['ip_address']} [{$ev['timestamp']}]",
+                'title' => htmlspecialchars("Event #{$ev['id']}: {$ev['action']} by {$ev['account']} from {$ev['ip_address']} [{$ev['timestamp']}]", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 'account' => $ev['account'],
                 'ip' => $ev['ip_address'],
                 'device' => $ev['device_id'],

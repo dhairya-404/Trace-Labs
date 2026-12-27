@@ -10,7 +10,7 @@ class User
     /** Demo identities are local/test fixtures only, never public-host credentials. */
     public static function demoAccountsEnabled(): bool
     {
-        return !getenv('VERCEL') && in_array(strtolower((string)getenv('APP_ENV')), ['development', 'test'], true)
+        return !getenv('VERCEL') && !getenv('VERCEL_URL') && in_array(strtolower((string)getenv('APP_ENV')), ['development', 'test'], true)
             && getenv('TRACELAB_ENABLE_DEMO_ACCOUNTS') === '1';
     }
 
@@ -45,10 +45,10 @@ class User
         }
 
         // Check cross-domain alias (tracelabs.local vs tracelab.local)
-        if (str_contains($clean, '@tracelabs.local')) {
+        if (self::demoAccountsEnabled() && str_ends_with($clean, '@tracelabs.local')) {
             $alt = str_replace('@tracelabs.local', '@tracelab.local', $clean);
             $user = Database::fetch("SELECT * FROM users WHERE LOWER(email) = :email", ['email' => $alt]);
-        } elseif (str_contains($clean, '@tracelab.local')) {
+        } elseif (self::demoAccountsEnabled() && str_ends_with($clean, '@tracelab.local')) {
             $alt = str_replace('@tracelab.local', '@tracelabs.local', $clean);
             $user = Database::fetch("SELECT * FROM users WHERE LOWER(email) = :email", ['email' => $alt]);
         }
@@ -227,12 +227,10 @@ class User
 
     public static function getAllPublic(): array
     {
-        return Database::fetchAll(
-            "SELECT MIN(id) AS id, name, email, role, created_at
-             FROM users
-             GROUP BY LOWER(name)
-             ORDER BY id ASC"
-        );
+        $users = Database::fetchAll('SELECT id, name, email, role, created_at FROM users ORDER BY name, id');
+        return array_values(array_filter($users, static fn(array $user): bool =>
+            self::demoAccountsEnabled() || !self::isDemoIdentity($user['email'])
+        ));
     }
 
     public static function findPublicById(int $id): ?array

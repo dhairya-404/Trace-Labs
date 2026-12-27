@@ -28,8 +28,8 @@ class Entity
         $links = Database::fetchAll(
             "SELECT el.*, s.value as source_val, s.type as source_type, t.value as target_val, t.type as target_type
              FROM entity_links el
-             JOIN entities s ON el.source_entity_id = s.id
-             JOIN entities t ON el.target_entity_id = t.id
+             JOIN entities s ON el.source_entity_id = s.id AND s.investigation_id = el.investigation_id
+             JOIN entities t ON el.target_entity_id = t.id AND t.investigation_id = el.investigation_id
              WHERE el.investigation_id = :inv_id",
             ['inv_id' => $invId]
         );
@@ -39,22 +39,22 @@ class Entity
         // Check which entities are associated with flagged anomalies
         $flaggedEntities = Database::fetchAll(
             "SELECT DISTINCT e.account, e.ip_address, e.device_id
-             FROM findings f
-             JOIN events e ON f.event_id = e.id
+             FROM active_findings f
+             JOIN events e ON f.event_id = e.id AND f.investigation_id = e.investigation_id
              WHERE f.investigation_id = :inv_id",
             ['inv_id' => $invId]
         );
 
         $anomalyValues = [];
         foreach ($flaggedEntities as $fe) {
-            $anomalyValues[$fe['account']] = true;
-            $anomalyValues[$fe['ip_address']] = true;
-            $anomalyValues[$fe['device_id']] = true;
+            $anomalyValues['account'][$fe['account']] = true;
+            $anomalyValues['ip'][$fe['ip_address']] = true;
+            $anomalyValues['device'][$fe['device_id']] = true;
         }
 
         // Add Nodes
         foreach ($entities as $ent) {
-            $isSuspect = isset($anomalyValues[$ent['value']]);
+            $isSuspect = isset($anomalyValues[$ent['type']][$ent['value']]);
             $color = match($ent['type']) {
                 'account' => $isSuspect ? '#ef4444' : '#3b82f6',
                 'ip' => $isSuspect ? '#f97316' : '#10b981',
@@ -107,8 +107,8 @@ class Entity
                     s.value AS source_value, s.type AS source_type,
                     t.value AS target_value, t.type AS target_type
              FROM entity_links el
-             JOIN entities s ON el.source_entity_id = s.id
-             JOIN entities t ON el.target_entity_id = t.id
+             JOIN entities s ON el.source_entity_id = s.id AND s.investigation_id = el.investigation_id
+             JOIN entities t ON el.target_entity_id = t.id AND t.investigation_id = el.investigation_id
              WHERE el.investigation_id = :inv_id
              ORDER BY el.weight DESC, el.id ASC",
             ['inv_id' => $invId]
@@ -116,18 +116,18 @@ class Entity
 
         $flaggedRows = Database::fetchAll(
             "SELECT DISTINCT e.account, e.ip_address, e.device_id
-             FROM findings f
-             JOIN events e ON f.event_id = e.id
+             FROM active_findings f
+             JOIN events e ON f.event_id = e.id AND f.investigation_id = e.investigation_id
              WHERE f.investigation_id = :inv_id",
             ['inv_id' => $invId]
         );
 
         $flaggedValues = [];
         foreach ($flaggedRows as $row) {
-            foreach (['account', 'ip_address', 'device_id'] as $col) {
+            foreach (['account'=>'account', 'ip'=>'ip_address', 'device'=>'device_id'] as $type => $col) {
                 $val = (string)($row[$col] ?? '');
                 if ($val !== '') {
-                    $flaggedValues[$val] = true;
+                    $flaggedValues[$type][$val] = true;
                 }
             }
         }
@@ -165,7 +165,7 @@ class Entity
             $type = (string)$ent['type'];
             $value = (string)$ent['value'];
             $eventCount = (int)$ent['event_count'];
-            $isSuspect = isset($flaggedValues[$value]);
+            $isSuspect = isset($flaggedValues[$type][$value]);
             $neighbors = $adjacency[$entId] ?? [];
 
             $totalEvents += $eventCount;
@@ -191,8 +191,8 @@ class Entity
         $relationCounts = [];
         foreach ($links as $link) {
             $rel = (string)$link['relation_type'];
-            $srcSuspect = isset($flaggedValues[(string)$link['source_value']]);
-            $tgtSuspect = isset($flaggedValues[(string)$link['target_value']]);
+            $srcSuspect = isset($flaggedValues[$link['source_type']][$link['source_value']]);
+            $tgtSuspect = isset($flaggedValues[$link['target_type']][$link['target_value']]);
             $relationCounts[$rel] = ($relationCounts[$rel] ?? 0) + 1;
 
             $linkRows[] = [

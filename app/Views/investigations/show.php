@@ -227,7 +227,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
         <div class="tl-splunk-panel h-100">
             <div class="tl-splunk-header">
                 <span>3. Source IP Addresses &amp; Anomalies</span>
-                <span class="text-muted fw-normal text-lowercase">Click IP to filter</span>
+                <span class="text-muted fw-normal text-lowercase">Filter first 100 events by IP</span>
             </div>
             <div class="tl-splunk-scroll">
                 <?php if (empty($topIps)): ?>
@@ -246,7 +246,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
                             <?php foreach ($topIps as $ipRow):
                                 $isInternal = str_starts_with($ipRow['ip'], '10.') || str_starts_with($ipRow['ip'], '192.168.') || $ipRow['ip'] === '127.0.0.1' || $ipRow['ip'] === '0.0.0.0';
                             ?>
-                                <tr class="splunk-ip-filter" data-ip="<?= \Tracelabs\Core\View::escape($ipRow['ip']) ?>" style="cursor: pointer;">
+                                <tr class="splunk-ip-filter" tabindex="0" data-ip="<?= \Tracelabs\Core\View::escape($ipRow['ip']) ?>" style="cursor: pointer;">
                                     <td class="fw-semibold text-info"><?= \Tracelabs\Core\View::escape($ipRow['ip']) ?></td>
                                     <td><span class="tl-badge <?= $isInternal ? '' : 'tl-badge-suspicious' ?>"><?= $isInternal ? 'INTERNAL' : 'EXTERNAL' ?></span></td>
                                     <td><?= (int)$ipRow['count'] ?></td>
@@ -500,7 +500,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (el) el.classList.remove('tl-skeleton-active');
     });
 
+    let requestVersion = 0;
     function loadAnalytics() {
+        const version = ++requestVersion;
         var range = rangeSelect ? rangeSelect.value : 'all';
         var category = catSelect ? catSelect.value : 'ALL';
         errorBanner.classList.add('d-none');
@@ -512,10 +514,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 return res.json();
             })
             .then(function(data) {
+                if (version !== requestVersion) return;
                 summaryLabel.textContent = data.summary.events + ' events • ' + data.summary.findings + ' findings';
                 renderCharts(data);
             })
             .catch(function(err) {
+                if (version !== requestVersion) return;
                 summaryLabel.textContent = 'Analytics unavailable';
                 errorBanner.textContent = 'Unable to load Desk analytics (' + err.message + ').';
                 errorBanner.classList.remove('d-none');
@@ -602,7 +606,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
         if (countEl) countEl.textContent = shown;
-        if (firstVisible) showEventDetail(firstVisible);
+        if (firstVisible) {
+            showEventDetail(firstVisible);
+        } else {
+            document.getElementById('splunkEventDetail').textContent = 'No matching events.';
+            document.getElementById('detailSeverityBadge').textContent = '';
+        }
     }
 
     if (searchInput) {
@@ -612,6 +621,9 @@ document.addEventListener('DOMContentLoaded', function() {
         clearBtn.addEventListener('click', function() { searchInput.value = ''; applySplunkFilter(''); });
     }
     document.querySelectorAll('.splunk-ip-filter').forEach(function(row) {
+        row.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+        });
         row.addEventListener('click', function() {
             var ip = row.getAttribute('data-ip') || '';
             if (searchInput) { searchInput.value = ip; applySplunkFilter(ip); }

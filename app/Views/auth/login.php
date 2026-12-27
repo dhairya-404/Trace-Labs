@@ -76,7 +76,7 @@ $old = $old ?? [];
             <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <label for="password" class="form-label-mono mb-0">Password</label>
-                    <span class="text-muted font-mono" style="font-size: 0.7rem;">Encrypted Entry</span>
+                    <span class="text-muted font-mono" style="font-size: 0.7rem;">Case sensitive</span>
                 </div>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
@@ -98,9 +98,9 @@ $old = $old ?? [];
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="/#inquire" class="small text-info">Need help signing in?</a>
+                <a href="/?help=access#inquire" class="small text-info">Need help signing in?</a>
                 <span class="tl-badge">
-                    <i class="bi bi-shield-check text-success" aria-hidden="true"></i>Zero Trust
+                    <i class="bi bi-shield-check text-success" aria-hidden="true"></i>Private workspace
                 </span>
             </div>
 
@@ -150,7 +150,7 @@ $old = $old ?? [];
                     <span class="input-group-text"><i class="bi bi-envelope-at" aria-hidden="true"></i></span>
                     <input type="email"
                            class="form-control"
-                           id="reg_email"
+                           id="reg_email" maxlength="128"
                            name="email"
                            value="<?= \Tracelabs\Core\View::escape($old['email'] ?? '') ?>"
                            placeholder="you@university.edu"
@@ -181,7 +181,7 @@ $old = $old ?? [];
                                class="form-control"
                                id="reg_password"
                                name="password"
-                               placeholder="Min 8 chars..."
+                               placeholder="8+ chars, max 72 bytes"
                                minlength="8"
                                required
                                autocomplete="new-password">

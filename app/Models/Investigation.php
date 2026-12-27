@@ -14,7 +14,7 @@ class Investigation
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,
                 (SELECT COUNT(*) FROM entities WHERE investigation_id = i.id) as entity_count,
-                (SELECT COUNT(*) FROM findings WHERE investigation_id = i.id) as finding_count
+                (SELECT COUNT(*) FROM active_findings WHERE investigation_id = i.id) as finding_count
                 FROM investigations i {$where} ORDER BY i.created_at DESC";
         return $userId !== null ? Database::fetchAll($sql, ['user_id' => $userId]) : Database::fetchAll($sql);
     }
@@ -25,7 +25,7 @@ class Investigation
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,
                 (SELECT COUNT(*) FROM entities WHERE investigation_id = i.id) as entity_count,
-                (SELECT COUNT(*) FROM findings WHERE investigation_id = i.id) as finding_count
+                (SELECT COUNT(*) FROM active_findings WHERE investigation_id = i.id) as finding_count
                 FROM investigations i WHERE i.id = :id";
         return Database::fetch($sql, ['id' => $id]);
     }
@@ -36,7 +36,7 @@ class Investigation
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,
                 (SELECT COUNT(*) FROM entities WHERE investigation_id = i.id) as entity_count,
-                (SELECT COUNT(*) FROM findings WHERE investigation_id = i.id) as finding_count
+                (SELECT COUNT(*) FROM active_findings WHERE investigation_id = i.id) as finding_count
                 FROM investigations i WHERE i.id = :id AND i.user_id = :user_id";
         return Database::fetch($sql, ['id' => $id, 'user_id' => $userId]);
     }
@@ -87,12 +87,12 @@ class Investigation
 
     public static function getFindings(int $investigationId): array
     {
-        $sql = "SELECT f.*, e.timestamp, e.account, e.ip_address, e.device_id, e.action, e.raw_line_number, rf.filename, rf.sha256_hash
-                FROM findings f
-                JOIN events e ON f.event_id = e.id
-                JOIN raw_files rf ON e.file_id = rf.id
+        $sql = "SELECT f.*, e.timestamp, e.account, e.ip_address, e.device_id, e.action, e.raw_line_number, rf.file_format, rf.filename, rf.sha256_hash
+                FROM active_findings f
+                JOIN events e ON f.event_id = e.id AND f.investigation_id = e.investigation_id
+                JOIN raw_files rf ON e.file_id = rf.id AND e.investigation_id = rf.investigation_id
                 WHERE f.investigation_id = :inv_id
-                ORDER BY f.severity = 'CRITICAL' DESC, f.severity = 'HIGH' DESC, e.timestamp ASC";
+                ORDER BY f.severity = 'CRITICAL' DESC, f.severity = 'HIGH' DESC, e.timestamp, e.id, f.id";
         return Database::fetchAll($sql, ['inv_id' => $investigationId]);
     }
 }

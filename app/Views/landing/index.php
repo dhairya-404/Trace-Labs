@@ -10,7 +10,7 @@
                     A Focused Detective's Desk for Digital Activity Logs
                 </h1>
                 <p class="text-secondary mb-4 anim-hero-sub" style="max-width: 580px;">
-                    Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 chain-of-custody digests, reconstruct chronological timelines, map entity relationships, and triage threats with deterministic rules and Isolation Forest ML.
+                    Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 file fingerprints, reconstruct chronological timelines, map entity relationships, and triage threats with explainable rules and anomaly scores.
                 </p>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-4 anim-hero-cta">
@@ -33,9 +33,9 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary anim-hero-bullets" style="border-color: var(--border-color) !important;">
-                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>SHA-256 Chain of Custody</span>
+                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>SHA-256 Fingerprinting</span>
                     <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Timeline Swimlanes</span>
-                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Isolation Forest ML</span>
+                    <span><i class="bi bi-check2 text-success me-1" aria-hidden="true"></i>Optional Isolation Forest</span>
                 </div>
             </div>
 
@@ -80,8 +80,8 @@
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center font-mono small text-secondary">
-                        <span>Isolation Forest Score</span>
-                        <span class="tl-badge tl-badge-critical">0.941 / 1.00 &bull; ANOMALOUS</span>
+                        <span>Example triage result</span>
+                        <span class="tl-badge tl-badge-critical">REVIEW SUGGESTED</span>
                     </div>
                 </div>
             </div>
@@ -122,7 +122,7 @@
             <div class="tl-pipeline-stage">
                 <div class="font-mono small text-info fw-semibold mb-1">03 &bull; TRIAGE</div>
                 <div class="fw-semibold small mb-1">Detect &amp; Export</div>
-                <div class="text-secondary small">Run deterministic rules + Isolation Forest scoring and export PDF/JSON dossiers.</div>
+                <div class="text-secondary small">Review rule matches and anomaly scores. Print a PDF or download a JSON dossier.</div>
             </div>
         </div>
 
@@ -185,7 +185,7 @@
                                 <span class="tl-badge">Rules + ML</span>
                             </div>
                             <p class="text-secondary small mb-0">
-                                Pairs explainable deterministic rules (brute-force bursts, off-hours access, shadow copy purge) with unsupervised Isolation Forest outlier scoring.
+                                Rules flag patterns such as repeated login failures. The scoring panel identifies whether Isolation Forest or a heuristic fallback ran.
                             </p>
                         </div>
                     </div>
@@ -316,7 +316,7 @@
                     </div>
 
                     <!-- Success Confirmation Message (Toggled via JS) -->
-                    <div id="inquirySuccessState" class="tl-callout tl-callout-success flex-column align-items-center text-center p-4 my-auto" style="display: none;">
+                    <div id="inquirySuccessState" tabindex="-1" role="status" class="tl-callout tl-callout-success flex-column align-items-center text-center p-4 my-auto" style="display: none;">
                         <i class="bi bi-check-circle-fill text-success fs-1 mb-2"></i>
                         <h4 class="fw-bold font-sans mb-1">Inquiry Docket Logged</h4>
                         <div class="tl-badge tl-badge-success mb-2" id="inquiryRefCode"></div>
@@ -329,7 +329,7 @@
                     </div>
 
                     <!-- Intake Form -->
-                    <form id="inquiryForm" onsubmit="handleInquirySubmit(event)" autocomplete="off" class="d-flex flex-column h-100">
+                    <form id="inquiryForm" method="post" action="/inquiries" onsubmit="handleInquirySubmit(event)" autocomplete="off" class="d-flex flex-column h-100">
                         <?= \Tracelabs\Core\Security::csrfField() ?>
                         <div id="inquiryErrorAlert" class="tl-callout tl-callout-danger mb-3 d-none" role="alert">
                             <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
@@ -426,7 +426,7 @@
         <!-- Trust & Assurance Badges Below Engagement Models -->
         <div class="row g-3 mt-4 pt-4 border-top border-secondary border-opacity-25 text-center font-mono small text-secondary">
             <div class="col-md-3 col-6">
-                <i class="bi bi-shield-lock-fill text-info me-1"></i> End-to-End Cryptographic Custody
+                <i class="bi bi-shield-lock-fill text-info me-1"></i> File fingerprints at intake
             </div>
             <div class="col-md-3 col-6">
                 <i class="bi bi-lightning-charge-fill text-danger me-1"></i> Priority Triage Requests
@@ -445,7 +445,7 @@
     <div class="card p-4">
         <h2 class="h5 fw-semibold">Privacy &amp; service information</h2>
         <p class="text-secondary small">TraceLab is a forensic investigation project. The inquiry form stores your organization, contact email, selected objective and brief description in the application database for authorized intake review. Do not submit raw evidence, credentials, personal or confidential incident details via this public form. Use synthetic data for demonstrations.</p>
-        <p class="text-secondary small">The playground analyzes pasted text within your browser, whereas the authenticated workspace stores uploaded evidence records for analysis. Access is restricted to authorized accounts. A formal NDA, retention arrangements, legal admissibility and response times require separate agreement; this website does not promise a particular SLA or legal outcome.</p>
+        <p class="text-secondary small">The playground processes text in your browser. The signed-in workspace stores parsed records and file fingerprints. Keep the original files separately. If the operator enables a scoring service, it receives event IDs, times, actions, statuses and per-batch codes for accounts and addresses. An assigned investigator can read the intake request. Agree on confidentiality, retention and response times before sharing information.</p>
         <p class="text-secondary small mb-0">For sign-in or account recovery assistance, select Account access / password recovery help in the inquiry form. Never share a password. Automated reset email is not configured.</p>
     </div>
 </section>
@@ -462,6 +462,10 @@ function validateInquiryDetails() {
     detailsInput.required = required;
     detailsInput.setCustomValidity(required && detailsInput.value.trim().length < 10 ? 'Describe the request using at least 10 characters.' : '');
 }
+if (new URLSearchParams(location.search).get('help') === 'access') {
+    urgencyInput.value = 'support';
+    validateInquiryDetails();
+}
 urgencyInput.addEventListener('change', validateInquiryDetails);
 detailsInput.addEventListener('input', validateInquiryDetails);
 async function handleInquirySubmit(event) {
@@ -472,7 +476,7 @@ async function handleInquirySubmit(event) {
     const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
     companyInput.setCustomValidity(companyInput.value.trim().length < 2 ? 'Enter at least two non-space characters.' : '');
     validateInquiryDetails();
-    if (!form.reportValidity()) return;
+    if (submitBtn?.disabled || !form.reportValidity()) return;
 
     if (errBox) errBox.classList.add('d-none');
     if (submitBtn) submitBtn.disabled = true;
@@ -491,8 +495,13 @@ async function handleInquirySubmit(event) {
         const successState = document.getElementById('inquirySuccessState');
         const refCodeEl = document.getElementById('inquiryRefCode');
         if (refCodeEl) refCodeEl.innerText = data.docket_code;
-        if (form) form.style.display = 'none';
-        if (successState) successState.style.display = 'block';
+        form.reset();
+        form.classList.remove('d-flex');
+        form.hidden = true;
+        if (successState) {
+            successState.style.display = 'flex';
+            successState.focus();
+        }
         if (typeof window.tlToast === 'function') {
             window.tlToast({
                 type: 'success',

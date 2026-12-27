@@ -41,98 +41,112 @@ class Security
 
     private static function isServerlessCookieMode(): bool
     {
-        return PHP_SAPI !== 'cli' && (
-            !empty($_SERVER['VERCEL'])
-            || !empty($_SERVER['HTTP_X_VERCEL_ID'])
-            || (bool)getenv('VERCEL')
-            || (bool)getenv('VERCEL_URL')
-        );
+        return PHP_SAPI !== 'cli' && (getenv('VERCEL') || getenv('VERCEL_URL'));
     }
 
+    private static function cookieOptions(): array
+    {
+        return [
+            'path' => '/',
+            'secure' => (bool)getenv('VERCEL') || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+    }
+
+    private static function sessionKey(string $token): string
+    {
+        return hash_hmac('sha256', $token, self::sessionSecret());
+    }
+
+    private static function csrfCookie(): string
+    {
+        return self::cookieOptions()['secure'] ? '__Host-tl_csrf' : 'tl_csrf';
+    }
+
+    /** Anonymous pages use a random double-submit token and require no database writes. */
     public static function syncSessionCookie(): void
     {
         if (!self::isServerlessCookieMode() || headers_sent()) {
             return;
         }
-        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['SERVER_PORT'] ?? null) == 443)
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-
-        $payload = base64_encode((string)json_encode($_SESSION ?? [], JSON_UNESCAPED_SLASHES));
-        $sig = hash_hmac('sha256', $payload, self::sessionSecret());
-        setcookie(self::COOKIE_SESSION_NAME, $payload . '.' . $sig, [
-            'expires' => 0,
-            'path' => '/',
-            'domain' => '',
-            'secure' => $isHttps,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        $options = self::cookieOptions();
+        if (empty($_SESSION['user_id'])) {
+            setcookie(self::csrfCookie(), $_SESSION['csrf_token'], $options);
+            return;
+        }
+        self::clearSessionCookie();
+        $token = bin2hex(random_bytes(32));
+        Database::query('INSERT INTO hosted_sessions (session_key, user_id, csrf_token, expires_at)
+            VALUES (?, ?, ?, ?)', [
+                self::sessionKey($token), $_SESSION['user_id'], $_SESSION['csrf_token'], time() + self::SESSION_IDLE_TIMEOUT
+            ]);
+        setcookie(self::COOKIE_SESSION_NAME, $token, $options);
     }
 
     public static function clearSessionCookie(): void
     {
-        if (!self::isServerlessCookieMode() || headers_sent()) {
+        if (!self::isServerlessCookieMode()) {
             return;
         }
-        setcookie(self::COOKIE_SESSION_NAME, '', [
-            'expires' => time() - 3600,
-            'path' => '/',
-            'domain' => '',
-            'secure' => true,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        $token = $_COOKIE[self::COOKIE_SESSION_NAME] ?? '';
+        if (is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            Database::query('DELETE FROM hosted_sessions WHERE session_key = ?', [self::sessionKey($token)]);
+        }
+        if (!headers_sent()) {
+            $options = self::cookieOptions() + ['expires' => time() - 3600];
+            setcookie(self::COOKIE_SESSION_NAME, '', $options);
+            setcookie(self::csrfCookie(), '', $options);
+        }
     }
 
     public static function ensureSession(): void
     {
-        static $cookieRestored = false;
-        if (self::isServerlessCookieMode() && !$cookieRestored) {
-            $cookieRestored = true;
-            if (!isset($_SESSION) || !is_array($_SESSION)) {
+        static $started = false;
+        if ($started) {
+            return;
+        }
+        $started = true;
+        $now = time();
+        if (self::isServerlessCookieMode()) {
+            $_SESSION = [];
+            $csrf = $_COOKIE[self::csrfCookie()] ?? '';
+            if (is_string($csrf) && preg_match('/^[a-f0-9]{64}$/D', $csrf)) {
+                $_SESSION['csrf_token'] = $csrf;
+            }
+            $token = $_COOKIE[self::COOKIE_SESSION_NAME] ?? '';
+            if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+                return;
+            }
+            $key = self::sessionKey($token);
+            $row = Database::fetch('SELECT s.user_id, s.csrf_token, u.name, u.role, u.email
+                FROM hosted_sessions s JOIN users u ON u.id = s.user_id
+                WHERE s.session_key = ? AND s.expires_at > ?', [$key, $now]);
+            if (!$row || \Tracelabs\Models\User::isDemoIdentity($row['email'])) {
+                self::clearSessionCookie();
                 $_SESSION = [];
+                return;
             }
-            $raw = $_COOKIE[self::COOKIE_SESSION_NAME] ?? '';
-            if (is_string($raw) && str_contains($raw, '.')) {
-                [$payload, $sig] = explode('.', $raw, 2);
-                $expected = hash_hmac('sha256', $payload, self::sessionSecret());
-                if (hash_equals($expected, $sig)) {
-                    $decoded = json_decode((string)base64_decode($payload, true), true);
-                    if (is_array($decoded)) {
-                        $_SESSION = $decoded;
-                    }
-                }
-            }
-        } elseif (!self::isServerlessCookieMode() && session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-                || (($_SERVER['SERVER_PORT'] ?? null) == 443)
-                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'domain' => '',
-                'secure' => $isHttps,
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ]);
+            $_SESSION = ['user_id' => (int)$row['user_id'], 'user_name' => $row['name'],
+                'user_role' => $row['role'], 'csrf_token' => $row['csrf_token'], 'last_activity' => $now];
+            Database::query('UPDATE hosted_sessions SET expires_at = ? WHERE session_key = ?', [$now + self::SESSION_IDLE_TIMEOUT, $key]);
+            return;
+        }
+        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            session_set_cookie_params(self::cookieOptions() + ['lifetime' => 0]);
             ini_set('session.use_strict_mode', '1');
             session_start();
         }
-
         if (isset($_SESSION['user_id'])) {
-            $now = time();
-            if (isset($_SESSION['last_activity']) && ($now - (int)$_SESSION['last_activity']) > self::SESSION_IDLE_TIMEOUT) {
+            $user = \Tracelabs\Models\User::findPublicById((int)$_SESSION['user_id']);
+            if (!$user || (!\Tracelabs\Models\User::demoAccountsEnabled() && \Tracelabs\Models\User::isDemoIdentity($user['email']))
+                || $now - (int)($_SESSION['last_activity'] ?? 0) >= self::SESSION_IDLE_TIMEOUT) {
                 $_SESSION = [];
-                self::clearSessionCookie();
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    session_destroy();
-                }
+                session_regenerate_id(true);
                 return;
             }
             $_SESSION['last_activity'] = $now;
-            self::syncSessionCookie();
         }
     }
 
@@ -170,47 +184,30 @@ class Security
         if ($path[0] !== '/' || str_starts_with($path, '//') || str_starts_with($path, '/\\')) {
             return false;
         }
-        if (preg_match('/[\r\n\0]/', $path)) {
+        if (preg_match('/[\x00-\x20\x7f\\\\]/', $path) || preg_match('~^/(?:%2f|%5c)~i', $path)) {
             return false;
         }
         return true;
     }
 
-    /**
-     * SQLite-backed rate limiter for auth endpoints.
-     * Returns true if allowed, false if rate-limited.
-     */
+    /** One conditional write prevents concurrent requests from sharing an allowance. */
     public static function checkRateLimit(string $bucket, int $maxAttempts = 10, int $windowSeconds = 300): bool
     {
-        try {
-            $now = time();
-            $row = Database::fetch("SELECT attempts, reset_at FROM rate_limits WHERE bucket = :bucket", ['bucket' => $bucket]);
-            if (!$row || (int)$row['reset_at'] <= $now) {
-                Database::query(
-                    "INSERT INTO rate_limits (bucket, attempts, reset_at) VALUES (:bucket, 1, :reset_at)
-                     ON CONFLICT(bucket) DO UPDATE SET attempts = 1, reset_at = :reset_at",
-                    ['bucket' => $bucket, 'reset_at' => $now + $windowSeconds]
-                );
-                return true;
-            }
-            if ((int)$row['attempts'] >= $maxAttempts) {
-                return false;
-            }
-            Database::query(
-                "UPDATE rate_limits SET attempts = attempts + 1 WHERE bucket = :bucket",
-                ['bucket' => $bucket]
-            );
-            return true;
-        } catch (\Throwable $e) {
-            return true;
-        }
+        $now = time();
+        $stmt = Database::query(
+            'INSERT INTO rate_limits (bucket, attempts, reset_at) VALUES (?, 1, ?)
+             ON CONFLICT(bucket) DO UPDATE SET
+                attempts = CASE WHEN rate_limits.reset_at <= ? THEN 1 ELSE rate_limits.attempts + 1 END,
+                reset_at = CASE WHEN rate_limits.reset_at <= ? THEN excluded.reset_at ELSE rate_limits.reset_at END
+             WHERE rate_limits.reset_at <= ? OR rate_limits.attempts < ?
+             RETURNING attempts',
+            [$bucket, $now + $windowSeconds, $now, $now, $now, $maxAttempts]
+        );
+        return $stmt->fetchColumn() !== false;
     }
 
     public static function resetRateLimit(string $bucket): void
     {
-        try {
-            Database::query("DELETE FROM rate_limits WHERE bucket = :bucket", ['bucket' => $bucket]);
-        } catch (\Throwable $e) {
-        }
+        Database::query("DELETE FROM rate_limits WHERE bucket = :bucket", ['bucket' => $bucket]);
     }
 }

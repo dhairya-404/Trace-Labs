@@ -13,7 +13,22 @@ use Tracelabs\Services\MLServiceClient;
 class ImportController extends Controller
 {
     private const ALLOWED_EXTS = ['csv', 'json', 'jsonl', 'ndjson', 'log', 'txt', 'syslog', 'xml'];
-    private const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+    public static function limits(): array
+    {
+        $post = ini_parse_quantity((string)ini_get('post_max_size'));
+        $file = ini_parse_quantity((string)ini_get('upload_max_filesize'));
+        $batch = ($post > 0) ? max(0, $post - 65536) : PHP_INT_MAX;
+        if (getenv('VERCEL') || getenv('VERCEL_URL')) {
+            // Leave headroom for multipart fields and headers on the hosted PHP function.
+            $batch = min($batch, 4 * 1024 * 1024);
+        }
+        return [
+            'file' => min($batch, $file > 0 ? $file : PHP_INT_MAX, LogNormalizer::MAX_FILE_BYTES),
+            'batch' => min($batch, LogNormalizer::MAX_FILE_BYTES * (int)ini_get('max_file_uploads')),
+            'count' => (int)ini_get('max_file_uploads'),
+        ];
+    }
 
     public function show(Request $request, array $params): void
     {
@@ -52,9 +67,15 @@ class ImportController extends Controller
             return;
         }
 
+        $limits = self::limits();
+        if (count($uploads) > $limits['count'] || array_sum(array_column($uploads, 'size')) > $limits['batch']) {
+            $this->renderError($id, $investigation, 'This batch exceeds the upload limit. Select fewer files.', 413);
+            return;
+        }
         $processed = 0;
         $lastSha256 = '';
         $errors = [];
+        $status = 422;
 
         foreach ($uploads as $file) {
             $filename = basename((string)$file['name']);
@@ -62,44 +83,60 @@ class ImportController extends Controller
             $fileSize = (int)($file['size'] ?? 0);
             $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-            if ($file['error'] !== UPLOAD_ERR_OK) {
+            if (strlen($filename) > 255 || !preg_match('//u', $filename)) {
+                $errors[] = 'Invalid or overly long file name.';
+                continue;
+            }
+            if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $fileSize > $limits['file']) {
+                $errors[] = "{$filename}: file exceeds the upload limit.";
+                $status = 413;
+                continue;
+            }
+            if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($tempPath)) {
                 $errors[] = "{$filename}: upload failed.";
                 continue;
             }
-            if ($fileSize <= 0 || $fileSize > self::MAX_FILE_BYTES) {
-                $errors[] = "{$filename}: file size must be between 1 byte and 10 MB.";
+            if ($fileSize <= 0) {
+                $errors[] = "{$filename}: empty file.";
                 continue;
             }
             if (!in_array($ext, self::ALLOWED_EXTS, true)) {
                 $errors[] = "{$filename}: unsupported format (.{$ext}).";
                 continue;
             }
-            if ($ext === 'json') {
-                $rawContent = @file_get_contents($tempPath);
-                if ($rawContent === false || (json_decode($rawContent, true) === null && !str_contains($rawContent, '{'))) {
-                    $errors[] = "{$filename}: malformed or unreadable JSON.";
-                    continue;
-                }
-            }
-
             try {
                 $importResult = LogNormalizer::process($id, $tempPath, $filename);
                 $lastSha256 = (string)($importResult['sha256_hash'] ?? '');
                 $processed++;
             } catch (\Throwable $e) {
-                $errors[] = "{$filename}: " . $e->getMessage();
+                if (get_class($e) === \RuntimeException::class) {
+                    $errors[] = "{$filename}: " . $e->getMessage();
+                    if (str_starts_with($e->getMessage(), 'Identical evidence')) {
+                        $status = 409;
+                    }
+                } else {
+                    error_log('TraceLab import failed (' . get_class($e) . ')');
+                    $errors[] = "{$filename}: unable to save these records. Please retry.";
+                    $status = 503;
+                }
             }
         }
 
         if ($processed === 0) {
             $msg = !empty($errors) ? implode(' ', $errors) : 'No valid files could be ingested.';
-            $this->renderError($id, $investigation, $msg);
+            $this->renderError($id, $investigation, $msg, $status);
             return;
         }
 
         // Run detection rules and ML scoring once after all files in the batch are ingested
-        RuleEngine::analyze($id);
-        MLServiceClient::scoreInvestigation($id);
+        try {
+            RuleEngine::analyze($id);
+            MLServiceClient::scoreInvestigation($id);
+        } catch (\Throwable $e) {
+            error_log('TraceLab post-import analysis interrupted (' . get_class($e) . ')');
+            $this->renderError($id, $investigation, 'Evidence saved. Analysis did not finish. Re-run it from Detections without re-uploading the files.', 503);
+            return;
+        }
 
         $this->redirect("/investigations/{$id}/timeline?imported={$processed}&rejected=" . count($errors) . "&sha256=" . urlencode($lastSha256));
     }
@@ -145,8 +182,9 @@ class ImportController extends Controller
         return $items;
     }
 
-    private function renderError(int $id, array $investigation, string $message): void
+    private function renderError(int $id, array $investigation, string $message, int $status = 422): void
     {
+        http_response_code($status);
         $files = Investigation::getFiles($id);
         $this->view('import/index', [
             'pageTitle' => "Log Ingestion — {$investigation['title']}",

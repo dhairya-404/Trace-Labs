@@ -6,7 +6,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'self';");
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'");
 
 /**
  * TraceLab Front Controller & HTTP Dispatcher
@@ -72,8 +72,24 @@ use Tracelabs\Controllers\LandingController;
 use Tracelabs\Controllers\InquiryController;
 use Tracelabs\Controllers\RoleDeskController;
 
+date_default_timezone_set('UTC');
+ini_set('display_errors', '0');
 ob_start();
-Security::ensureSession();
+set_exception_handler(static function (Throwable $error): void {
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    $invalid = $error instanceof InvalidArgumentException;
+    if (!$invalid) {
+        error_log('TraceLab request failed (' . get_class($error) . ', ' . (int)$error->getCode() . ')');
+    }
+    header('Cache-Control: no-store');
+    \Tracelabs\Core\Response::json(['error' => $invalid ? 'Invalid request data.' : 'Service temporarily unavailable.'], $invalid ? 400 : 503);
+});
+if (!in_array($requestPath, ['/health', '/api/health'], true)) {
+    Security::ensureSession();
+}
+header('Cache-Control: no-store');
 
 $router = new Router();
 $request = new Request();
@@ -98,7 +114,7 @@ $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
-$router->get('/logout', [AuthController::class, 'logout']);
+$router->post('/logout', [AuthController::class, 'logout']);
 $router->post('/api/onboarding/complete', [AuthController::class, 'completeOnboarding']);
 $router->post('/api/onboarding/reset', [AuthController::class, 'resetOnboarding']);
 

@@ -55,6 +55,8 @@
                 </div>
             <?php endif; ?>
 
+            <?php $limits = \Tracelabs\Controllers\ImportController::limits(); ?>
+            <div class="alert alert-danger small" id="fileFeedback" role="alert" hidden></div>
             <form id="autoIngestForm" action="/investigations/<?= (int)$investigation['id'] ?>/import" method="POST" enctype="multipart/form-data">
                 <?= \Tracelabs\Core\Security::csrfField() ?>
 
@@ -74,7 +76,8 @@
                             Select one or multiple files &mdash; ingestion starts automatically
                         </div>
                         <div class="font-mono text-muted" style="font-size: 0.72rem;">
-                            .csv &bull; .json &bull; .jsonl &bull; .ndjson &bull; .log &bull; .syslog &bull; .xml &bull; .txt (max 10 MB each)
+                            .csv &bull; .json &bull; .jsonl &bull; .ndjson &bull; .log &bull; .syslog &bull; .xml &bull; .txt <br>Up to <?= round($limits['file'] / 1048576, 2) ?> MiB per file, <?= round($limits['batch'] / 1048576, 2) ?> MiB per batch and <?= $limits['count'] ?> files.
+                        <br>Up to 10,000 events per file. Duplicate files are skipped.
                         </div>
                     </div>
                     <div id="dropzoneBusy" hidden>
@@ -89,7 +92,7 @@
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Windows XML, Firewall/VPN KV, Linux Syslog, Cloud Audit, Web Access
                     </span>
                     <span class="text-secondary small font-mono">
-                        <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>SHA-256 Verified
+                        <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>SHA-256 at intake
                     </span>
                 </div>
             </form>
@@ -101,7 +104,7 @@
                 <div class="tl-surface-subtle p-3 h-100">
                     <div class="font-mono text-info small mb-1"><i class="bi bi-fingerprint me-1" aria-hidden="true"></i>01</div>
                     <div class="fw-semibold small">SHA-256 Hash</div>
-                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Immutable seal</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">File fingerprint</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -122,7 +125,7 @@
                 <div class="tl-surface-subtle p-3 h-100">
                     <div class="font-mono text-info small mb-1"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>04</div>
                     <div class="fw-semibold small">Triage Scan</div>
-                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Rules + ML score</div>
+                    <div class="text-muted font-mono" style="font-size: 0.7rem;">Rules + scoring</div>
                 </div>
             </div>
         </div>
@@ -238,7 +241,21 @@
     var busyText = document.getElementById('dropzoneBusyText');
     if (!form || !input || !zone) return;
 
+    const limits = <?= json_encode($limits) ?>;
+    const feedback = document.getElementById('fileFeedback');
+    let submitting = false;
     function startUpload(count) {
+        if (submitting) return;
+        const files = Array.from(input.files);
+        if (count > limits.count || files.some(file => !file.size || file.size > limits.file)
+            || files.reduce((n, file) => n + file.size, 0) > limits.batch) {
+            feedback.hidden = false;
+            feedback.textContent = 'Select nonempty files within the size and batch limits below.';
+            input.value = '';
+            return;
+        }
+        feedback.hidden = true;
+        submitting = true;
         if (idle) idle.hidden = true;
         if (busy) busy.hidden = false;
         if (busyText) {
@@ -250,6 +267,13 @@
         form.submit();
     }
 
+    window.addEventListener('pageshow', () => {
+        submitting = false;
+        zone.classList.remove('is-uploading');
+        idle.hidden = false;
+        busy.hidden = true;
+        input.value = '';
+    });
     input.addEventListener('change', function() {
         if (input.files && input.files.length > 0) {
             startUpload(input.files.length);

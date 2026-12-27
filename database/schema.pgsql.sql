@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS findings (
     id SERIAL PRIMARY KEY,
     investigation_id INTEGER NOT NULL,
     event_id INTEGER NOT NULL,
+    run_id VARCHAR(32),
     detection_source VARCHAR(32) NOT NULL,
     rule_name VARCHAR(128),
     severity VARCHAR(32) NOT NULL DEFAULT 'MEDIUM',

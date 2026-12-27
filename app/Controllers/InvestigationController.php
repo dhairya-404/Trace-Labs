@@ -20,7 +20,6 @@ class InvestigationController extends Controller
             return;
         }
 
-        User::seedDefaultUser();
         Investigation::ensurePersonalDeskForUser($userId, (string)($_SESSION['user_name'] ?? 'Investigator'));
         $investigations = Investigation::getAll($userId);
         $assignedInquiries = Inquiry::forUser($userId);
@@ -57,8 +56,16 @@ class InvestigationController extends Controller
         $description = trim((string)$request->post('description'));
         $analyst = trim((string)$request->post('lead_analyst', (string)($_SESSION['user_name'] ?? 'Lead Investigator')));
 
-        if (empty($title)) {
-            $title = 'Incident Investigation - ' . date('Y-m-d H:i');
+        $analyst = $analyst !== '' ? $analyst : (string)$_SESSION['user_name'];
+        if ($title === '' || preg_match_all('/./us', $title) > 255 || preg_match_all('/./us', $analyst) > 128
+            || preg_match_all('/./us', $description) > 10000) {
+            http_response_code(422);
+            $this->view('investigations/create', [
+                'pageTitle' => 'Create New Investigation Workspace',
+                'error' => 'Enter a title of up to 255 characters, a lead of up to 128 and a description of up to 10,000.',
+                'old' => compact('title', 'description', 'analyst'),
+            ]);
+            return;
         }
 
         $id = Investigation::create([
@@ -113,6 +120,11 @@ class InvestigationController extends Controller
         $events = Event::getByInvestigation($id);
         $findings = Investigation::getFindings($id);
 
+        if (!in_array($range, ['all', '1h', '24h', '7d'], true)
+            || !in_array($category, ['ALL', 'AUTH', 'NETWORK', 'SYSTEM'], true)) {
+            $this->json(['error' => 'Invalid time range or category'], 422);
+            return;
+        }
         // Optional date range filter relative to latest event timestamp
         $cutoffTs = null;
         if ($range !== 'all' && !empty($events)) {
@@ -137,11 +149,7 @@ class InvestigationController extends Controller
             }
             if ($category !== 'ALL' && $category !== '') {
                 $action = strtoupper((string)($e['action'] ?? ''));
-                $cat = match (true) {
-                    str_contains($action, 'LOGIN') || str_contains($action, 'AUTH') || str_contains($action, 'LOGOUT') => 'AUTH',
-                    str_contains($action, 'FIREWALL') || str_contains($action, 'EXFIL') || str_contains($action, 'OUTBOUND') || str_contains($action, 'NETWORK') => 'NETWORK',
-                    default => 'SYSTEM'
-                };
+                $cat = Event::category($action);
                 if ($cat !== $category) {
                     return false;
                 }
@@ -156,7 +164,7 @@ class InvestigationController extends Controller
         $buckets = [];
         foreach ($filteredEvents as $e) {
             $ts = strtotime((string)$e['timestamp']);
-            $label = $ts ? gmdate('M d H:00', $ts) : substr((string)$e['timestamp'], 0, 13);
+            $label = $ts ? gmdate('Y-m-d H:00', $ts) : substr((string)$e['timestamp'], 0, 13);
             if (!isset($buckets[$label])) {
                 $buckets[$label] = ['total' => 0, 'flagged' => 0, 'ts' => $ts ?: 0];
             }
@@ -178,16 +186,14 @@ class InvestigationController extends Controller
 
         // 3. Severity & Detection Source breakdown
         $severityCounts = ['CRITICAL' => 0, 'HIGH' => 0, 'MEDIUM' => 0, 'LOW' => 0];
-        $sourceCounts = ['RULE_BASED' => 0, 'MACHINE_LEARNING' => 0];
+        $sourceCounts = ['RULE_BASED' => 0];
         foreach ($filteredFindings as $f) {
             $sev = strtoupper((string)($f['severity'] ?? 'MEDIUM'));
             if (isset($severityCounts[$sev])) {
                 $severityCounts[$sev]++;
             }
             $src = (string)($f['detection_source'] ?? '');
-            if (isset($sourceCounts[$src])) {
-                $sourceCounts[$src]++;
-            }
+            $sourceCounts[$src] = ($sourceCounts[$src] ?? 0) + 1;
         }
 
         $this->json([
@@ -211,8 +217,8 @@ class InvestigationController extends Controller
                 'counts' => array_values($severityCounts),
             ],
             'source_series' => [
-                'labels' => ['Rule-Based', 'Isolation Forest ML'],
-                'counts' => [$sourceCounts['RULE_BASED'], $sourceCounts['MACHINE_LEARNING']],
+                'labels' => array_map(\Tracelabs\Services\AnalysisRun::label(...), array_keys($sourceCounts)),
+                'counts' => array_values($sourceCounts),
             ]
         ]);
     }

@@ -133,7 +133,7 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
 
         <div class="col-lg-6 d-flex align-items-center justify-content-lg-end gap-1 flex-wrap">
             <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);" class="d-none d-md-inline me-1">Quick:</span>
-            <button type="button" class="btn btn-sm btn-outline-danger" id="flaggedOnlyBtn" onclick="showTodaysAlerts()">Alerts (<?= $flaggedCount ?>)</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" id="flaggedOnlyBtn" aria-pressed="false" onclick="toggleFlaggedOnly()">Alerts (<?= $flaggedCount ?>)</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('alice')">alice</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('admin.finance')">admin.finance</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('198.51')">198.51.x</button>
@@ -183,10 +183,10 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                             <tr class="event-row <?= $ev['is_flagged'] ? 'is-flagged-row' : '' ?>"
                                 tabindex="0"
                                 data-id="<?= $ev['id'] ?>"
-                                data-account="<?= strtolower($ev['account']) ?>"
-                                data-ip="<?= strtolower($ev['ip_address']) ?>"
-                                data-device="<?= strtolower($ev['device_id']) ?>"
-                                data-action="<?= strtolower($ev['action']) ?>"
+                                data-account="<?= \Tracelabs\Core\View::escape($ev['account']) ?>"
+                                data-ip="<?= \Tracelabs\Core\View::escape($ev['ip_address']) ?>"
+                                data-device="<?= \Tracelabs\Core\View::escape($ev['device_id']) ?>"
+                                data-action="<?= \Tracelabs\Core\View::escape($ev['action']) ?>"
                                 data-details="<?= strtolower(htmlspecialchars($ev['details'], ENT_QUOTES)) ?>"
                                 data-flagged="<?= $ev['is_flagged'] ? '1' : '0' ?>"
                                 onclick="openEventModal(<?= $ev['id'] ?>)"
@@ -196,9 +196,9 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                                 <td class="col-account" style="font-weight: 500;"><?= \Tracelabs\Core\View::escape($ev['account']) ?></td>
                                 <td class="col-ip">
                                     <?php if (!str_starts_with($ev['ip_address'], '10.') && $ev['ip_address'] !== '127.0.0.1' && $ev['ip_address'] !== '0.0.0.0'): ?>
-                                        <span class="badge badge-cyber-danger"><?= $ev['ip_address'] ?></span>
+                                        <span class="badge badge-cyber-danger"><?= \Tracelabs\Core\View::escape($ev['ip_address']) ?></span>
                                     <?php else: ?>
-                                        <span style="color: var(--ink-secondary);"><?= $ev['ip_address'] ?></span>
+                                        <span style="color: var(--ink-secondary);"><?= \Tracelabs\Core\View::escape($ev['ip_address']) ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="col-device" style="color: var(--ink-secondary);"><?= \Tracelabs\Core\View::escape($ev['device_id']) ?></td>
@@ -224,7 +224,7 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                                 </td>
                                 <td>
                                     <button class="btn btn-sm btn-outline-secondary" style="padding: 1px 8px; font-size: var(--text-xs);" onclick="event.stopPropagation(); openEventModal(<?= $ev['id'] ?>)">
-                                        Line <?= $ev['raw_line_number'] ?>
+                                        <?= in_array($ev['file_format'], ['JSON','XML'], true) ? 'Record' : 'Line' ?> <?= (int)$ev['raw_line_number'] ?>
                                     </button>
                                 </td>
                             </tr>
@@ -272,12 +272,25 @@ let rawTimelineGroups = [];
 let currentViewMode = 'swimlanes';
 const totalEventsCount = <?= count($events) ?>;
 let filterFlaggedOnly = false;
+let isolatedField = null;
+let eventRequest = 0;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const motion = duration => reduceMotion.matches ? false : { duration, easingFunction: 'easeInOutQuad' };
+function resetIsolation() {
+    isolatedField = null;
+    const banner = document.getElementById('entityIsolationBanner');
+    if (banner) banner.style.display = 'none';
+    if (location.search) history.replaceState({}, document.title, location.pathname);
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('visualization');
     if (container) {
         fetch('/investigations/<?= $investigation['id'] ?>/timeline/data')
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) throw new Error();
+                return res.json();
+            })
             .then(data => {
                 let items = [];
                 let groups = [];
@@ -306,6 +319,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     zoomKey: 'ctrlKey',
                     stack: true,
                     showCurrentTime: false,
+                    moment: date => vis.moment(date).utc(),
                     zoomMin: 1000 * 10,
                     zoomMax: 1000 * 60 * 60 * 24 * 60,
                     margin: { item: { horizontal: 8, vertical: 8 }, axis: 10 },
@@ -324,12 +338,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 const urlParams = new URLSearchParams(window.location.search);
-                const isoIp = urlParams.get('ip');
-                const isoAccount = urlParams.get('account');
-                const isoDevice = urlParams.get('device');
-                const isoQ = urlParams.get('q');
-                const isoVal = isoIp || isoAccount || isoDevice || isoQ;
-                const isoLabel = isoIp ? 'IP ADDRESS' : (isoAccount ? 'ACCOUNT' : (isoDevice ? 'DEVICE' : 'QUERY'));
+                isolatedField = ['ip', 'account', 'device', 'action'].find(field => urlParams.get(field));
+                const isoVal = isolatedField ? urlParams.get(isolatedField) : urlParams.get('q');
+                const isoLabel = (isolatedField || 'query').toUpperCase();
 
                 if (isoVal) {
                     const input = document.getElementById('liveSearchInput');
@@ -341,24 +352,25 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (valEl) valEl.textContent = isoVal;
                     if (banner) banner.style.display = 'flex';
                     performLiveFilter();
-                    setTimeout(function() {
-                        if (timelineInstance) {
-                            timelineInstance.fit({ animation: { duration: 350, easingFunction: 'easeInOutQuad' } });
-                        }
-                    }, 180);
                 } else if (urlParams.get('focus') === 'alerts' || urlParams.get('filter') === 'flagged') {
-                    setTimeout(showTodaysAlerts, 250);
+                    showTodaysAlerts();
                 } else {
-                    timelineInstance.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+                    timelineInstance.fit({ animation: motion(400) });
                 }
             })
-            .catch(err => console.error('Timeline error:', err));
+            .catch(() => {
+                container.setAttribute('role', 'alert');
+                container.textContent = 'Timeline unavailable. Refresh to retry. The event table remains available.';
+            });
     }
 
     const searchInput = document.getElementById('liveSearchInput');
     if (searchInput) {
+        let filterFrame;
         searchInput.addEventListener('input', function() {
-            performLiveFilter();
+            resetIsolation();
+            cancelAnimationFrame(filterFrame);
+            filterFrame = requestAnimationFrame(performLiveFilter);
         });
         searchInput.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
@@ -386,6 +398,7 @@ function switchTimelineMode(mode) {
 }
 
 function showTodaysAlerts() {
+    resetIsolation();
     const searchInput = document.getElementById('liveSearchInput');
     if (searchInput) searchInput.value = '';
 
@@ -410,7 +423,7 @@ function focusAttackWindow() {
         const maxTime = Math.max(...times);
         const pad = 1000 * 60 * 15;
         timelineInstance.setWindow(new Date(minTime - pad), new Date(maxTime + pad), {
-            animation: { duration: 600, easingFunction: 'easeInOutQuad' }
+            animation: motion(600)
         });
     } else {
         timelineFit();
@@ -425,7 +438,7 @@ function zoomPreset(hours) {
     timelineInstance.setWindow(
         new Date(midPoint - span / 2),
         new Date(midPoint + span / 2),
-        { animation: { duration: 400, easingFunction: 'easeInOutQuad' } }
+        { animation: motion(400) }
     );
 }
 
@@ -438,29 +451,23 @@ function performLiveFilter() {
 
     clearBtn.style.display = (query.length > 0 || filterFlaggedOnly) ? 'inline-block' : 'none';
 
+    document.getElementById('flaggedOnlyBtn')?.setAttribute('aria-pressed', String(filterFlaggedOnly));
+    const visibleIds = new Set();
     let visibleCount = 0;
     let flaggedInResults = 0;
     const rows = document.querySelectorAll('.event-row');
 
     rows.forEach(row => {
-        const account = row.getAttribute('data-account') || '';
-        const ip = row.getAttribute('data-ip') || '';
-        const device = row.getAttribute('data-device') || '';
-        const action = row.getAttribute('data-action') || '';
-        const details = row.getAttribute('data-details') || '';
-        const isFlagged = row.getAttribute('data-flagged') === '1';
-
-        const matchesQuery = !query ||
-            account.includes(query) ||
-            ip.includes(query) ||
-            device.includes(query) ||
-            action.includes(query) ||
-            details.includes(query);
+        const isFlagged = row.dataset.flagged === '1';
+        const matchesQuery = isolatedField ? row.dataset[isolatedField] === searchInput.value :
+            !query || ['account','ip','device','action','details'].some(key =>
+                (row.dataset[key] || '').toLowerCase().includes(query));
 
         const matchesFlagged = !filterFlaggedOnly || isFlagged;
 
         if (matchesQuery && matchesFlagged) {
             row.style.display = '';
+            visibleIds.add(row.dataset.id);
             visibleCount++;
             if (isFlagged) flaggedInResults++;
         } else {
@@ -483,36 +490,21 @@ function performLiveFilter() {
     }
 
     if (timelineInstance && timelineDataSet && rawTimelineItems.length > 0) {
-        const filteredTimelineData = rawTimelineItems.filter(item => {
-            const acc = (item.account || '').toLowerCase();
-            const ip = (item.ip || '').toLowerCase();
-            const act = (item.action || item.content || '').toLowerCase();
-            const det = (item.details || item.title || '').toLowerCase();
-            const dev = (item.device || '').toLowerCase();
-            const isFlag = item.is_flagged === true;
-
-            const matchesQuery = !query ||
-                acc.includes(query) ||
-                ip.includes(query) ||
-                act.includes(query) ||
-                det.includes(query) ||
-                dev.includes(query);
-
-            const matchesFlagged = !filterFlaggedOnly || isFlag;
-
-            return matchesQuery && matchesFlagged;
-        });
-
-        timelineDataSet.clear();
-        timelineDataSet.add(filteredTimelineData);
+        const filteredTimelineData = rawTimelineItems.filter(item => visibleIds.has(String(item.id)));
+        const currentIds = new Set(timelineDataSet.getIds());
+        const remove = [...currentIds].filter(id => !visibleIds.has(String(id)));
+        const add = filteredTimelineData.filter(item => !currentIds.has(item.id));
+        if (remove.length) timelineDataSet.remove(remove);
+        if (add.length) timelineDataSet.add(add);
 
         if (filteredTimelineData.length > 0) {
-            timelineInstance.fit({ animation: { duration: 350, easingFunction: 'easeInOutQuad' } });
+            timelineInstance.fit({ animation: motion(350) });
         }
     }
 }
 
 function setQuickSearch(val) {
+    resetIsolation();
     const input = document.getElementById('liveSearchInput');
     filterFlaggedOnly = false;
     const btn = document.getElementById('flaggedOnlyBtn');
@@ -526,6 +518,7 @@ function setQuickSearch(val) {
 }
 
 function toggleFlaggedOnly() {
+    resetIsolation();
     filterFlaggedOnly = !filterFlaggedOnly;
     const btn = document.getElementById('flaggedOnlyBtn');
     const searchInput = document.getElementById('liveSearchInput');
@@ -546,15 +539,11 @@ function toggleFlaggedOnly() {
 }
 
 function clearEntityIsolation() {
-    const banner = document.getElementById('entityIsolationBanner');
-    if (banner) banner.style.display = 'none';
-    if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-    }
     clearLiveSearch();
 }
 
 function clearLiveSearch() {
+    resetIsolation();
     const input = document.getElementById('liveSearchInput');
     if (input) input.value = '';
     filterFlaggedOnly = false;
@@ -569,7 +558,7 @@ function clearLiveSearch() {
 }
 
 function escapeHtml(text) {
-    return text
+    return String(text ?? '')
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -582,8 +571,9 @@ function timelineZoom(percentage) {
         const range = timelineInstance.getWindow();
         const interval = range.end - range.start;
         timelineInstance.setWindow({
-            start: range.start.valueOf() - interval * percentage * 0.5,
-            end: range.end.valueOf() + interval * percentage * 0.5
+            start: range.start.valueOf() + interval * percentage * 0.5,
+            end: range.end.valueOf() - interval * percentage * 0.5,
+            animation: motion(250)
         });
     }
 }
@@ -594,14 +584,15 @@ function timelineMove(percentage) {
         const interval = range.end - range.start;
         timelineInstance.setWindow({
             start: range.start.valueOf() + interval * percentage,
-            end: range.end.valueOf() + interval * percentage
+            end: range.end.valueOf() + interval * percentage,
+            animation: motion(250)
         });
     }
 }
 
 function timelineFit() {
     if (timelineInstance) {
-        timelineInstance.fit();
+        timelineInstance.fit({animation: motion(250)});
     }
 }
 
@@ -615,19 +606,20 @@ function openEventModal(eventId) {
     body.innerHTML = '<div class="text-center" style="padding: 32px 0; color: var(--ink-secondary);"><div class="spinner-border spinner-border-sm" role="status"></div> Fetching record...</div>';
     modal.show();
 
-    fetch(`/investigations/<?= $investigation['id'] ?>/events/${eventId}`)
-        .then(res => res.json())
+    const request = ++eventRequest;
+    fetch(`/investigations/<?= (int)$investigation['id'] ?>/events/${eventId}`)
+        .then(res => {
+            if (!res.ok) throw new Error();
+            return res.json();
+        })
         .then(ev => {
-            let anomalyHtml = '';
-            if (ev.rule_name) {
-                anomalyHtml = `
-                    <div class="alert alert-danger" style="margin-bottom: 16px;">
-                        <strong style="display: block; margin-bottom: 4px;"><i class="bi bi-exclamation-triangle me-1"></i>${ev.rule_name}</strong>
-                        <div style="font-size: var(--text-sm);">${ev.plain_english_reason}</div>
-                        ${ev.ml_anomaly_score > 0 ? `<div style="margin-top: 8px; font-family: var(--font-mono); font-size: var(--text-xs);">Isolation Forest outlier score: ${ev.ml_anomaly_score}</div>` : ''}
-                    </div>
-                `;
-            }
+            if (request !== eventRequest) return;
+            const anomalyHtml = ev.findings.map(f => `
+                <div class="alert alert-danger mb-3">
+                    <strong class="d-block">${escapeHtml(f.rule_name)}</strong>
+                    <div class="small">${escapeHtml(f.plain_english_reason)}</div>
+                    ${f.ml_anomaly_score > 0 ? '<div class="font-mono small">Review score: ' + escapeHtml(f.ml_anomaly_score) + '</div>' : ''}
+                </div>`).join('');
 
             body.innerHTML = `
                 ${anomalyHtml}
@@ -635,34 +627,35 @@ function openEventModal(eventId) {
                     <div class="col-md-6">
                         <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
                             <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">Origin log file</span>
-                            <strong style="color: var(--signal-info);">${ev.filename}</strong>
+                            <strong style="color: var(--signal-info);">${escapeHtml(ev.filename)}</strong>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
                             <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">SHA-256 fingerprint</span>
-                            <code style="font-size: var(--text-xs); word-break: break-all;">${ev.sha256_hash.substring(0, 24)}...</code>
+                            <code style="font-size: var(--text-xs); word-break: break-all;">${escapeHtml(ev.sha256_hash)}</code>
                         </div>
                     </div>
                 </div>
 
                 <div class="table-responsive mb-3" style="font-family: var(--font-mono); font-size: var(--text-sm);">
                     <table class="table table-cyber mb-0">
-                        <tr><th style="width: 30%;">Timestamp (UTC)</th><td style="color: var(--signal-info);">${ev.timestamp}</td></tr>
-                        <tr><th>Account</th><td style="font-weight: 500;">${ev.account}</td></tr>
-                        <tr><th>Source IP</th><td><code>${ev.ip_address}</code></td></tr>
-                        <tr><th>Device</th><td>${ev.device_id}</td></tr>
-                        <tr><th>Action</th><td><span class="badge" style="background: var(--signal-info-bg); color: var(--signal-info); border: 1px solid var(--tint-info-border);">${ev.action}</span></td></tr>
-                        <tr><th>Status</th><td><span class="badge" style="background: var(--bg-ruled); color: var(--ink-secondary); border: 1px solid var(--rule-hairline);">${ev.status}</span></td></tr>
-                        <tr><th>Details</th><td>${ev.details}</td></tr>
+                        <tr><th style="width: 30%;">Timestamp (UTC)</th><td style="color: var(--signal-info);">${escapeHtml(ev.timestamp)}</td></tr>
+                        <tr><th>Account</th><td style="font-weight: 500;">${escapeHtml(ev.account)}</td></tr>
+                        <tr><th>Source IP</th><td><code>${escapeHtml(ev.ip_address)}</code></td></tr>
+                        <tr><th>Device</th><td>${escapeHtml(ev.device_id)}</td></tr>
+                        <tr><th>Action</th><td><span class="badge" style="background: var(--signal-info-bg); color: var(--signal-info); border: 1px solid var(--tint-info-border);">${escapeHtml(ev.action)}</span></td></tr>
+                        <tr><th>Status</th><td><span class="badge" style="background: var(--bg-ruled); color: var(--ink-secondary); border: 1px solid var(--rule-hairline);">${escapeHtml(ev.status)}</span></td></tr>
+                        <tr><th>Details</th><td>${escapeHtml(ev.details)}</td></tr>
                     </table>
                 </div>
 
-                <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Original raw record (line #${ev.raw_line_number})</div>
-                <pre style="margin: 0;">${ev.raw_data_json || 'Raw record archived'}</pre>
+                <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">Parsed source fields (${['JSON','XML'].includes(ev.file_format) ? 'record' : 'line'} #${escapeHtml(ev.raw_line_number)})</div>
+                <pre style="margin: 0;">${escapeHtml(ev.raw_data_json || 'Source fields unavailable')}</pre>
             `;
         })
-        .catch(err => {
+        .catch(() => {
+            if (request !== eventRequest) return;
             body.innerHTML = '<div class="alert alert-danger">Error retrieving event record.</div>';
         });
 }

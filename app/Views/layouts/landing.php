@@ -14,7 +14,7 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/favicon.png">
 
-    <meta name="description" content="<?= \Tracelabs\Core\View::escape($metaDescription ?? 'TraceLab is a forensic detective workbench for log normalization, SHA-256 chain-of-custody, timeline reconstruction, entity graphs, and anomaly triage.') ?>">
+    <meta name="description" content="<?= \Tracelabs\Core\View::escape($metaDescription ?? 'TraceLab is a forensic detective workbench for log normalization, SHA-256 fingerprinting, timeline reconstruction, entity graphs, and anomaly triage.') ?>">
     <meta name="keywords" content="<?= \Tracelabs\Core\View::escape($metaKeywords ?? 'digital forensics, log normalization, timeline reconstruction, SIEM, incident response, DFIR') ?>">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -74,7 +74,7 @@
                             <a href="/investigations" class="btn btn-primary btn-sm tl-nav-cta-pill">
                                 <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Desk
                             </a>
-                            <a href="/logout" class="btn btn-sm tl-glass-pill px-3">Sign Out</a>
+                            <form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-sm tl-glass-pill px-3">Sign Out</button></form>
                         <?php else: ?>
                             <a href="/login" class="btn btn-sm tl-glass-pill px-3">Sign In</a>
                             <a href="/register" class="btn btn-primary btn-sm tl-nav-cta-pill px-3">Create Account</a>
@@ -137,7 +137,7 @@
                     <ul class="list-unstyled small text-secondary d-flex flex-column gap-1 mb-0">
                         <?php if (isset($_SESSION['user_id'])): ?>
                             <li><a href="/investigations" class="text-secondary text-decoration-none">Investigation Desk</a></li>
-                            <li><a href="/logout" class="text-secondary text-decoration-none">Sign Out</a></li>
+                            <li><form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-link p-0 text-secondary text-decoration-none">Sign Out</button></form></li>
                         <?php else: ?>
                             <li><a href="/login" class="text-secondary text-decoration-none">Analyst Sign In</a></li>
                             <li><a href="/register" class="text-secondary text-decoration-none">Create Account</a></li>
@@ -147,7 +147,7 @@
             </div>
             <div class="border-top pt-3 d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted" style="border-color: var(--border-color) !important;">
                 <span>&copy; 2026 TraceLab DFIR &bull; <a href="/#privacy">Privacy &amp; service information</a></span>
-                <span>PHP 8.3 MVC &bull; SQLite &bull; Isolation Forest ML</span>
+                <span>Evidence import &bull; Timeline &bull; Triage</span>
             </div>
         </div>
     </footer>

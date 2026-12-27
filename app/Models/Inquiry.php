@@ -7,72 +7,8 @@ use Tracelabs\Core\Database;
 
 class Inquiry
 {
-    public static function ensureTable(): void
-    {
-        static $ready = false;
-        if ($ready) {
-            return;
-        }
-        $driver = Database::getConnection()->getAttribute(\PDO::ATTR_DRIVER_NAME);
-        // Cache only hosted PostgreSQL DDL, scoped to the actual database and migration version.
-        $flagFile = sys_get_temp_dir() . '/.tl_inq_ready_v3_' . hash('sha256', (string)(getenv('DATABASE_URL') ?: getenv('POSTGRES_URL')));
-        if ($driver === 'pgsql' && file_exists($flagFile)) {
-            $ready = true;
-            return;
-        }
-        if ($driver === 'pgsql') {
-            Database::query(
-                "CREATE TABLE IF NOT EXISTS inquiries (
-                    id SERIAL PRIMARY KEY,
-                    docket_code VARCHAR(32) NOT NULL UNIQUE,
-                    company VARCHAR(160) NOT NULL,
-                    contact_email VARCHAR(160) NOT NULL,
-                    urgency VARCHAR(32) NOT NULL,
-                    sources TEXT,
-                    details TEXT,
-                    status VARCHAR(32) NOT NULL DEFAULT 'NEW',
-                    assigned_to VARCHAR(128) DEFAULT NULL,
-                    assigned_user_id INTEGER DEFAULT NULL,
-                    investigation_id INTEGER DEFAULT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )"
-            );
-            Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS assigned_user_id INTEGER DEFAULT NULL");
-            Database::query("ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS investigation_id INTEGER DEFAULT NULL");
-            $ready = true;
-            @file_put_contents($flagFile, '1');
-            return;
-        }
-
-        Database::query(
-            "CREATE TABLE IF NOT EXISTS inquiries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                docket_code VARCHAR(32) NOT NULL UNIQUE,
-                company VARCHAR(160) NOT NULL,
-                contact_email VARCHAR(160) NOT NULL,
-                urgency VARCHAR(32) NOT NULL,
-                sources TEXT,
-                details TEXT,
-                status VARCHAR(32) NOT NULL DEFAULT 'NEW',
-                assigned_to VARCHAR(128) DEFAULT NULL,
-                assigned_user_id INTEGER DEFAULT NULL,
-                investigation_id INTEGER DEFAULT NULL,
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-            )"
-        );
-        $columns = array_column(Database::fetchAll("PRAGMA table_info(inquiries)"), 'name');
-        if (!in_array('assigned_user_id', $columns, true)) {
-            Database::query("ALTER TABLE inquiries ADD COLUMN assigned_user_id INTEGER DEFAULT NULL");
-        }
-        if (!in_array('investigation_id', $columns, true)) {
-            Database::query("ALTER TABLE inquiries ADD COLUMN investigation_id INTEGER DEFAULT NULL");
-        }
-        $ready = true;
-    }
-
     public static function create(array $data): array
     {
-        self::ensureTable();
         $docketCode = '#INQ-' . date('Y') . '-' . strtoupper(bin2hex(random_bytes(6)));
 
         Database::query(
@@ -97,7 +33,6 @@ class Inquiry
 
     public static function all(?string $statusFilter = null): array
     {
-        self::ensureTable();
         if ($statusFilter && in_array($statusFilter, ['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'], true)) {
             return Database::fetchAll(
                 "SELECT * FROM inquiries WHERE status = :status ORDER BY id DESC",
@@ -109,7 +44,6 @@ class Inquiry
 
     public static function countsByStatus(): array
     {
-        self::ensureTable();
         $rows = Database::fetchAll("SELECT status, COUNT(*) AS cnt FROM inquiries GROUP BY status");
         $counts = ['ALL' => 0, 'NEW' => 0, 'IN_REVIEW' => 0, 'ASSIGNED' => 0, 'CLOSED' => 0];
         foreach ($rows as $row) {
@@ -123,32 +57,63 @@ class Inquiry
         return $counts;
     }
 
-    public static function updateStatus(int $id, string $status, ?string $assignedTo = null, ?int $assignedUserId = null, ?int $investigationId = null): void
+    /** Claim an open docket and create its workspace in one transaction. */
+    public static function dispatch(int $id, array $user): int
     {
-        self::ensureTable();
-        if (!in_array($status, ['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'], true)) {
-            return;
+        $db = Database::getConnection();
+        $db->beginTransaction();
+        try {
+            $claim = Database::query(
+                "UPDATE inquiries SET assigned_to=?, assigned_user_id=?, status='ASSIGNED'
+                 WHERE id=? AND assigned_user_id IS NULL AND investigation_id IS NULL
+                 AND status IN ('NEW','IN_REVIEW') RETURNING docket_code, urgency, sources",
+                [$user['name'], $user['id'], $id]
+            );
+            $row = $claim->fetch();
+            $claim->closeCursor();
+            if (!$row) {
+                $db->rollBack();
+                return self::conflictStatus($id);
+            }
+            // Contact details and intake notes stay in the restricted inbox, never the dossier.
+            $workspace = Investigation::create([
+                'user_id' => (int)$user['id'],
+                'title' => $row['docket_code'] . ' — Intake investigation',
+                'description' => 'Dispatched from Intake Desk (' . $row['urgency'] . '). Sources: ' . $row['sources'],
+                'lead_analyst' => $user['name'],
+            ]);
+            Database::query('UPDATE inquiries SET investigation_id=? WHERE id=?', [$workspace, $id]);
+            $db->commit();
+            return 200;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
         }
-        Database::query(
-            "UPDATE inquiries
-             SET status = :status,
-                 assigned_to = :assigned_to,
-                 assigned_user_id = COALESCE(:assigned_user_id, assigned_user_id),
-                 investigation_id = COALESCE(:investigation_id, investigation_id)
-             WHERE id = :id",
-            [
-                'status' => $status,
-                'assigned_to' => $assignedTo !== '' ? $assignedTo : null,
-                'assigned_user_id' => $assignedUserId,
-                'investigation_id' => $investigationId,
-                'id' => $id,
-            ]
-        );
+    }
+
+    private static function conflictStatus(int $id): int
+    {
+        return Database::fetch('SELECT id FROM inquiries WHERE id=?', [$id]) ? 409 : 404;
+    }
+
+    public static function updateStatus(int $id, string $status): int
+    {
+        if (!in_array($status, ['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'], true)) {
+            return 422;
+        }
+        $where = match ($status) {
+            'CLOSED' => '1=1',
+            'ASSIGNED' => 'assigned_user_id IS NOT NULL AND investigation_id IS NOT NULL',
+            default => 'assigned_user_id IS NULL AND investigation_id IS NULL',
+        };
+        $stmt = Database::query("UPDATE inquiries SET status = ? WHERE id = ? AND $where", [$status, $id]);
+        return $stmt->rowCount() === 1 ? 200 : self::conflictStatus($id);
     }
 
     public static function forUser(int $userId): array
     {
-        self::ensureTable();
         return Database::fetchAll(
             "SELECT * FROM inquiries WHERE assigned_user_id = :uid ORDER BY id DESC",
             ['uid' => $userId]

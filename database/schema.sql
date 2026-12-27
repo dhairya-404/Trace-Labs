@@ -89,7 +89,8 @@ CREATE TABLE IF NOT EXISTS findings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     investigation_id INTEGER NOT NULL,
     event_id INTEGER NOT NULL,
-    detection_source VARCHAR(32) NOT NULL, -- 'RULE_BASED' or 'MACHINE_LEARNING'
+    run_id VARCHAR(32),
+    detection_source VARCHAR(32) NOT NULL,
     rule_name VARCHAR(128),
     severity VARCHAR(32) NOT NULL DEFAULT 'MEDIUM', -- 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'
     plain_english_reason TEXT NOT NULL,

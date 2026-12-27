@@ -10,17 +10,10 @@ declare(strict_types=1);
 $databaseUrl = getenv('DATABASE_URL') ?: (getenv('POSTGRES_URL') ?: '');
 $dbDriver = $databaseUrl !== '' ? 'pgsql' : 'sqlite';
 
-// Determine SQLite path (supports persistent local storage or serverless writable /tmp on Vercel)
+// Test paths are explicit. Never substitute another database on failure.
 $sqlitePath = __DIR__ . '/../database/tracelabs.sqlite';
-if (!getenv('VERCEL') && getenv('APP_ENV') === 'test' && getenv('TRACELAB_SQLITE_PATH')) {
+if (getenv('APP_ENV') === 'test' && $dbDriver === 'sqlite') {
     $sqlitePath = (string)getenv('TRACELAB_SQLITE_PATH');
-}
-if ($dbDriver === 'sqlite' && (getenv('VERCEL') || (!is_writable(dirname($sqlitePath)) && !is_writable($sqlitePath)))) {
-    $tmpDb = sys_get_temp_dir() . '/tracelabs.sqlite';
-    if (!file_exists($tmpDb) && file_exists($sqlitePath)) {
-        @copy($sqlitePath, $tmpDb);
-    }
-    $sqlitePath = $tmpDb;
 }
 
 return [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Tracelabs\Controllers;
 
 use Tracelabs\Core\Controller;
+use Tracelabs\Core\Database;
 use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Models\Investigation;
@@ -81,9 +82,11 @@ class AuthController extends Controller
             return;
         }
 
-        User::seedDefaultUser();
+        if (User::demoAccountsEnabled() && (!str_contains($email, '@') || User::isDemoIdentity($email))) {
+            User::seedDefaultUser();
+        }
         $validIdentifier = filter_var($email, FILTER_VALIDATE_EMAIL) !== false || (User::demoAccountsEnabled() && preg_match('/^[a-z]+$/i', $email));
-        $user = $validIdentifier && $password !== '' ? User::authenticate($email, $password) : null;
+        $user = $validIdentifier && $password !== '' && strlen($password) <= 72 ? User::authenticate($email, $password) : null;
 
         if ($user) {
             Security::resetRateLimit($bucket);
@@ -155,11 +158,14 @@ class AuthController extends Controller
         }
 
         $error = null;
-        if (strlen($name) < 2 || strlen($name) > 80) {
+        $length = preg_match_all('/./us', $name);
+        if ($length < 2 || $length > 80) {
             $error = 'Please enter your full name or badge alias (2–80 characters).';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || User::isDemoIdentity($email)) {
+        } elseif (strlen($email) > 128 || !filter_var($email, FILTER_VALIDATE_EMAIL) || User::isDemoIdentity($email)) {
             $error = 'Please provide a valid email address.';
-        } elseif (strlen($password) < 8) {
+        } elseif (strlen($password) > 72) {
+            $error = 'Password exceeds the 72-byte limit. Use a shorter passphrase.';
+        } elseif (preg_match_all('/./us', $password) < 8) {
             $error = 'Password must be at least 8 characters long.';
         } elseif ($password !== $passwordConfirm) {
             $error = 'Passwords do not match. Please re-enter them.';
@@ -184,7 +190,9 @@ class AuthController extends Controller
             return;
         }
 
+        $db = Database::getConnection();
         try {
+            $db->beginTransaction();
             $userId = User::create([
                 'name' => $name,
                 'email' => $email,
@@ -193,6 +201,7 @@ class AuthController extends Controller
             ]);
 
             $deskId = Investigation::ensurePersonalDeskForUser($userId, $name);
+            $db->commit();
 
             if (session_status() === PHP_SESSION_ACTIVE) {
                 session_regenerate_id(true);
@@ -206,12 +215,16 @@ class AuthController extends Controller
 
             $this->redirect("/investigations/{$deskId}/import?welcome=1");
         } catch (\Throwable $e) {
-            http_response_code(500);
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            $duplicate = in_array((string)$e->getCode(), ['23000', '23505'], true);
+            http_response_code($duplicate ? 409 : 503);
             $this->view('auth/login', [
                 'pageTitle' => 'Create Detective Desk — TraceLab',
                 'mode' => 'register',
                 'error' => null,
-                'registerError' => 'Unable to initialize your account right now. Please try a different email.',
+                'registerError' => $duplicate ? 'An account with this email already exists.' : 'Unable to initialize your account right now. Please try again later.',
                 'old' => [
                     'name' => $name,
                     'email' => $email,
@@ -225,9 +238,12 @@ class AuthController extends Controller
     public function logout(Request $request): void
     {
         Security::ensureSession();
+        if (!$this->requireCsrf($request)) {
+            return;
+        }
         $_SESSION = [];
         Security::clearSessionCookie();
-        if (ini_get('session.use_cookies')) {
+        if (session_status() === PHP_SESSION_ACTIVE && ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
             setcookie(
                 session_name(),

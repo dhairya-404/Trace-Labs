@@ -125,9 +125,9 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                                 <?= \Tracelabs\Core\View::escape($_SESSION['user_name']) ?>
                                 <span class="text-muted">(<?= \Tracelabs\Core\View::escape($_SESSION['user_role'] ?? 'Investigator') ?>)</span>
                             </span>
-                            <a href="/logout" class="btn btn-sm btn-outline-secondary" title="Sign Out" aria-label="Sign Out">
+                            <form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-sm btn-outline-secondary" title="Sign Out" aria-label="Sign Out">
                                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                            </a>
+                            </button></form>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -152,10 +152,7 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
     <?php if (str_contains($reqUri, '/timeline')): ?>
     <script src="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.js"></script>
     <?php endif; ?>
-    <?php if (str_contains($reqUri, '/graph')): ?>
-    <script src="/assets/vendor/cytoscape-3.28.1/cytoscape.min.js"></script>
-    <?php endif; ?>
-    <?php if (preg_match('#^/investigations/\d+(\?.*)?$#', $reqUri) || str_contains($reqUri, '/desk/')): ?>
+    <?php if (preg_match('#^/investigations/\d+(\?.*)?$#', $reqUri)): ?>
     <script src="/assets/vendor/chart.js-4.4.4/chart.umd.js"></script>
     <?php endif; ?>
 

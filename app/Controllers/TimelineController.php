@@ -18,13 +18,7 @@ class TimelineController extends Controller
             return;
         }
 
-        $filters = [
-            'account' => $request->get('account'),
-            'ip' => $request->get('ip'),
-            'action' => $request->get('action')
-        ];
-
-        $events = Event::getByInvestigation($id, $filters);
+        $events = Event::getByInvestigation($id);
         $files = Investigation::getFiles($id);
         $providedDigest = (string)$request->get('sha256', '');
         $importedSha256 = null;
@@ -40,7 +34,6 @@ class TimelineController extends Controller
             'investigation' => $investigation,
             'events' => $events,
             'files' => $files,
-            'filters' => $filters,
             'importedSha256' => $importedSha256,
             'rejectedCount' => max(0, (int)$request->get('rejected', 0))
         ]);

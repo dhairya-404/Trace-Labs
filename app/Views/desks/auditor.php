@@ -2,7 +2,7 @@
     <div>
         <span class="tl-eyebrow"><i class="bi bi-journal-check text-success" aria-hidden="true"></i> Legal Auditor &bull; Compliance &amp; Audit Desk</span>
         <h1 class="tl-page-title">Provenance Audit &amp; Dossier Exports</h1>
-        <p class="tl-page-subtitle">Inspect SHA-256 evidence fingerprints, inspect Isolation Forest ML validation benchmarks, and export review-ready dossiers.</p>
+        <p class="tl-page-subtitle">Inspect SHA-256 evidence fingerprints, review scoring methods, and export review-ready dossiers.</p>
     </div>
     <a href="/investigations" class="btn btn-outline-secondary btn-sm">
         <i class="bi bi-folder2-open" aria-hidden="true"></i> All Workspaces
@@ -12,14 +12,14 @@
 <div class="row g-3 mb-4 tl-stagger">
     <div class="col-6 col-md-3">
         <div class="metric-tile text-center">
-            <div class="metric-label">ML Precision</div>
-            <div class="metric-value text-success"><?= $evalReport['academic_validation_metrics']['precision'] * 100 ?>%</div>
+            <div class="metric-label">Investigations</div>
+            <div class="metric-value"><?= count($investigations) ?></div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="metric-tile text-center">
-            <div class="metric-label">ML Recall</div>
-            <div class="metric-value text-info"><?= $evalReport['academic_validation_metrics']['recall'] * 100 ?>%</div>
+            <div class="metric-label">Model validation</div>
+            <div class="fw-semibold text-secondary">Not validated</div>
         </div>
     </div>
     <div class="col-6 col-md-3">

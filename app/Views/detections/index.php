@@ -3,12 +3,12 @@
         <span class="tl-eyebrow">Step 04 &bull; Forensic Incident Triage</span>
         <h1 class="tl-page-title">Dual-Engine Anomaly Detection</h1>
         <p class="tl-page-subtitle">
-            Deterministic explainable detection rules paired with an unsupervised <strong>Isolation Forest</strong> machine learning triage model.
+            Review rule matches and scores against the source records.
         </p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a href="/investigations/<?= (int)$investigation['id'] ?>/timeline?focus=alerts" class="btn btn-outline-danger btn-sm font-mono">
-            <i class="bi bi-clock-history" aria-hidden="true"></i> View on Timeline (<?= $ruleCount + $mlCount ?>)
+            <i class="bi bi-clock-history" aria-hidden="true"></i> View on Timeline (<?= count(array_unique(array_column($findings, 'event_id'))) ?>)
         </a>
         <form action="/investigations/<?= (int)$investigation['id'] ?>/detections/rerun" method="POST">
             <?= \Tracelabs\Core\Security::csrfField() ?>
@@ -28,7 +28,7 @@
         <div class="metric-tile h-100 d-flex justify-content-between align-items-center" style="border-left: 3px solid var(--signal-critical);">
             <div>
                 <span class="tl-badge tl-badge-critical mb-2">Deterministic Heuristics</span>
-                <h2 class="h6 fw-semibold mb-1">Rule-Based Attack Flags</h2>
+                <h2 class="h6 fw-semibold mb-1">Rule matches</h2>
                 <p class="text-secondary small mb-0">Rapid Brute-Force &bull; Off-Hours Logins &bull; Shadow Copy Purges</p>
             </div>
             <div class="fs-1 fw-bold text-danger font-mono ms-3" data-count="<?= (int)$ruleCount ?>"><?= $ruleCount ?></div>
@@ -37,9 +37,9 @@
     <div class="col-md-6">
         <div class="metric-tile h-100 d-flex justify-content-between align-items-center" style="border-left: 3px solid var(--signal-suspicious);">
             <div>
-                <span class="tl-badge tl-badge-suspicious mb-2">Unsupervised ML</span>
-                <h2 class="h6 fw-semibold mb-1">Isolation Forest Outliers</h2>
-                <p class="text-secondary small mb-0">Multi-dimensional statistical deviation in feature space</p>
+                <span class="tl-badge tl-badge-suspicious mb-2">Scoring method</span>
+                <h2 class="h6 fw-semibold mb-1"><?= \Tracelabs\Core\View::escape($scoring['label']) ?></h2>
+                <p class="text-secondary small mb-0"><?= (int)$scoring['event_count'] ?> events scored in the last run</p>
             </div>
             <div class="fs-1 fw-bold text-suspicious font-mono ms-3" data-count="<?= (int)$mlCount ?>"><?= $mlCount ?></div>
         </div>
@@ -50,10 +50,16 @@
 <div class="tl-callout tl-callout-info mb-4">
     <i class="bi bi-info-circle-fill text-info fs-5 mt-1" aria-hidden="true"></i>
     <div class="small">
-        <strong class="font-mono d-block mb-1">Methodological Principle: AI as Screening Lead, Not Judicial Proof</strong>
+        <strong class="font-mono d-block mb-1">How to interpret these results</strong>
         <p class="text-secondary mb-0">
-            The scikit-learn Isolation Forest algorithm operates as an unsupervised triage consultant, scoring mathematical rarity across high-dimensional feature spaces (off-hours timing, failure bursts, egress magnitude).
-            <strong class="text-light">In digital forensic jurisprudence, ML anomaly scores are strictly investigatory leads &mdash; deterministically verified rules and cryptographic logs form the admissible evidence.</strong>
+            <?php if (str_starts_with($scoring['engine'], 'HEURISTIC_')): ?>
+                The model was unavailable. Fallback flags start at 0.70 using UTC hours, failure status and operation type.
+            <?php elseif ($scoring['engine'] === 'ISOLATION_FOREST'): ?>
+                The model identifies unusual combinations of event timing, operation, failure status and account or source frequency within this investigation.
+            <?php else: ?>
+                Rerun analysis to establish the scoring method for the current records.
+            <?php endif; ?>
+            Review these leads with the original evidence. A score cannot establish an attack or legal admissibility.
         </p>
     </div>
 </div>
@@ -98,7 +104,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <?php if ($f['ml_anomaly_score'] > 0): ?>
-                                    <span class="tl-badge tl-badge-suspicious">IF Score: <?= number_format((float)$f['ml_anomaly_score'], 2) ?></span>
+                                    <span class="tl-badge tl-badge-suspicious">Score: <?= number_format((float)$f['ml_anomaly_score'], 2) ?></span>
                                 <?php endif; ?>
                                 <span class="tl-badge <?= $sevBadge ?>"><?= \Tracelabs\Core\View::escape($sev) ?></span>
                             </div>
@@ -113,8 +119,8 @@
                             <div>
                                 <i class="bi bi-file-earmark-text text-info me-1" aria-hidden="true"></i>
                                 <strong class="text-light"><?= \Tracelabs\Core\View::escape($f['filename']) ?></strong>
-                                (Line #<?= (int)$f['raw_line_number'] ?>) &bull;
-                                SHA-256: <code class="text-info"><?= \Tracelabs\Core\View::escape(substr($f['sha256_hash'], 0, 16)) ?>...</code>
+                                (<?= in_array($f['file_format'], ['JSON', 'XML'], true) ? 'Record' : 'Line' ?> #<?= (int)$f['raw_line_number'] ?>) &bull;
+                                SHA-256: <code class="text-info"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code>
                             </div>
                             <div>
                                 Actor: <strong class="text-light"><?= \Tracelabs\Core\View::escape($f['account']) ?></strong> &bull;
@@ -129,45 +135,7 @@
     </div>
 </div>
 
-<!-- Machine Learning Model Evaluation Report -->
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <span class="tl-badge tl-badge-info">Benchmarks</span>
-            <h2 class="h6 fw-semibold mb-0">Machine Learning Model Evaluation Report</h2>
-        </div>
-        <span class="tl-badge">scikit-learn 1.4</span>
-    </div>
-    <div class="card-body p-4">
-        <p class="text-secondary small mb-3">
-            Empirical evaluation metrics for the scikit-learn Isolation Forest model, validated against a ground-truth labeled synthetic log dataset:
-        </p>
-
-        <div class="row g-3">
-            <div class="col-6 col-md-3">
-                <div class="metric-tile text-center">
-                    <div class="metric-label">Precision</div>
-                    <div class="metric-value text-success"><?= $evalReport['academic_validation_metrics']['precision'] * 100 ?>%</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="metric-tile text-center">
-                    <div class="metric-label">Recall</div>
-                    <div class="metric-value text-info"><?= $evalReport['academic_validation_metrics']['recall'] * 100 ?>%</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="metric-tile text-center">
-                    <div class="metric-label">F1-Score</div>
-                    <div class="metric-value text-info"><?= $evalReport['academic_validation_metrics']['f1_score'] * 100 ?>%</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="metric-tile text-center">
-                    <div class="metric-label">ROC-AUC</div>
-                    <div class="metric-value text-warning"><?= $evalReport['academic_validation_metrics']['roc_auc'] ?></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<section class="card p-4">
+    <h2 class="h6 fw-semibold">Model evaluation</h2>
+    <p class="small text-secondary mb-0">Not validated. Precision, recall, F1 and ROC-AUC require a labeled evaluation dataset. No measured results are available.</p>
+</section>

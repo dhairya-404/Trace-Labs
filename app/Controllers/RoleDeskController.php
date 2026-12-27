@@ -9,7 +9,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Models\Inquiry;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
-use Tracelabs\Services\MLServiceClient;
+
 
 class RoleDeskController extends Controller
 {
@@ -56,8 +56,8 @@ class RoleDeskController extends Controller
         $investigations = Investigation::getAll($userId);
         $alerts = Database::fetchAll(
             "SELECT f.*, e.timestamp, e.account, e.ip_address, e.action, i.title AS investigation_title
-             FROM findings f
-             JOIN events e ON f.event_id = e.id
+             FROM active_findings f
+             JOIN events e ON f.event_id = e.id AND f.investigation_id = e.investigation_id
              JOIN investigations i ON f.investigation_id = i.id
              WHERE i.user_id = :uid
              ORDER BY CASE f.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, e.timestamp DESC
@@ -132,7 +132,6 @@ class RoleDeskController extends Controller
         }
 
         $investigations = Investigation::getAll($userId);
-        $evalReport = MLServiceClient::getEvaluationReport();
         $totalFiles = 0;
         $totalFindings = 0;
         foreach ($investigations as $inv) {
@@ -143,7 +142,7 @@ class RoleDeskController extends Controller
         $this->view('desks/auditor', [
             'pageTitle' => 'Compliance & Audit Desk — Legal Auditor',
             'investigations' => $investigations,
-            'evalReport' => $evalReport,
+
             'totalFiles' => $totalFiles,
             'totalFindings' => $totalFindings,
         ]);

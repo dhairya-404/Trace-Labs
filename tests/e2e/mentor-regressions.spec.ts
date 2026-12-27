@@ -90,7 +90,8 @@ test.describe('mentor demo regression', () => {
     }
     const forbidden=await page.goto('/inquiries');
     expect(forbidden?.status()).toBe(403);
-    await page.goto('/logout');
+    await page.locator('form[action="/logout"] button').first().click();
+    await page.waitForURL('**/login');
     await page.goto('/login');
     await page.locator('#email').fill(email);
     await page.locator('#password').fill('wrong-'+password);
@@ -99,9 +100,37 @@ test.describe('mentor demo regression', () => {
     await page.locator('#password').fill(password);
     await page.locator('form[action="/login"] button[type=submit]').click();
     await page.waitForURL('**/investigations**');
-    await page.goto('/logout');
+    await page.locator('form[action="/logout"] button').first().click();
+    await page.waitForURL('**/login');
     await page.goto('/investigations');
     expect(page.url()).toContain('/login');
+  });
+  test('17-event mentor evidence retains digest, scoring source and pivot reset', async ({page}) => {
+    const email='qa-'+randomUUID()+'@example.test', password='QA-'+randomUUID();
+    await page.goto('/register');
+    await page.locator('#reg_name').fill('QA synthetic user');
+    await page.locator('#reg_email').fill(email);
+    await page.locator('#reg_role').selectOption('Lead Examiner');
+    await page.locator('#reg_password').fill(password);
+    await page.locator('#reg_password_confirm').fill(password);
+    await page.locator('form[action="/register"] button[type=submit]').click();
+    await page.waitForURL('**/investigations/**/import*');
+    const id=Number(new URL(page.url()).pathname.split('/')[2]);
+    expect(id).toBeGreaterThan(0);
+    await page.locator('#log_file').setInputFiles('sample_data/scenario_1_brute_force.csv');
+    await page.waitForURL('**/timeline?imported=*');
+    const base='/investigations/'+id;
+    const report=await (await page.request.get(base+'/report/json')).json();
+    expect(report.summary_metrics.total_events_normalized).toBe(17);
+    expect(report.summary_metrics.unique_entities_identified).toBe(15);
+    expect(report.evidence_files[0].sha256_hash).toBe('d16f7c6fbb515ccff1e24e1192cb6a7d4a9dc9347bc69ce17dabba3edfffc2a1');
+    expect(['ISOLATION_FOREST','HEURISTIC_PYTHON','HEURISTIC_PHP']).toContain(report.scoring.engine);
+    expect(report.provenance_trace.filter(f=>f.detection_source==='RULE_BASED')).toHaveLength(11);
+    await page.goto(base+'/timeline?device=DEV-EXT-999');
+    const rows=page.locator('#eventsTableBody [data-id]:visible');
+    await expect(rows).toHaveCount(9);
+    await page.locator('button[onclick="clearEntityIsolation()"]').click();
+    await expect(rows).toHaveCount(17);
   });
   test('narrow mobile pages fit and theme toggles', async ({page}) => {
     await page.setViewportSize({width:390,height:844});

@@ -201,7 +201,26 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         next.textContent=index===steps.length-1?'Finish':'Next';
     }
     launch.addEventListener('click',()=>{index=0;render();dialog.showModal();});
-    next.addEventListener('click',()=>{if(index===steps.length-1){dialog.close();}else{index++;render();}});
+    next.addEventListener('click', async () => {
+        if (index < steps.length-1) {
+            index++;
+            render();
+            return;
+        }
+        next.disabled = true;
+        try {
+            const res = await fetch('/api/onboarding/complete', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+            });
+            if (!res.ok) throw new Error();
+            dialog.close();
+        } catch {
+            document.getElementById('onboardingProgress').textContent = 'Unable to save completion. Try again or close the tour.';
+        } finally {
+            next.disabled = false;
+        }
+    });
     document.getElementById('onboardingSkipBtn').addEventListener('click',()=>dialog.close());
     dialog.addEventListener('close',()=>launch.focus());
 })();

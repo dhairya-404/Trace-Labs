@@ -8,7 +8,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\Event;
 use Tracelabs\Models\Entity;
-use Tracelabs\Services\MLServiceClient;
+use Tracelabs\Services\AnalysisRun;
 
 class ReportController extends Controller
 {
@@ -24,7 +24,6 @@ class ReportController extends Controller
         $findings = Investigation::getFindings($id);
         $events = Event::getByInvestigation($id);
         $entities = Entity::getByInvestigation($id);
-        $evalReport = MLServiceClient::getEvaluationReport();
 
         $this->view('reports/show', [
             'pageTitle' => "Investigation Dossier — {$investigation['title']}",
@@ -33,7 +32,7 @@ class ReportController extends Controller
             'findings' => $findings,
             'events' => $events,
             'entities' => $entities,
-            'evalReport' => $evalReport,
+            'scoring' => AnalysisRun::scoring($id),
             'generatedAt' => date('Y-m-d H:i:s T')
         ], 'report');
     }
@@ -52,6 +51,7 @@ class ReportController extends Controller
         $entities = Entity::getByInvestigation($id);
 
         $payload = [
+            'scoring' => AnalysisRun::scoring($id),
             'tracelab_metadata' => [
                 'system' => 'TraceLab Digital Forensics & Activity Log Analyzer',
                 'version' => '1.0.0-MVP',
@@ -73,9 +73,14 @@ class ReportController extends Controller
                     'detection_source' => $f['detection_source'],
                     'severity' => $f['severity'],
                     'plain_english_reason' => $f['plain_english_reason'],
-                    'ml_anomaly_score' => (float)$f['ml_anomaly_score'],
+                    'ml_anomaly_score' => $f['detection_source'] === 'ISOLATION_FOREST' ? (float)$f['ml_anomaly_score'] : null,
+                    'score' => in_array($f['detection_source'], ['RULE_BASED','LEGACY_UNVERIFIED'], true) ? null : (float)$f['ml_anomaly_score'],
+                    'engine_label' => AnalysisRun::label($f['detection_source']),
+                    'event_id' => (int)$f['event_id'],
+                    'run_id' => $f['run_id'],
                     'linked_source_record' => [
                         'file_origin' => $f['filename'],
+                        'reference_type' => in_array($f['file_format'], ['JSON','XML'], true) ? 'record' : 'line',
                         'sha256_hash' => $f['sha256_hash'],
                         'raw_line_number' => $f['raw_line_number'],
                         'timestamp' => $f['timestamp'],

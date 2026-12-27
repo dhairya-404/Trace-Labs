@@ -142,24 +142,23 @@
                                     <form action="/inquiries/<?= (int)$inq['id'] ?>/dispatch" method="POST" class="d-flex align-items-center gap-2 flex-wrap mb-2">
                                         <?= \Tracelabs\Core\Security::csrfField() ?>
                                         <span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span>
-                                        <select name="assigned_user_id" class="form-select form-select-sm" style="width: auto;" aria-label="Dispatch to TraceLab user" required>
+                                        <select name="assigned_user_id" <?= !empty($inq['assigned_user_id']) || $st === 'CLOSED' ? 'disabled' : '' ?> class="form-select form-select-sm" style="width: auto;" aria-label="Dispatch to TraceLab user" required>
                                             <option value="" disabled <?= empty($inq['assigned_to']) ? 'selected' : '' ?>>Assign investigator...</option>
                                             <?php foreach (($connectedUsers ?? []) as $u): ?>
-                                                <option value="<?= (int)$u['id'] ?>" <?= ($inq['assigned_to'] ?? '') === $u['name'] ? 'selected' : '' ?>>
-                                                    <?= \Tracelabs\Core\View::escape($u['name']) ?> (<?= \Tracelabs\Core\View::escape($u['role']) ?>)
+                                                <option value="<?= (int)$u['id'] ?>" <?= (int)($inq['assigned_user_id'] ?? 0) === (int)$u['id'] ? 'selected' : '' ?>>
+                                                    <?= \Tracelabs\Core\View::escape($u['name']) ?> · <?= \Tracelabs\Core\View::escape($u['email']) ?> · #<?= (int)$u['id'] ?>
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>
-                                        <button type="submit" class="btn btn-xs btn-primary">Dispatch</button>
+                                        <button type="submit" class="btn btn-xs btn-primary" <?= !empty($inq['assigned_user_id']) || $st === 'CLOSED' ? 'disabled' : '' ?>>Dispatch</button>
                                     </form>
                                     <form action="/inquiries/<?= (int)$inq['id'] ?>/status" method="POST" class="d-flex align-items-center gap-2 flex-wrap">
                                         <?= \Tracelabs\Core\Security::csrfField() ?>
                                         <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Update status">
-                                            <?php foreach (['NEW', 'IN_REVIEW', 'ASSIGNED', 'CLOSED'] as $opt): ?>
+                                            <?php foreach ((!empty($inq['assigned_user_id']) ? ['ASSIGNED','CLOSED'] : ['NEW','IN_REVIEW','CLOSED']) as $opt): ?>
                                                 <option value="<?= $opt ?>" <?= $st === $opt ? 'selected' : '' ?>><?= $opt ?></option>
                                             <?php endforeach; ?>
                                         </select>
-                                        <input type="hidden" name="assigned_to" value="<?= \Tracelabs\Core\View::escape($inq['assigned_to'] ?? '') ?>">
                                         <button type="submit" class="btn btn-xs btn-outline-secondary">Update</button>
                                     </form>
                                 </td>

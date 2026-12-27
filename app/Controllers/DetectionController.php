@@ -8,6 +8,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Services\RuleEngine;
 use Tracelabs\Services\MLServiceClient;
+use Tracelabs\Services\AnalysisRun;
 
 class DetectionController extends Controller
 {
@@ -20,13 +21,12 @@ class DetectionController extends Controller
         }
 
         $findings = Investigation::getFindings($id);
-        $evalReport = MLServiceClient::getEvaluationReport();
 
         $ruleCount = 0;
         $mlCount = 0;
         foreach ($findings as $f) {
             if ($f['detection_source'] === 'RULE_BASED') $ruleCount++;
-            if ($f['detection_source'] === 'MACHINE_LEARNING') $mlCount++;
+            else $mlCount++;
         }
 
         $this->view('detections/index', [
@@ -35,7 +35,7 @@ class DetectionController extends Controller
             'findings' => $findings,
             'ruleCount' => $ruleCount,
             'mlCount' => $mlCount,
-            'evalReport' => $evalReport
+            'scoring' => AnalysisRun::scoring($id)
         ]);
     }
 

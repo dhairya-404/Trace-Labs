@@ -637,7 +637,7 @@ $payloadJson = json_encode(
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <div class="sp-active-chips" id="spActiveChips"></div>
-                    <span class="font-mono text-secondary" style="font-size: 0.7rem;" id="spStatusText"></span>
+                    <span class="font-mono text-secondary" style="font-size: 0.7rem;" id="spStatusText" role="status"></span>
                 </div>
             </div>
 
@@ -775,7 +775,7 @@ $payloadJson = json_encode(
     }
 
     function timelineHref(type, value) {
-        const param = type === 'ip' ? 'ip' : 'account';
+        const param = ['ip', 'device', 'account'].includes(type) ? type : 'q';
         return `/investigations/${invId}/timeline?${param}=${encodeURIComponent(value)}`;
     }
 
@@ -1026,9 +1026,11 @@ $payloadJson = json_encode(
                 if (state.expanded.has(id)) state.expanded.delete(id);
                 else state.expanded.add(id);
                 render();
+                el.entitiesTbody.querySelector('[data-entity-id="' + id + '"]')?.focus({preventScroll:true});
             };
             row.addEventListener('click', toggle);
             row.addEventListener('keydown', e => {
+                if (e.target !== row) return;
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     toggle();
@@ -1037,16 +1039,18 @@ $payloadJson = json_encode(
         });
 
         el.entitiesTbody.querySelectorAll('.sp-copy-btn').forEach(btn => {
-            btn.addEventListener('click', e => {
+            btn.addEventListener('click', async e => {
                 e.stopPropagation();
-                const val = btn.getAttribute('data-copy') || '';
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(val).catch(() => {});
-                }
-                const icon = btn.querySelector('i');
-                if (icon) {
-                    icon.className = 'bi bi-check2 text-success';
-                    setTimeout(() => { icon.className = 'bi bi-clipboard'; }, 900);
+                try {
+                    await navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
+                    el.statusText.textContent = 'Value copied.';
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.className = 'bi bi-check2 text-success';
+                        setTimeout(() => { icon.className = 'bi bi-clipboard'; }, 900);
+                    }
+                } catch {
+                    el.statusText.textContent = 'Copy unavailable. Select the text and copy it manually.';
                 }
             });
         });
@@ -1121,9 +1125,9 @@ $payloadJson = json_encode(
         renderSidebar();
         renderActiveChips(filters);
         renderDistBar(entities);
-        renderEntitiesTable(entities);
-        renderLinksTable(links);
-        el.rawJson.textContent = JSON.stringify({ entities, links }, null, 2);
+        if (state.tab === 'entities') renderEntitiesTable(entities);
+        if (state.tab === 'links') renderLinksTable(links);
+        if (state.tab === 'raw') el.rawJson.textContent = JSON.stringify({ entities, links }, null, 2);
 
         el.paneEntities.hidden = state.tab !== 'entities';
         el.paneLinks.hidden = state.tab !== 'links';
@@ -1143,13 +1147,18 @@ $payloadJson = json_encode(
     }
 
     function csvCell(v) {
-        const s = String(v == null ? '' : v);
+        const raw = String(v ?? '');
+        // Spreadsheet programs may execute values even inside quoted CSV fields.
+        // The JSON export remains a verbatim representation of the filtered data.
+        const s = /^[\t\r\n]|^\s*[=+@-]/u.test(raw) ? "'" + raw : raw;
         return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     }
 
+    let searchFrame;
     el.search.addEventListener('input', () => {
         state.query = el.search.value;
-        render();
+        cancelAnimationFrame(searchFrame);
+        searchFrame = requestAnimationFrame(render);
     });
 
     el.sort.addEventListener('change', () => {
@@ -1163,16 +1172,28 @@ $payloadJson = json_encode(
         state.type = '';
         state.relation = '';
         state.expanded.clear();
+        el.sort.value = state.sort = 'events_desc';
         el.search.value = '';
         render();
     });
 
-    document.querySelectorAll('.sp-tab').forEach(btn => {
+    const tabs = [...document.querySelectorAll('.sp-tab')];
+    tabs.forEach((btn, i) => {
+        btn.tabIndex = i === 0 ? 0 : -1;
+        btn.addEventListener('keydown', event => {
+            const index = { ArrowLeft: (i + tabs.length - 1) % tabs.length,
+                ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+            if (index === undefined) return;
+            event.preventDefault();
+            tabs[index].click();
+            tabs[index].focus();
+        });
         btn.addEventListener('click', () => {
             state.tab = btn.getAttribute('data-tab') || 'entities';
             document.querySelectorAll('.sp-tab').forEach(b => {
                 const active = b === btn;
                 b.classList.toggle('active', active);
+                b.tabIndex = active ? 0 : -1;
                 b.setAttribute('aria-selected', active ? 'true' : 'false');
             });
             render();

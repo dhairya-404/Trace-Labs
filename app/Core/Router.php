@@ -35,14 +35,21 @@ class Router
         $method = $request->getMethod();
         $uri = $request->getUri();
 
+        $allowed = [];
         foreach ($this->routes as $route) {
-            if ($route['method'] !== $method) {
-                continue;
-            }
-
             if (preg_match($route['regex'], $uri, $matches)) {
                 $params = array_filter($matches, fn($k) => !is_numeric($k), ARRAY_FILTER_USE_KEY);
 
+                foreach (['id', 'eventId'] as $id) {
+                    if (isset($params[$id]) && !filter_var($params[$id], FILTER_VALIDATE_INT,
+                        ['options' => ['min_range' => 1, 'max_range' => 2147483647]])) {
+                        continue 2;
+                    }
+                }
+                if ($route['method'] !== $method) {
+                    $allowed[] = $route['method'];
+                    continue;
+                }
                 if (is_callable($route['handler'])) {
                     call_user_func($route['handler'], $request, $params);
                     return;
@@ -61,6 +68,10 @@ class Router
             }
         }
 
+        if ($allowed) {
+            header('Allow: ' . implode(', ', $allowed));
+            Response::json(['error' => 'Method not allowed'], 405);
+        }
         // 404 Handler
         http_response_code(404);
         View::render('errors/404', ['uri' => $uri], 'main');

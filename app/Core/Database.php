@@ -4,145 +4,140 @@ declare(strict_types=1);
 namespace Tracelabs\Core;
 
 use PDO;
-use PDOException;
+use RuntimeException;
+use Tracelabs\Models\User;
 
-class Database
+final class Database
 {
     private static ?PDO $instance = null;
 
     public static function getConnection(): PDO
     {
         if (self::$instance === null) {
-            $config = require __DIR__ . '/../../config/config.php';
-            $dbConfig = $config['db'];
-
-            try {
-                if ($dbConfig['driver'] === 'pgsql') {
-                    $parts = parse_url((string)$dbConfig['url']);
-                    if ($parts === false || empty($parts['host'])) {
-                        throw new PDOException('Invalid DATABASE_URL format.');
-                    }
-                    $host = $parts['host'];
-                    $port = $parts['port'] ?? 5432;
-                    $dbName = ltrim($parts['path'] ?? '', '/');
-                    $user = isset($parts['user']) ? urldecode($parts['user']) : '';
-                    $pass = isset($parts['pass']) ? urldecode($parts['pass']) : '';
-                    parse_str($parts['query'] ?? '', $queryParams);
-                    $sslmode = $queryParams['sslmode'] ?? 'require';
-
-                    $dsn = "pgsql:host={$host};port={$port};dbname={$dbName};sslmode={$sslmode}";
-                    self::$instance = new PDO($dsn, $user, $pass);
-                    self::$instance->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                    self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-
-                    self::initializePostgresSchema(self::$instance);
-                } elseif ($dbConfig['driver'] === 'sqlite') {
-                    $dbPath = $dbConfig['database'];
-                    $dbDir = dirname($dbPath);
-                    if (!is_dir($dbDir)) {
-                        mkdir($dbDir, 0777, true);
-                    }
-                    $isNew = !file_exists($dbPath);
-
-                    self::$instance = new PDO("sqlite:" . $dbPath);
-                    self::$instance->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                    self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-                    self::$instance->exec('PRAGMA foreign_keys = ON;');
-
-                    if ($isNew || filesize($dbPath) === 0) {
-                        self::initializeSchema(self::$instance);
-                    } else {
-                        self::ensureMigrations(self::$instance);
-                    }
-                } else {
-                    $dsn = "mysql:host={$dbConfig['host']};port={$dbConfig['port']};dbname={$dbConfig['database']};charset={$dbConfig['charset']}";
-                    self::$instance = new PDO($dsn, $dbConfig['user'], $dbConfig['password']);
-                    self::$instance->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-                    self::$instance->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-                }
-            } catch (PDOException $e) {
-                error_log('TraceLab DB connection error: ' . $e->getMessage());
-                http_response_code(503);
-                die("Service temporarily unavailable.");
-            }
+            $db = self::connect();
+            self::migrate($db);
+            self::$instance = $db;
         }
-
         return self::$instance;
     }
 
-    private static function initializePostgresSchema(PDO $pdo): void
+    /** Read-only readiness probe. Never bootstrap a hosted database from GET /health. */
+    public static function healthy(): bool
     {
-        $flagFile = sys_get_temp_dir() . '/.tl_pg_ready_v3_' . hash('sha256', (string)(getenv('DATABASE_URL') ?: getenv('POSTGRES_URL')));
-        if (file_exists($flagFile)) {
+        $config = (require __DIR__ . '/../../config/config.php')['db'];
+        if ($config['driver'] === 'sqlite' && !getenv('VERCEL')) {
+            return self::getConnection()->query('SELECT 1')->fetchColumn() === 1;
+        }
+        $db = self::connect();
+        $db->query('SELECT id FROM users WHERE 1 = 0');
+        $db->query('SELECT id FROM events WHERE 1 = 0');
+        return true;
+    }
+
+    private static function connect(): PDO
+    {
+        $config = (require __DIR__ . '/../../config/config.php')['db'];
+        $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
+        if ($config['driver'] === 'pgsql') {
+            $parts = parse_url($config['url']);
+            if (!$parts || !in_array($parts['scheme'] ?? '', ['postgresql', 'postgres'], true) || empty($parts['host'])) {
+                throw new RuntimeException('Invalid database configuration.');
+            }
+            $host = $parts['host'];
+            $port = $parts['port'] ?? 5432;
+            $name = rawurldecode(ltrim($parts['path'] ?? '', '/'));
+            parse_str($parts['query'] ?? '', $query);
+            $ssl = $query['sslmode'] ?? 'require';
+            $local = in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
+            if (!$name || preg_match('/[;\s\x00]/', $name . $host)
+                || (!in_array($ssl, ['require', 'verify-ca', 'verify-full'], true) && !($local && $ssl === 'disable'))) {
+                throw new RuntimeException('Invalid database configuration.');
+            }
+            $dsn = "pgsql:host={$host};port={$port};dbname={$name};sslmode={$ssl};connect_timeout=5";
+            return new PDO($dsn, rawurldecode($parts['user'] ?? ''), rawurldecode($parts['pass'] ?? ''), $options);
+        }
+        if (getenv('VERCEL') || getenv('VERCEL_URL')) {
+            throw new RuntimeException('Persistent storage is required.');
+        }
+        $path = $config['database'];
+        if ($path === '' || !is_dir(dirname($path)) || !is_writable(dirname($path))) {
+            throw new RuntimeException('Local database path is unavailable.');
+        }
+        $db = new PDO('sqlite:' . $path, null, null, $options);
+        $db->exec('PRAGMA foreign_keys = ON');
+        $db->exec('PRAGMA busy_timeout = 5000');
+        return $db;
+    }
+
+    private static function migrate(PDO $db): void
+    {
+        $pg = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $ready = $pg ? "SELECT to_regclass('public.active_findings')"
+            : "SELECT 1 FROM sqlite_master WHERE type='view' AND name='active_findings'";
+        if ($db->query($ready)->fetchColumn()) {
             return;
         }
-        $exists = $pdo->query("SELECT to_regclass('public.users')")->fetchColumn();
-        if (!$exists) {
-            $schemaFile = __DIR__ . '/../../database/schema.pgsql.sql';
-            $seedFile = __DIR__ . '/../../database/seed.pgsql.sql';
-            if (file_exists($schemaFile)) {
-                $pdo->exec((string)file_get_contents($schemaFile));
-            }
-            if (\Tracelabs\Models\User::demoAccountsEnabled() && file_exists($seedFile)) {
-                $pdo->exec((string)file_get_contents($seedFile));
-            }
-        }
-        @file_put_contents($flagFile, '1');
-    }
-
-    private static function initializeSchema(PDO $pdo): void
-    {
-        $schemaFile = __DIR__ . '/../../database/schema.sql';
-        $seedFile = __DIR__ . '/../../database/seed.sql';
-
-        if (file_exists($schemaFile)) {
-            $sql = file_get_contents($schemaFile);
-            $pdo->exec($sql);
-        }
-
-        if (\Tracelabs\Models\User::demoAccountsEnabled() && file_exists($seedFile)) {
-            $seedSql = file_get_contents($seedFile);
-            $pdo->exec($seedSql);
-        }
-    }
-
-    /**
-     * Apply idempotent schema migrations for existing SQLite databases.
-     */
-    private static function ensureMigrations(PDO $pdo): void
-    {
+        $db->beginTransaction();
         try {
-            $cols = $pdo->query("PRAGMA table_info(investigations)")->fetchAll(PDO::FETCH_ASSOC);
-            $hasUserId = false;
-            foreach ($cols as $col) {
-                if (($col['name'] ?? '') === 'user_id') {
-                    $hasUserId = true;
-                    break;
+            if ($pg) {
+                $db->query('SELECT pg_advisory_xact_lock(86745291)');
+            } else {
+                $db->exec('CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)');
+            }
+            if (!$db->query($ready)->fetchColumn()) {
+                $fresh = !$db->query($pg ? "SELECT to_regclass('public.users')"
+                    : "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'")->fetchColumn();
+                $suffix = $pg ? '.pgsql.sql' : '.sql';
+                self::applyScript($db, 'schema' . $suffix);
+                // A legacy workspace with no recorded owner must never be granted to user 1.
+                foreach ([
+                    'investigations' => ['user_id' => 'INTEGER REFERENCES users(id)'],
+                    'users' => ['onboarding_completed' => 'INTEGER NOT NULL DEFAULT 0'],
+                    'inquiries' => ['assigned_user_id' => 'INTEGER', 'investigation_id' => 'INTEGER'],
+                    'findings' => ['run_id' => 'VARCHAR(32)'],
+                ] as $table => $columns) {
+                    $existing = $pg ? [] : array_column($db->query("PRAGMA table_info($table)")->fetchAll(), 'name');
+                    foreach ($columns as $column => $type) {
+                        if (!in_array($column, $existing, true)) {
+                            $ifMissing = $pg ? 'IF NOT EXISTS ' : '';
+                            $db->exec("ALTER TABLE $table ADD COLUMN $ifMissing$column $type");
+                        }
+                    }
+                }
+                self::applyScript($db, 'analysis.sql');
+                if ($fresh && User::demoAccountsEnabled()) {
+                    self::applyScript($db, 'seed' . $suffix);
                 }
             }
-            if (!$hasUserId) {
-                $pdo->exec("ALTER TABLE investigations ADD COLUMN user_id INTEGER NOT NULL DEFAULT 1");
-            }
-
-            $userCols = $pdo->query("PRAGMA table_info(users)")->fetchAll(PDO::FETCH_ASSOC);
-            $hasOnboarding = false;
-            foreach ($userCols as $col) {
-                if (($col['name'] ?? '') === 'onboarding_completed') {
-                    $hasOnboarding = true;
-                    break;
-                }
-            }
-            if (!$hasOnboarding) {
-                $pdo->exec("ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0");
-            }
-
-            $pdo->exec("CREATE TABLE IF NOT EXISTS rate_limits (
-                bucket VARCHAR(128) PRIMARY KEY,
-                attempts INTEGER NOT NULL DEFAULT 0,
-                reset_at INTEGER NOT NULL
-            )");
+            $db->commit();
         } catch (\Throwable $e) {
-            // Ignore if table doesn't exist yet
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function applyScript(PDO $db, string $file): void
+    {
+        $sql = file_get_contents(__DIR__ . '/../../database/' . $file);
+        if (!$sql) {
+            throw new RuntimeException('Schema file is unavailable.');
+        }
+        $db->exec($sql);
+    }
+
+    /** Serialize a workspace's short write transactions on either supported driver. */
+    public static function lockInvestigation(int $id): void
+    {
+        $db = self::getConnection();
+        if (!$db->inTransaction()) {
+            throw new \LogicException('A write transaction is required.');
+        }
+        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+            self::query('SELECT id FROM investigations WHERE id = ? FOR UPDATE', [$id]);
+        } else {
+            self::query('UPDATE investigations SET updated_at = updated_at WHERE id = ?', [$id]);
         }
     }
 

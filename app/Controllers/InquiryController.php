@@ -7,7 +7,6 @@ use Tracelabs\Core\Controller;
 use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Models\Inquiry;
-use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
 
 class InquiryController extends Controller
@@ -33,17 +32,22 @@ class InquiryController extends Controller
         $urgency = trim((string)$request->post('urgency', ''));
         $details = trim((string)$request->post('details', ''));
 
-        $rawSources = $_POST['sources'] ?? [];
+        $rawSources = $request->post('sources', []);
         if (is_array($rawSources)) {
             $allowedSources = ['windows', 'firewall', 'linux', 'cloud', 'web'];
+            if (array_diff($rawSources, $allowedSources)) {
+                $this->json(['error' => 'Choose valid log sources.'], 422);
+                return;
+            }
             $filtered = array_values(array_intersect($allowedSources, array_map('strval', $rawSources)));
             $sources = implode(', ', $filtered);
         } else {
-            $sources = '';
+            $this->json(['error' => 'Choose valid log sources.'], 422);
+            return;
         }
 
         $allowedUrgency = ['critical', 'insider', 'audit', 'enterprise', 'support'];
-        if (strlen($company) < 2 || strlen($company) > 160) {
+        if (preg_match_all('/./us', $company) < 2 || preg_match_all('/./us', $company) > 160) {
             $this->json(['ok' => false, 'error' => 'Please enter a valid organization name (2–160 characters).'], 422);
             return;
         }
@@ -56,11 +60,11 @@ class InquiryController extends Controller
             return;
         }
 
-        if (in_array($urgency, ['critical', 'insider', 'support'], true) && strlen($details) < 10) {
+        if (in_array($urgency, ['critical', 'insider', 'support'], true) && preg_match_all('/./us', $details) < 10) {
             $this->json(['ok' => false, 'error' => 'Please provide at least 10 characters describing the issue, without passwords or sensitive evidence.'], 422);
             return;
         }
-        if (strlen($details) > 2000) {
+        if (preg_match_all('/./us', $details) > 2000) {
             $this->json(['ok' => false, 'error' => 'Please keep the description to 2000 characters or fewer.'], 422);
             return;
         }
@@ -70,7 +74,7 @@ class InquiryController extends Controller
             'contact_email' => $email,
             'urgency' => $urgency,
             'sources' => $sources,
-            'details' => substr($details, 0, 2000),
+            'details' => $details,
         ]);
 
         $this->json([
@@ -140,27 +144,17 @@ class InquiryController extends Controller
         }
 
         $inquiryId = (int)($params['id'] ?? 0);
-        $targetUserId = (int)$request->post('assigned_user_id', 0);
+        $targetUserId = filter_var($request->post('assigned_user_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
 
         $targetUser = $targetUserId > 0 ? User::findPublicById($targetUserId) : null;
-        $all = Inquiry::all();
-        $inquiry = null;
-        foreach ($all as $row) {
-            if ((int)$row['id'] === $inquiryId) {
-                $inquiry = $row;
-                break;
-            }
+        if (!$targetUser || (!User::demoAccountsEnabled() && User::isDemoIdentity($targetUser['email']))) {
+            $this->json(['error' => 'Choose a valid recipient.'], 422);
+            return;
         }
-
-        if ($inquiry && $targetUser) {
-            $newInvId = Investigation::create([
-                'user_id' => (int)$targetUser['id'],
-                'title' => "{$inquiry['docket_code']} — {$inquiry['company']}",
-                'description' => "Dispatched from Intake Desk ({$inquiry['urgency']}). Contact: {$inquiry['contact_email']}. Sources: {$inquiry['sources']}. {$inquiry['details']}",
-                'lead_analyst' => $targetUser['name'],
-                'status' => 'Active',
-            ]);
-            Inquiry::updateStatus($inquiryId, 'ASSIGNED', $targetUser['name'], (int)$targetUser['id'], $newInvId);
+        $result = Inquiry::dispatch($inquiryId, $targetUser);
+        if ($result !== 200) {
+            $this->json(['error' => 'Docket unavailable or already assigned. Refresh the intake desk.'], $result);
+            return;
         }
 
         $this->redirect('/inquiries?dispatched=1');
@@ -179,13 +173,12 @@ class InquiryController extends Controller
         }
 
         $id = (int)($params['id'] ?? 0);
-        $status = strtoupper(trim((string)$request->post('status', 'NEW')));
-        $assignedTo = trim((string)$request->post('assigned_to', ''));
-
-        if ($id > 0) {
-            Inquiry::updateStatus($id, $status, substr($assignedTo, 0, 128));
+        $status = strtoupper(trim((string)$request->post('status', '')));
+        $result = Inquiry::updateStatus($id, $status);
+        if ($result !== 200) {
+            $this->json(['error' => 'Status unavailable for this docket. Refresh the intake desk.'], $result);
+            return;
         }
-
         $this->redirect('/inquiries?updated=1');
     }
 }

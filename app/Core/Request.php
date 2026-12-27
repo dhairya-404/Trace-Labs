@@ -31,11 +31,24 @@ class Request
         if (str_contains($contentType, 'application/json')) {
             $input = file_get_contents('php://input');
             $data = json_decode($input, true);
-            if (is_array($data)) {
-                $this->bodyParams = array_merge($this->bodyParams, $data);
+            if (!is_array($data) || !str_starts_with(ltrim((string)$input), '{')) {
+                throw new \InvalidArgumentException();
             }
+            $this->bodyParams = $data;
         }
 
+        foreach ([$this->queryParams, $this->bodyParams] as $fields) {
+            foreach ($fields as $name => $value) {
+                if (is_array($value) && $name === 'sources' && array_is_list($value) && count($value) <= 5
+                    && count(array_filter($value, 'is_string')) === count($value)) {
+                    continue;
+                }
+                if ((!is_string($value) && !is_int($value)) || str_contains((string)$value, "\0")
+                    || !preg_match('//u', (string)$value)) {
+                    throw new \InvalidArgumentException();
+                }
+            }
+        }
         $this->headers = getallheaders() ?: [];
     }
 
