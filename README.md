@@ -52,7 +52,7 @@ flowchart TD
         D --> K["vis-timeline\n(Interactive Chronological Timeline)"]
         E & F --> L["Cytoscape.js\n(Entity Relationship Graph)"]
         J --> M["Anomaly Findings Deck\n(Plain-English Root Cause Cards)"]
-        K & L & M --> N["Official Forensic Incident Report\n(PDF / Court Export)"]
+        K & L & M --> N["Investigation Report (Print / JSON)"]
     end
 ```
 
@@ -72,30 +72,22 @@ flowchart TD
   - `source_entity`: Origin IP or terminal address.
   - `target_entity`: Destination host, workstation, or file resource.
   - `action`: Normalized operational verb (LOGIN_FAIL, ACCESS_GRANTED, CONNECTION_OUTBOUND, FILE_PURGE).
-  - `provenance_row`: Exact physical line index in the source file for courtroom verification.
+  - `raw_line_number` records the physical starting line for CSV and text or the record index for structured JSON and XML.
 
 ### 3. Chronological Timeline Reconstruction (`vis-timeline`)
-- Interactive, multi-scale visual timeline supporting drag-to-pan, scroll-to-zoom, and millisecond-precision alignment.
-- **Dynamic Instant Search**: As-you-type search filtering across both the visual timeline canvas and tabular records simultaneously (e.g., typing `alice`, an IP, or an action filters both views with zero latency).
-- Event category color-coding (Red for Auth/Failures, Yellow for Network, Blue for System).
+- Search the event list and timeline together. Clear an entity filter to see the full investigation.
 
-### 4. Interactive Entity Relationship Graph (`Cytoscape.js`)
-- Graph topological mapping converting flat tabular records into connected entity nodes:
-  - 🔵 **User Accounts**
-  - 🟢 **Internal Network IPs**
-  - 🟠 **External / Foreign Suspicious IPs**
-  - 🟣 **Workstations & Terminal Devices**
-- Non-overlapping concentric layout algorithm designed for enterprise clarity.
-- Interactive Entity Inspector: Click any node to instantly reveal its total degree, connected peers, and historical activity trail.
+### 4. Entity relationship graph
+- Explore relationships between accounts, IP addresses and devices. Follow a pivot into the timeline to inspect supporting events.
 
 ### 5. Dual-Engine Anomaly Triage
 | Engine | Mechanism | Ideal Use-Case | Output |
 | :--- | :--- | :--- | :--- |
 | **Deterministic Rule Engine** | Explainable regex & temporal sliding window heuristics | Known TTPs, brute force attacks, credential stuffing, shadow copy deletion (`vssadmin`) | Clear, human-readable forensic explanation with specific threshold citations |
-| **Unsupervised ML Engine** | Python FastAPI microservice running **Isolation Forest** | Zero-day behavioral anomalies, volumetric exfiltration spikes, unusual off-hours login bursts | Normalized anomaly score $[0.0 - 1.0]$, triage priority tier, and multidimensional outlier report |
+| **Scoring** | Isolation Forest when available, otherwise a labelled heuristic | Prioritizing events for review | Score and scoring method. No validated accuracy metrics are available. |
 
-### 6. End-to-End Forensic Provenance & Court-Admissible Reporting
-- Unbroken audit trail: `Original Raw File (Line #) ➔ Normalized Event ➔ Entity Link ➔ Triage Rule/ML Score ➔ Formal Incident Report`.
+### 6. Evidence provenance and reporting
+- Trace reported findings to normalized events and their original source references. Verify file digests separately.
 - Built-in PDF print stylesheet and structured JSON export for cross-system SIEM/SOAR sharing.
 
 ---
@@ -152,7 +144,7 @@ TraceLabs/
 │   ├── scenario_1_brute_force.csv       # Rapid failed auth burst + admin compromise
 │   ├── scenario_2_firewall_exfil.json   # High-volume outbound network egress
 │   ├── scenario_3_insider_threat.csv    # Off-hours access + shadow copy deletion
-│   └── scenario_4_clean_baseline.csv    # 9-to-5 normal activity (Zero false positives)
+│   └── scenario_4_clean_baseline.csv    # Routine office activity
 ├── tests/
 │   └── test_pipeline.php     # Automated end-to-end regression test script
 ├── .gitignore                # Production git exclusion manifest
@@ -165,12 +157,12 @@ TraceLabs/
 
 TraceLabs comes bundled with 4 realistic synthetic forensic datasets in `sample_data/` for demonstration, defense, and benchmarking:
 
-| Scenario | File | Attack Vectors Simulated | Expected Findings |
+| Scenario | File | Synthetic activity | Review |
 | :--- | :--- | :--- | :--- |
-| **Scenario 1: Credential Stuffing** | `scenario_1_brute_force.csv` | External IP `198.51.100.44` executes rapid login failures against `admin.finance` followed by a successful login. | Triggered **RULE-01** (Brute Force) + High ML Anomaly Score ($0.88+$). |
-| **Scenario 2: Data Exfiltration** | `scenario_2_firewall_exfil.json` | Internal host `10.0.1.50` pushes an anomalous $4.8\text{ GB}$ outbound data stream to an overseas server. | Triggered **RULE-02** (Egress Volume Spike) + Critical ML Anomaly Score ($0.94+$). |
-| **Scenario 3: Insider Threat** | `scenario_3_insider_threat.csv` | Legitimate account `alice` accesses financial repositories at 03:14 AM and executes `vssadmin delete shadows`. | Triggered **RULE-03** (Off-Hours Activity & Anti-Forensics) + High ML Score ($0.85+$). |
-| **Scenario 4: Clean Baseline** | `scenario_4_clean_baseline.csv` | Standard 9-to-5 enterprise office activity (normal logins, internal browsing, zero attacks). | **0 Rule Triggers**, All ML Scores $< 0.35$ (Demonstrates low false-positive rate). |
+| Authentication | `scenario_1_brute_force.csv` | 17 events | Check 15 entities, 11 rule findings and the recorded scoring engine |
+| Firewall | `scenario_2_firewall_exfil.json` | Network transfers | Review large outbound transfers |
+| Account activity | `scenario_3_insider_threat.csv` | Off-hours activity | Check UTC times and command context |
+| Baseline | `scenario_4_clean_baseline.csv` | Office activity | Inspect any flags for false positives |
 
 ---
 
@@ -178,7 +170,7 @@ TraceLabs comes bundled with 4 realistic synthetic forensic datasets in `sample_
 
 ### Prerequisites
 - **PHP 8.2 or 8.3** (with `pdo_sqlite`, `curl`, and `mbstring` extensions enabled)
-- **Python 3.10+** (standard Python runtime; zero external pip dependencies required for the standalone ML engine)
+- **Python 3.12** for the optional scoring service
 - **Git**
 
 ### Step 1: Clone the Repository
@@ -188,16 +180,14 @@ cd Trace-Labs
 ```
 
 ### Step 2: Start the Python Machine Learning Microservice
-The ML service operates on port `8001` and provides unsupervised Isolation Forest anomaly scoring:
-```bash
-python ml_service/standalone_server.py
-```
-*Expected terminal output:*
-```text
-[TraceLabs ML Service] Initializing Isolation Forest Anomaly Estimator...
-[TraceLabs ML Service] Model trained on 50 synthetic baseline vectors.
-[TraceLabs ML Service] HTTP Server listening on http://127.0.0.1:8001...
-```
+From the repository root, use a dedicated Python 3.12 environment.
+
+    python -m pip install -r ml_service/requirements.txt
+    python ml_service/main.py
+
+Development and test default to http://127.0.0.1:8001. For hosted scoring, configure TRACELAB_ML_URL with an approved HTTPS service origin and set the same random TRACELAB_ML_TOKEN of at least 32 characters on both services. Approve the transfer of pseudonymized event features before enabling it. The health check at / has a 750 ms budget and scoring has 4.5 seconds.
+
+The Python service reports ISOLATION_FOREST or HEURISTIC_PYTHON. PHP uses HEURISTIC_PHP if hosted scoring is unconfigured, unavailable or returns invalid results. Scores are investigative leads. Historical scores with unknown provenance stay unverified until analysis runs again.
 
 ### Step 3: Start the PHP Web Application
 In a separate terminal, launch PHP's built-in development server from the repository root:
@@ -223,27 +213,27 @@ Follow this structured workflow during project demonstrations, committee evaluat
 
 1. **Intake & Cryptographic Chain of Custody (Minute 1):**
    - Click **"Start New Investigation"** and label the workspace `Incident Alpha: Multi-Stage Threat`.
-   - Under the quick-demo buttons, click **"Load Scenario 1 (Brute Force)"**.
+   - Upload `sample_data/scenario_1_brute_force.csv` into an empty workspace.
    - Direct the examiners' attention to the computed **SHA-256 Digital Fingerprint**. Explain that comparing the original file’s SHA-256 against the recorded digest detects byte-level changes; it does not establish authenticity or legal admissibility by itself.
 
 2. **Temporal Reconstruction on the Unified Timeline (Minute 2):**
    - Navigate to **"2. Timeline"**.
-   - Demonstrate the `vis-timeline` canvas: pan and zoom through the chronological sequence.
-   - Use the **Dynamic Search Bar**: Type `alice` or `198.51.100.44` to show real-time, instantaneous filtering across both the interactive timeline and the events table.
+   - Inspect the order and source references of the 17 events.
+   - Filter for `admin.finance` and clear the filter.
 
 3. **Connecting the Dots on the Entity Graph (Minute 3):**
    - Navigate to **"3. Entity Graph"**.
-   - Show the clean `Cytoscape.js` network topology.
-   - Click the suspect node (`198.51.100.44` or `admin.finance`): the **Entity Inspector** panel instantly isolates all associated terminal connections, highlighting lateral paths.
+   - Review account, device and IP relationships.
+   - Pivot to the timeline for `DEV-EXT-999` and clear the filter to restore all 17 records.
 
 4. **Dual-Engine Anomaly Triage (Minute 4):**
    - Navigate to **"4. Anomaly Flags"**.
-   - Show **Rule-Based Findings**: Walk through the plain-English trigger explanations (e.g., *"5 rapid failed logins in under 2 minutes followed immediately by a successful authentication"*).
-   - Show the **Isolation Forest ML Score**: Contrast deterministic rules with statistical outlier scoring. Show the Model Evaluation Report metrics (Precision: 91.2%, Recall: 88.4%, ROC-AUC: 0.941).
+   - Explain the rule for a successful login following at least three authentication failures within 120 seconds.
+   - Show the recorded scoring engine and distinguish heuristic results from model scores. Neither establishes that an attack occurred.
 
-5. **Court-Admissible Incident Report (Minute 5):**
+5. **Investigation report (Minute 5)**
    - Navigate to **"5. Final Report"**.
-   - Showcase the unbroken provenance matrix linking:
+   - Inspect the source references linking:
      $$\text{Original File (Line \#)} \longrightarrow \text{Cleaned Event} \longrightarrow \text{Entity Link} \longrightarrow \text{Anomaly Flag} \longrightarrow \text{Final Report}$$
    - Click **"Print / Save as PDF"** or **"Export JSON"** to present the final deliverable.
 
@@ -262,11 +252,16 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 *TraceLabs Core Research & Development*
 
 
+## Database rollout
+
+Back up and rehearse on a disposable copy first. The first application database connection applies the schema and database/analysis.sql transactionally. Hosted health probes only check base table access. Allow for index creation and lock time. Before reverting to older code, reconcile any new writes against an isolated pre-upgrade snapshot. Old readers can double-count superseded runs. Prefer a forward fix and retain the original evidence and history.
+
 ## Mentor-demo staging verification
 
 Hosted deployments disable the built-in public demo identities and use real account registration. The selectable analyst role is a workspace preference, not an access grant. Set the following in the **staging/preview environment only**, as appropriate:
 
-- A unique APP_SECRET of at least 32 random characters (or the server will persist a random secret per deployment scope in its database). Existing hosted sessions may require signing in again.
+- Set a unique random APP_SECRET of at least 32 characters per environment. Without it, the application persists a generated session secret in the database.
+- Use an isolated PostgreSQL database for previews. Hosted sessions use revocable database records. Previous cookie sessions require a new sign-in.
 - TRACELAB_INTAKE_ADMIN_USER_IDS: comma-separated existing, verified user IDs approved by the project owner for confidential inquiry access. Default is no intake access. Do not use public demo identities. If the desk is part of the demo, provision a dedicated real test operator with a strong password and explicitly authorize its ID.
 - TRACELAB_CONTACT_EMAIL: a genuine approved project/business contact address. If unset the website uses its contact form and makes no response-time or NDA guarantees. Automated email password reset requires a configured delivery provider; the site offers an explicit manual account access request instead.
 

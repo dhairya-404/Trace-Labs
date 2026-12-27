@@ -5,6 +5,9 @@ on:
     branches: [ main, master, staging, upgrade/tracelabs-v2 ]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test-pipeline-and-e2e:
     runs-on: ubuntu-latest
@@ -15,6 +18,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -25,20 +31,29 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python ML dependencies
-        run: pip install fastapi uvicorn scikit-learn pydantic httpx
+        run: python -m pip install -r ml_service/requirements.txt
+      - name: Check both scoring modes and isolated access controls
+        run: |
+          python -S tests/test_ml.py
+          python tests/test_ml.py
+          python tests/test_http.py
       - name: Start ML & PHP servers
         run: |
           python -m uvicorn main:app --app-dir ml_service --host 127.0.0.1 --port 8001 &
           php -S 127.0.0.1:8080 -t public &
-          sleep 3
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8001/
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
       - name: Lint PHP
         run: find app config public tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run Playground Unit Tests
         run: node --test tests/unit/playground.test.cjs
       - name: Run PHP Pipeline Test
-        run: php tests/test_pipeline.php
+        run: |
+          php tests/test_pipeline.php
+          php tests/test_integrity.php
+          TRACELAB_ML_URL=http://127.0.0.1:8001 php tests/test_detection.php
       - name: Install & Run Playwright E2E
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test
+          npx playwright test --workers=1 --timeout=120000
