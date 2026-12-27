@@ -1,49 +1,20 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "regions": ["sin1"],
-  "builds": [
-    {
-      "src": "public/index.php",
-      "use": "vercel-php@0.7.3"
-    },
-    {
-      "src": "public/assets/**",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "public/favicon*",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "public/robots.txt",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "public/sitemap.xml",
-      "use": "@vercel/static"
-    }
+  "regions": [
+    "sin1"
   ],
-  "routes": [
+  "buildCommand": "node scripts/build-static.cjs",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.3"
+    }
+  },
+  "rewrites": [
     {
-      "src": "/assets/(.*)",
-      "dest": "/public/assets/$1"
-    },
-    {
-      "src": "/favicon.(svg|ico|png)",
-      "dest": "/public/assets/img/favicon.$1"
-    },
-    {
-      "src": "/robots.txt",
-      "dest": "/public/robots.txt"
-    },
-    {
-      "src": "/sitemap.xml",
-      "dest": "/public/sitemap.xml"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/public/index.php"
+      "source": "/(.*)",
+      "destination": "/api/index.php"
     }
   ]
 }

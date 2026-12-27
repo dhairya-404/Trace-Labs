@@ -28,12 +28,14 @@ jobs:
       TRACELAB_SQLITE_PATH: /tmp/tracelabs-ci.sqlite
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
+      - name: Build public static assets
+        run: node scripts/build-static.cjs
       - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           # Avoid the JIT startup warning from loading an unused coverage extension.
@@ -41,7 +43,7 @@ jobs:
           ini-values: opcache.jit=off, opcache.jit_buffer_size=0
           extensions: pdo_pgsql, pdo_sqlite, sqlite3, curl, simplexml
       - name: Setup Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install Python ML dependencies
@@ -66,7 +68,7 @@ jobs:
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8001/
           curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
       - name: Lint PHP
-        run: find app config public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find api app config public tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run Playground Unit Tests
         run: node --test tests/unit/playground.test.cjs
       - name: Run PHP Pipeline Test

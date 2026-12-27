@@ -31,3 +31,6 @@ database/*.sqlite-shm
 Thumbs.db
 Desktop.ini
 
+
+# Static deployment output
+/dist/
