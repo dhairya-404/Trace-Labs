@@ -82,6 +82,10 @@ class Security
             VALUES (?, ?, ?, ?)', [
                 self::sessionKey($token), $_SESSION['user_id'], $_SESSION['csrf_token'], time() + self::SESSION_IDLE_TIMEOUT
             ]);
+        if (\Tracelabs\Services\StaffAccess::enabled()) {
+            Database::query('INSERT INTO staff_session_versions(session_key,version) VALUES(?,?)',
+                [self::sessionKey($token),(int)($_SESSION['staff_version'] ?? 0)]);
+        }
         setcookie(self::COOKIE_SESSION_NAME, $token, $options);
     }
 
@@ -128,8 +132,15 @@ class Security
                 $_SESSION = [];
                 return;
             }
+            $staffVersion = null;
+            if (\Tracelabs\Services\StaffAccess::enabled()) {
+                $staffVersion = Database::fetch('SELECT version FROM staff_session_versions WHERE session_key=?',[$key])['version'] ?? null;
+                if ($staffVersion === null || !\Tracelabs\Services\StaffAccess::validSession((int)$row['user_id'],(int)$staffVersion)) {
+                    self::clearSessionCookie(); $_SESSION=[]; return;
+                }
+            }
             $_SESSION = ['user_id' => (int)$row['user_id'], 'user_name' => $row['name'],
-                'user_role' => $row['role'], 'csrf_token' => $row['csrf_token'], 'last_activity' => $now];
+                'user_role' => $row['role'], 'csrf_token' => $row['csrf_token'], 'last_activity' => $now, 'staff_version' => $staffVersion === null ? null : (int)$staffVersion];
             Database::query('UPDATE hosted_sessions SET expires_at = ? WHERE session_key = ?', [$now + self::SESSION_IDLE_TIMEOUT, $key]);
             return;
         }
@@ -140,7 +151,7 @@ class Security
         }
         if (isset($_SESSION['user_id'])) {
             $user = \Tracelabs\Models\User::findPublicById((int)$_SESSION['user_id']);
-            if (!$user || (!\Tracelabs\Models\User::demoAccountsEnabled() && \Tracelabs\Models\User::isDemoIdentity($user['email']))
+            if (!$user || !\Tracelabs\Services\StaffAccess::validSession((int)$_SESSION['user_id'],$_SESSION['staff_version'] ?? null) || (!\Tracelabs\Models\User::demoAccountsEnabled() && \Tracelabs\Models\User::isDemoIdentity($user['email']))
                 || $now - (int)($_SESSION['last_activity'] ?? 0) >= self::SESSION_IDLE_TIMEOUT) {
                 $_SESSION = [];
                 session_regenerate_id(true);

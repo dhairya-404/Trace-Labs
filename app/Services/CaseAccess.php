@@ -20,7 +20,7 @@ final class CaseAccess
 
     public static function canRead(int $case, int $uid): bool
     {
-        return (bool)Database::fetch('SELECT i.id FROM investigations i WHERE i.id=? AND '.self::predicate(),[$case,$uid,$uid]);
+        return StaffAccess::active($uid) && (bool)Database::fetch('SELECT i.id FROM investigations i WHERE i.id=? AND '.self::predicate(),[$case,$uid,$uid]);
     }
 
     public static function canWrite(int $case, int $uid): bool
@@ -36,7 +36,7 @@ final class CaseAccess
 
     public static function canManage(array $case, int $uid): bool
     {
-        return (int)$case['user_id'] === $uid && RoleProfile::isPublicRole((string)(User::findPublicById($uid)['role'] ?? ''));
+        return StaffAccess::active($uid) && (int)$case['user_id'] === $uid && RoleProfile::isPublicRole((string)(User::findPublicById($uid)['role'] ?? ''));
     }
 
     /** Exact identifier only; no search suggestions, aliases or account directory. */
@@ -44,7 +44,7 @@ final class CaseAccess
     {
         if (strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL) || !RoleProfile::isPublicRole($role)) return null;
         $user = Database::fetch('SELECT id,name,email,role FROM users WHERE LOWER(email)=?', [strtolower($email)]);
-        if (!$user || (int)$user['id']===$uid || $user['role']!==$role
+        if (!$user || !StaffAccess::active((int)$user['id']) || (int)$user['id']===$uid || $user['role']!==$role
             || (!User::demoAccountsEnabled() && User::isDemoIdentity($user['email']))) return null;
         return $user;
     }
@@ -52,14 +52,15 @@ final class CaseAccess
     /** Owner-only access management and active-member metadata. */
     public static function members(int $case): array
     {
-        return Database::fetchAll('SELECT cm.user_id,cm.role,cm.granted_at,u.name,u.email
+        return array_values(array_filter(Database::fetchAll('SELECT cm.user_id,cm.role,cm.granted_at,u.name,u.email
             FROM case_members cm JOIN users u ON u.id=cm.user_id AND u.role=cm.role
-            WHERE cm.investigation_id=? AND cm.revoked_at IS NULL ORDER BY cm.role,u.name,cm.user_id',[$case]);
+            WHERE cm.investigation_id=? AND cm.revoked_at IS NULL ORDER BY cm.role,u.name,cm.user_id',[$case]),static fn(array $row): bool => StaffAccess::active((int)$row['user_id'])));
     }
 
     /** Caller holds the case lock, so only one active lead can be assigned at a time. */
     public static function grant(int $case, int $owner, array $recipient): bool
     {
+        if (!StaffAccess::active($owner) || !StaffAccess::active((int)$recipient['id'])) return false;
         if ($recipient['role']==='Lead Examiner') {
             if ((User::findPublicById($owner)['role']??null)==='Lead Examiner'
                 || Database::fetch("SELECT cm.user_id FROM case_members cm JOIN users u ON u.id=cm.user_id AND u.role=cm.role

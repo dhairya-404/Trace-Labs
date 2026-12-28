@@ -19,6 +19,7 @@ final class Database
             self::migrateRoleWorkspaces($db);
             self::migrateIntakeDispatch($db);
             self::migrateCaseMembers($db);
+            if (\Tracelabs\Services\StaffAccess::enabled()) self::migrateStaffOnboarding($db);
             self::$instance = $db;
         }
         return self::$instance;
@@ -203,6 +204,24 @@ final class Database
         }
     }
 
+    /** Opt-in additive staff schema; never touch it in legacy deployments. */
+    private static function migrateStaffOnboarding(PDO $db): void
+    {
+        $pg = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $ready = $pg ? "SELECT to_regclass('public.staff_activity')"
+            : "SELECT 1 FROM sqlite_master WHERE type='table' AND name='staff_activity'";
+        if ($db->query($ready)->fetchColumn()) return;
+        $db->beginTransaction();
+        try {
+            if ($pg) $db->query('SELECT pg_advisory_xact_lock(86745295)');
+            self::applyScript($db, 'staff-onboarding.sql');
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
     private static function applyScript(PDO $db, string $file): void
     {
         $sql = file_get_contents(__DIR__ . '/../../database/' . $file);
@@ -219,6 +238,7 @@ final class Database
         if (!$db->inTransaction()) {
             throw new \LogicException('A write transaction is required.');
         }
+        \Tracelabs\Services\StaffAccess::lockChanges();
         if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
             self::query('SELECT id FROM investigations WHERE id = ? FOR UPDATE', [$id]);
         } else {

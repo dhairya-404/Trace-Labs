@@ -55,6 +55,7 @@ jobs:
           python tests/test_contextual_scoring.py
           python tests/test_hosted_ml.py
           python tests/test_http.py
+          python tests/test_staff_http.py
       - name: Check PostgreSQL statement cleanup, inquiry receipts and hosted sessions
         env:
           DATABASE_URL: postgres://postgres@127.0.0.1:55432/audit_http_ci?sslmode=disable
@@ -63,6 +64,13 @@ jobs:
         run: |
           php tests/test_pg_session.php
           python tests/test_http.py
+      - name: Check staff onboarding with hosted PostgreSQL sessions
+        env:
+          DATABASE_URL: postgres://postgres@127.0.0.1:55432/audit_http_staff_ci?sslmode=disable
+          VERCEL_URL: localhost
+        run: |
+          php -r '$db=new PDO("pgsql:host=127.0.0.1;port=55432;dbname=postgres","postgres","");$db->exec("CREATE DATABASE audit_http_staff_ci");'
+          python tests/test_staff_http.py
       - name: Start ML & PHP servers
         run: |
           python -m uvicorn main:app --app-dir ml_service --host 127.0.0.1 --port 8001 &

@@ -29,9 +29,9 @@
                         <a href="/login" class="btn btn-outline-secondary px-4">
                             <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i> Sign In to Desk
                         </a>
-                        <a href="/register" class="btn btn-outline-secondary px-4">
-                            Create Account
-                        </a>
+                        <?php if (!\Tracelabs\Services\StaffAccess::enabled()): ?>
+                        <a href="/register" class="btn btn-outline-secondary px-4">Create Account</a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
 

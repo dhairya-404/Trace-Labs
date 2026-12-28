@@ -106,6 +106,7 @@ class Inquiry
     private static function lockDocket(int $id): ?array
     {
         $db = Database::getConnection();
+        \Tracelabs\Services\StaffAccess::lockChanges();
         if ($db->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'pgsql') {
             return Database::fetch('SELECT * FROM inquiries WHERE id=? FOR UPDATE', [$id]);
         }
@@ -122,6 +123,7 @@ class Inquiry
         $db->beginTransaction();
         try {
             $row = self::lockDocket($id);
+            if (!User::canAccessIntake($actor)) { $db->rollBack(); return 403; }
             if (!$row || $row['assigned_user_id'] !== null || $row['investigation_id'] !== null
                 || !in_array($row['status'], ['NEW','IN_REVIEW'], true)) {
                 $db->rollBack();
@@ -159,6 +161,7 @@ class Inquiry
         $db->beginTransaction();
         try {
             $row = self::lockDocket($id);
+            if (!User::canAccessIntake($actor)) { $db->rollBack(); return 403; }
             if (!$row) { $db->rollBack(); return 404; }
             $old = $row['status'];
             if ($status === $old) { $db->commit(); return 200; }

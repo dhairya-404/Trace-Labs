@@ -10,6 +10,7 @@ class Investigation
 {
     public static function getAll(?int $userId = null): array
     {
+        if ($userId !== null && !\Tracelabs\Services\StaffAccess::active($userId)) return [];
         $where = $userId !== null ? "WHERE " . CaseAccess::predicate() : "";
         $sql = "SELECT i.*, 
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
@@ -33,6 +34,7 @@ class Investigation
 
     public static function findAccessibleById(int $id, int $userId): ?array
     {
+        if (!\Tracelabs\Services\StaffAccess::active($userId)) return null;
         $sql = "SELECT i.*, 
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,

@@ -30,8 +30,9 @@ abstract class Controller
         }
 
         $user = User::findPublicById((int)$_SESSION['user_id']);
-        if (!$user) {
-            unset($_SESSION['user_id'], $_SESSION['user_role'], $_SESSION['user_name']);
+        if (!$user || !\Tracelabs\Services\StaffAccess::validSession((int)$_SESSION['user_id'],$_SESSION['staff_version'] ?? null)) {
+            unset($_SESSION['user_id'], $_SESSION['user_role'], $_SESSION['user_name'], $_SESSION['staff_version']);
+            Security::clearSessionCookie();
             if ($asJson) $this->json(['error'=>'Authentication required'],401);
             else $this->redirect('/login');
             return null;
@@ -80,7 +81,7 @@ abstract class Controller
     protected function requireCaseWriter(): bool
     {
         $user = User::findPublicById((int)($_SESSION['user_id'] ?? 0));
-        if (!$user || \Tracelabs\Services\RoleProfile::isReadOnly($user['role'])) {
+        if (!$user || !\Tracelabs\Services\StaffAccess::active((int)$user['id']) || \Tracelabs\Services\RoleProfile::isReadOnly($user['role'])) {
             http_response_code(403);
             $this->view('errors/403', ['pageTitle' => 'Review-only workspace', 'message' => 'Only Investigators can create cases, upload evidence or run analysis. Your specialist role can work on cases assigned to you.']);
             return false;

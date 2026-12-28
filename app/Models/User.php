@@ -10,7 +10,7 @@ class User
     /** Demo identities are local/test fixtures only, never public-host credentials. */
     public static function demoAccountsEnabled(): bool
     {
-        return !getenv('VERCEL') && !getenv('VERCEL_URL') && in_array(strtolower((string)getenv('APP_ENV')), ['development', 'test'], true)
+        return !\Tracelabs\Services\StaffAccess::enabled() && !getenv('VERCEL') && !getenv('VERCEL_URL') && in_array(strtolower((string)getenv('APP_ENV')), ['development', 'test'], true)
             && getenv('TRACELAB_ENABLE_DEMO_ACCOUNTS') === '1';
     }
 
@@ -34,6 +34,12 @@ class User
         if (!$user || (!self::demoAccountsEnabled() && self::isDemoIdentity((string)$user['email']))) {
             return null;
         }
+        if (\Tracelabs\Services\StaffAccess::enabled()) {
+            if (!\Tracelabs\Services\StaffAccess::active($userId)) return null;
+            $authority=\Tracelabs\Services\StaffAccess::authority($userId);
+            if (in_array($authority,['ADMIN','SUPER_ADMIN'],true)) return 'Authorized Intake Administrator';
+            return $user['role']==='Lead Examiner' ? 'Authorized Lead Examiner' : null;
+        }
         if (self::listed($userId, 'TRACELAB_INTAKE_ADMIN_USER_IDS')) {
             return 'Administrator';
         }
@@ -50,6 +56,9 @@ class User
 
     public static function isDispatchOfficer(array $user): bool
     {
+        if (\Tracelabs\Services\StaffAccess::enabled()) {
+            return $user['role']==='Investigator' && \Tracelabs\Services\StaffAccess::authority((int)$user['id'])==='STAFF';
+        }
         return self::listed((int)$user['id'], 'TRACELAB_INTAKE_OFFICER_USER_IDS')
             && $user['role'] === 'Investigator'
             && !self::canAccessIntake((int)$user['id'])

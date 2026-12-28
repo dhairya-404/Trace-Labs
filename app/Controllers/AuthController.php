@@ -9,6 +9,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Models\User;
 use Tracelabs\Services\RoleProfile;
+use Tracelabs\Services\StaffAccess;
 
 class AuthController extends Controller
 {
@@ -21,13 +22,14 @@ class AuthController extends Controller
             return;
         }
 
+        if (StaffAccess::enabled() && $request->get('mode') === 'register') { $this->redirect('/register'); return; }
         $mode = ($request->get('mode') === 'register') ? 'register' : 'login';
         $next = (string)$request->get('next', '');
         if (!Security::isSafeRedirectPath($next)) {
             $next = '';
         }
 
-        $this->view('auth/login', [
+        $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
             'pageTitle' => $mode === 'register' ? 'Sign Up — TraceLab' : 'Sign In — TraceLab',
             'mode' => $mode,
             'error' => null,
@@ -46,7 +48,7 @@ class AuthController extends Controller
             return;
         }
 
-        $this->view('auth/login', [
+        $this->view(StaffAccess::enabled() ? 'auth/staff-register' : 'auth/login', [
             'pageTitle' => 'Create Detective Desk — TraceLab',
             'mode' => 'register',
             'error' => null,
@@ -71,7 +73,7 @@ class AuthController extends Controller
 
         if (!Security::checkRateLimit($bucket, 10, 300)) {
             http_response_code(429);
-            $this->view('auth/login', [
+            $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
                 'pageTitle' => 'Sign In — TraceLab',
                 'mode' => 'login',
                 'error' => 'Too many sign-in attempts. Please wait 5 minutes before trying again.',
@@ -88,6 +90,14 @@ class AuthController extends Controller
         $validIdentifier = filter_var($email, FILTER_VALIDATE_EMAIL) !== false || (User::demoAccountsEnabled() && preg_match('/^[a-z]+$/i', $email));
         $user = $validIdentifier && $password !== '' && strlen($password) <= 72 ? User::authenticate($email, $password) : null;
 
+        $staff = $user && StaffAccess::enabled() ? StaffAccess::onAuthenticated($user) : null;
+        if ($user && StaffAccess::enabled() && !$staff) {
+            http_response_code(403);
+            $this->view('auth/staff-login', ['pageTitle'=>'Sign In — TraceLab',
+                'error'=>'This account is not available for staff access. Contact your organization to verify approval.',
+                'old'=>['email'=>$email],'next'=>''], 'auth');
+            return;
+        }
         if ($user) {
             Security::resetRateLimit($bucket);
             if (session_status() === PHP_SESSION_ACTIVE) {
@@ -97,19 +107,20 @@ class AuthController extends Controller
             $_SESSION['user_name'] = $user['name'];
             $_SESSION['user_role'] = $user['role'];
             $_SESSION['last_activity'] = time();
+            if ($staff) $_SESSION['staff_version'] = (int)$staff['version'];
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             Security::syncSessionCookie();
 
-            $target = Security::isSafeRedirectPath($next) ? $next : RoleProfile::home($user['role']);
+            $target = Security::isSafeRedirectPath($next) ? $next : (StaffAccess::canManage((int)$user['id']) ? '/staff' : RoleProfile::home($user['role']));
             $this->redirect($target);
             return;
         }
 
         http_response_code(401);
-        $this->view('auth/login', [
+        $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
             'pageTitle' => 'Sign In — TraceLab',
             'mode' => 'login',
-            'error' => !User::demoAccountsEnabled() && preg_match('/@tracelabs?\.local$/iD', $email)
+            'error' => !StaffAccess::enabled() && !User::demoAccountsEnabled() && preg_match('/@tracelabs?\.local$/iD', $email)
                 ? 'This address is for the local demo only. Use Sign Up with your own email or sign in with a registered account.'
                 : 'Invalid analyst identity or password. Please verify your credentials.',
             'registerError' => null,
@@ -121,6 +132,7 @@ class AuthController extends Controller
     public function register(Request $request): void
     {
         Security::ensureSession();
+        if (StaffAccess::enabled()) { $this->redeemInvite($request); return; }
         if (!$this->requireCsrf($request)) {
             return;
         }
@@ -135,7 +147,7 @@ class AuthController extends Controller
 
         if (!Security::checkRateLimit($bucket, 8, 300)) {
             http_response_code(429);
-            $this->view('auth/login', [
+            $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
                 'pageTitle' => 'Create Detective Desk — TraceLab',
                 'mode' => 'register',
                 'error' => null,
@@ -166,7 +178,7 @@ class AuthController extends Controller
 
         if ($error !== null) {
             http_response_code(400);
-            $this->view('auth/login', [
+            $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
                 'pageTitle' => 'Create Detective Desk — TraceLab',
                 'mode' => 'register',
                 'error' => null,
@@ -210,7 +222,7 @@ class AuthController extends Controller
             }
             $duplicate = in_array((string)$e->getCode(), ['23000', '23505'], true);
             http_response_code($duplicate ? 409 : 503);
-            $this->view('auth/login', [
+            $this->view(StaffAccess::enabled() ? 'auth/staff-login' : 'auth/login', [
                 'pageTitle' => 'Create Detective Desk — TraceLab',
                 'mode' => 'register',
                 'error' => null,
@@ -223,6 +235,46 @@ class AuthController extends Controller
                 'next' => ''
             ], 'auth');
         }
+    }
+
+    private function redeemInvite(Request $request): void
+    {
+        if (!$this->requireCsrf($request)) return;
+        if (isset($_SESSION['user_id'])) { $this->redirect('/dashboard'); return; }
+        $email=strtolower(trim((string)$request->post('email','')));
+        $name=trim((string)$request->post('name',''));
+        $password=(string)$request->post('password','');
+        $token=trim((string)$request->post('invite_token',''));
+        $error=null;
+        if (!Security::checkRateLimit('staff-invite:' . ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'),10,300)) {
+            http_response_code(429); $error='Too many attempts. Try again in five minutes.';
+        } elseif (!StaffAccess::validEmail($email) || preg_match_all('/./us',$name)<2 || preg_match_all('/./us',$name)>80
+            || strlen($password)>72 || preg_match_all('/./us',$password)<12 || $password!==(string)$request->post('password_confirm','')) {
+            http_response_code(422); $error='Enter the invited email, a 2–80 character name and matching passwords of 12 or more characters (maximum 72 bytes).';
+        } else {
+            $user=StaffAccess::redeem($token,$email,$name,$password);
+            if ($user) {
+                if(session_status()===PHP_SESSION_ACTIVE) session_regenerate_id(true);
+                $_SESSION=['user_id'=>(int)$user['id'],'user_name'=>$user['name'],'user_role'=>$user['role'],
+                    'last_activity'=>time(),'csrf_token'=>bin2hex(random_bytes(32)),'staff_version'=>(int)$user['version']];
+                Security::syncSessionCookie();
+                $this->redirect(RoleProfile::home($user['role'])); return;
+            }
+            http_response_code(403); $error='Invitation unavailable. Verify the recipient email and invitation, or ask your organization for a new one.';
+        }
+        // Never reflect or retain a submitted invitation secret or password.
+        $this->view('auth/staff-register',['pageTitle'=>'Accept Staff Invitation — TraceLab','registerError'=>$error,
+            'old'=>['email'=>$email,'name'=>$name]],'auth');
+    }
+
+    /** Own identity only, useful for verified operator provisioning. */
+    public function account(Request $request): void
+    {
+        $uid=$this->requireAuth();
+        if (!$uid) return;
+        $user=User::findPublicById($uid);
+        if (!$user) { $this->redirect('/login'); return; }
+        $this->view('auth/account',['pageTitle'=>'My account — TraceLab','account'=>$user]);
     }
 
     public function logout(Request $request): void

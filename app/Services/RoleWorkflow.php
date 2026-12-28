@@ -37,6 +37,7 @@ final class RoleWorkflow
                 WHERE cm.investigation_id=i.id AND cm.user_id=w.user_id AND cm.revoked_at IS NULL AND cm.role=u.role))
             AND NOT EXISTS(SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision)
             ORDER BY w.created_at DESC, w.user_id",[$case]);
+        $rows=array_values(array_filter($rows,static fn(array $r): bool => StaffAccess::active((int)$r['user_id'])));
         foreach ($rows as &$row) $row['stale']=!hash_equals($snapshot,$row['snapshot']);
         unset($row);
         return $rows;
@@ -45,7 +46,7 @@ final class RoleWorkflow
     /** Current specialist contributions only. Historic or revoked decisions remain stored but are not presented as current. */
     public static function caseContributions(int $id): array
     {
-        return Database::fetchAll("SELECT w.user_id,w.kind,w.subject_id,w.revision,w.state,w.note,w.created_at,u.name,
+        return array_values(array_filter(Database::fetchAll("SELECT w.user_id,w.kind,w.subject_id,w.revision,w.state,w.note,w.created_at,u.name,
                 CASE WHEN w.kind='responder' THEN f.rule_name ELSE en.value END AS subject
             FROM role_workflow_records w JOIN users u ON u.id=w.user_id
             JOIN investigations i ON i.id=w.investigation_id
@@ -57,7 +58,7 @@ final class RoleWorkflow
                 WHERE cm.investigation_id=i.id AND cm.user_id=w.user_id AND cm.revoked_at IS NULL AND cm.role=u.role))
             AND NOT EXISTS(SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind
                 AND n.subject_id=w.subject_id AND n.revision>w.revision)
-            ORDER BY w.kind,w.subject_id,w.user_id",[$id]);
+            ORDER BY w.kind,w.subject_id,w.user_id",[$id]),static fn(array $r): bool => StaffAccess::active((int)$r['user_id'])));
     }
 
     public static function caseSnapshot(int $id): string
@@ -67,6 +68,7 @@ final class RoleWorkflow
         $grants=Database::fetchAll('SELECT cm.user_id,cm.role,cm.grant_version FROM case_members cm
             JOIN users u ON u.id=cm.user_id AND u.role=cm.role
             WHERE cm.investigation_id=? AND cm.revoked_at IS NULL ORDER BY cm.user_id',[$id]);
+        $grants=array_values(array_filter($grants,static fn(array $r): bool => StaffAccess::active((int)$r['user_id'])));
         return hash('sha256', json_encode([$files, $runs, $grants, self::caseContributions($id)], JSON_THROW_ON_ERROR));
     }
 

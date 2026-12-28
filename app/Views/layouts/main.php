@@ -101,6 +101,9 @@ $roleHomeLabel = match ($roleHome) {
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/investigations') ? 'active' : '' ?>" href="/investigations"><?= $roleReadOnly?'My Dossiers':'Workspaces' ?></a>
                         </li>
                         <?php endif; ?>
+                        <?php if (\Tracelabs\Services\StaffAccess::canManage((int)($_SESSION['user_id'] ?? 0))): ?>
+                        <li class="nav-item"><a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri,'/staff')?'active':'' ?>" href="/staff">Staff management</a></li>
+                        <?php endif; ?>
                         <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= (str_starts_with($currentUri, '/inquiries') || str_starts_with($currentUri, '/admin')) ? 'active' : '' ?>" href="/admin/inquiries">
@@ -126,10 +129,11 @@ $roleHomeLabel = match ($roleHome) {
 
                     <?php if (isset($_SESSION['user_name'])): ?>
                         <div class="d-flex align-items-center gap-2 ps-2 border-start" style="border-color: var(--glass-border) !important;" id="navAccountBadge">
-                            <span class="small text-secondary d-none d-xl-inline">
-                                <?= \Tracelabs\Core\View::escape($_SESSION['user_name']) ?>
-                                <span class="text-muted">(<?= \Tracelabs\Core\View::escape($_SESSION['user_role'] ?? 'Investigator') ?>)</span>
-                            </span>
+                            <a href="/account" class="small text-secondary text-decoration-none d-inline" aria-label="My account">
+                                <span class="d-xl-none"><i class="bi bi-person" aria-hidden="true"></i> Account</span>
+                                <span class="d-none d-xl-inline"><?= \Tracelabs\Core\View::escape($_SESSION['user_name']) ?>
+                                <span class="text-muted">(<?= \Tracelabs\Core\View::escape($_SESSION['user_role'] ?? 'Investigator') ?>)</span></span>
+                            </a>
                             <form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-sm btn-outline-secondary" title="Sign Out" aria-label="Sign Out">
                                 <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
                             </button></form>

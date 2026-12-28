@@ -75,13 +75,23 @@ class InvestigationController extends Controller
             return;
         }
 
-        $id = Investigation::create([
-            'user_id' => $userId,
-            'title' => $title,
-            'description' => $description,
-            'lead_analyst' => $analyst,
-            'status' => 'Active'
-        ]);
+        $db=\Tracelabs\Core\Database::getConnection();
+        $db->beginTransaction();
+        try {
+            \Tracelabs\Services\StaffAccess::lockChanges();
+            if (!$this->requireCaseWriter()) { $db->rollBack(); return; }
+            $id = Investigation::create([
+                'user_id' => $userId,
+                'title' => $title,
+                'description' => $description,
+                'lead_analyst' => $analyst,
+                'status' => 'Active'
+            ]);
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
 
         $this->redirect("/investigations/{$id}/import");
     }

@@ -71,7 +71,7 @@
                             <form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-sm tl-glass-pill px-3">Sign Out</button></form>
                         <?php else: ?>
                             <a href="/login" class="btn btn-sm tl-glass-pill px-3">Sign In</a>
-                            <a href="/register" class="btn btn-primary btn-sm tl-nav-cta-pill px-3">Create Account</a>
+                            <?php if (!\Tracelabs\Services\StaffAccess::enabled()): ?><a href="/register" class="btn btn-primary btn-sm tl-nav-cta-pill px-3">Create Account</a><?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -84,7 +84,7 @@
         <div class="container py-2 d-flex align-items-center justify-content-between flex-wrap gap-2 small">
             <div class="text-secondary">
                 <strong class="text-light">Welcome to TraceLab:</strong>
-                Clients can request an investigation without an account. Analysts can <a href="/register" class="text-decoration-none" style="color: var(--accent-primary);">create an account</a> or <a href="/login" class="text-decoration-none" style="color: var(--accent-primary);">sign in</a> to their private workspace.
+                Clients can request an investigation without an account. Analysts can <?php if (!\Tracelabs\Services\StaffAccess::enabled()): ?><a href="/register" class="text-decoration-none" style="color: var(--accent-primary);">create an account</a> or <?php endif; ?><a href="/login" class="text-decoration-none" style="color: var(--accent-primary);">sign in</a> to their private workspace.
             </div>
             <button type="button" class="btn btn-xs btn-outline-secondary" id="dismissPublicWelcome">Dismiss</button>
         </div>
@@ -134,7 +134,7 @@
                             <li><form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-link p-0 text-secondary text-decoration-none">Sign Out</button></form></li>
                         <?php else: ?>
                             <li><a href="/login" class="text-secondary text-decoration-none">Analyst Sign In</a></li>
-                            <li><a href="/register" class="text-secondary text-decoration-none">Create Account</a></li>
+                            <?php if (!\Tracelabs\Services\StaffAccess::enabled()): ?><li><a href="/register" class="text-secondary text-decoration-none">Create Account</a></li><?php endif; ?>
                         <?php endif; ?>
                     </ul>
                 </div>
