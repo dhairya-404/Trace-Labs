@@ -40,7 +40,7 @@ for (const [role,desk,heading] of roles) {
       await expect(scope).toBeVisible();
       await expect(scope.getByRole('heading',{name:'What you can do'})).toBeVisible();
       await expect(scope.getByRole('heading',{name:'What you cannot do'})).toBeVisible();
-      await expect(scope).toContainText('no dispatch authority');
+      await expect(scope).not.toContainText(/administrator|dispatch authority|staff permission/i);
     }
     for (const width of [1440,390]) {
       await page.setViewportSize({width,height:900});
@@ -111,8 +111,10 @@ test('Registration offers exactly four operational roles and explains their hier
   await expect(page.locator('#reg_role option')).toHaveCount(4);
   expect(await page.locator('#reg_role option').allTextContents()).toEqual(['Investigator','Lead Examiner','Incident Responder','Threat Intel Analyst']);
   await page.locator('#roleGuide summary').click();
-  await expect(page.locator('#roleGuide')).toContainText('Senior reviewer');
-  await expect(page.locator('#roleGuide')).toContainText('Administrator is a separate permission');
+  await expect(page.locator('#roleGuide .auth-role-item')).toHaveCount(4);
+  await expect(page.locator('#roleGuide')).toContainText('Review evidence quality');
+  await expect(page.locator('#panelRegister')).not.toContainText(/administrator|dispatch authority|staff permission|authorized lead/i);
+  expect(await page.locator('#roleGuide').evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(360);
   await page.setViewportSize({width:320,height:740});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

@@ -169,14 +169,23 @@ $old = $old ?? [];
                         <option value="<?= $r ?>" <?= $selectedRole === $r ? 'selected' : '' ?>><?= $r ?></option>
                     <?php endforeach; ?>
                 </select>
-                <small class="text-secondary">Select one of four operational workflows. Dispatch authority is separately approved; choosing Lead Examiner does not grant it.</small>
-                <details class="mt-2 small" id="roleGuide">
-                    <summary class="text-info">Compare the four roles</summary>
-                    <div class="mt-2 border rounded p-2">
-                        <?php foreach ($roles as $r): $scope=\Tracelabs\Services\RoleProfile::operationalScope($r); ?>
-                        <div class="mb-2"><strong><?= \Tracelabs\Core\View::escape($r) ?></strong> <span class="text-secondary">· <?= \Tracelabs\Core\View::escape($scope['rank']) ?></span><div><?= \Tracelabs\Core\View::escape($scope['summary']) ?></div></div>
+                <p class="auth-role-hint">Choose the workspace that best fits your investigation.</p>
+                <details class="auth-role-guide" id="roleGuide">
+                    <summary><span><i class="bi bi-info-circle" aria-hidden="true"></i> Compare the four roles</span><i class="bi bi-chevron-down auth-role-chevron" aria-hidden="true"></i></summary>
+                    <div class="auth-role-list">
+                        <?php foreach ($roles as $r):
+                            $scope=\Tracelabs\Services\RoleProfile::operationalScope($r);
+                            $profile=\Tracelabs\Services\RoleProfile::forRole($r);
+                            $icon=$profile['badge_icon'];
+                        ?>
+                        <article class="auth-role-item">
+                            <div class="auth-role-icon" aria-hidden="true"><i class="bi <?= \Tracelabs\Core\View::escape($icon) ?>"></i></div>
+                            <div class="auth-role-copy">
+                                <h3><?= \Tracelabs\Core\View::escape($r) ?></h3>
+                                <p><?= \Tracelabs\Core\View::escape($scope['summary']) ?></p>
+                            </div>
+                        </article>
                         <?php endforeach; ?>
-                        <p class="text-secondary mb-0">All roles work only on their own cases. Administrator is a separate permission, not a sign-up role.</p>
                     </div>
                 </details>
             </div>

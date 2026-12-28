@@ -1949,3 +1949,23 @@ a:hover {
 @media(max-width:900px) { .role-split,.role-faculty .role-split { grid-template-columns:1fr; } }
 @media(max-width:620px) { .role-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .role-hero-actions { width:100%; } .role-hero-actions>a { flex:1 1 auto; text-align:center; } .role-metrics>* { min-height:90px; } .role-metrics strong { font-size:1.5rem; } }
 @media print { .role-hero-actions,.role-decision,.role-filters { display:none!important; } }
+
+/* Compact role guide: clearly separated rows without internal access details. */
+.auth-role-hint { margin: .35rem 0 .5rem; color: var(--bs-secondary-color); font-size: .78rem; line-height: 1.35; }
+.auth-role-guide { border: 1px solid var(--glass-border); border-radius: 10px; overflow: hidden; background: var(--glass-bg-subtle); }
+.auth-role-guide > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .58rem .7rem; color: var(--bs-body-color); cursor: pointer; font-weight: 600; font-size: .78rem; line-height: 1.4; }
+.auth-role-guide > summary::-webkit-details-marker { display: none; }
+.auth-role-guide > summary span { display: flex; align-items: center; gap: .4rem; }
+.auth-role-guide > summary:focus-visible { outline: 2px solid var(--bs-info); outline-offset: -3px; border-radius: 8px; }
+.auth-role-chevron { color: var(--bs-secondary-color); transition: transform .16s ease; }
+.auth-role-guide[open] .auth-role-chevron { transform: rotate(180deg); }
+.auth-role-list { padding: 0 .7rem; border-top: 1px solid var(--glass-border); }
+.auth-role-item { display: grid; grid-template-columns: 2rem minmax(0,1fr); gap: .55rem; padding: .58rem 0; align-items: start; }
+.auth-role-item + .auth-role-item { border-top: 1px solid var(--glass-border); }
+.auth-role-icon { width: 2rem; height: 2rem; display: grid; place-items: center; border: 1px solid var(--glass-border); border-radius: 8px; color: var(--bs-info-text-emphasis); background: var(--glass-bg-elevated); font-size: .95rem; }
+.auth-role-copy { min-width: 0; }
+.auth-role-copy h3 { font-family: var(--bs-body-font-family); font-size: .82rem; font-weight: 650; margin: 0 0 .1rem; line-height: 1.3; letter-spacing: 0; }
+.auth-role-copy p { font-size: .76rem; line-height: 1.35; color: var(--bs-secondary-color); margin: 0; }
+.role-scope-box { border: 1px solid var(--glass-border); border-radius: 10px; background: var(--glass-bg-subtle); }
+.role-scope-box li:last-child { margin-bottom: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .auth-role-chevron { transition: none; } }

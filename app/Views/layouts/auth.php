@@ -20,7 +20,7 @@
 
     <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/assets/css/style.css?v=24">
+    <link rel="stylesheet" href="/assets/css/style.css?v=25">
 </head>
 <body class="tl-auth-body">
     <a class="skip-link" href="#main-content">Skip to main content</a>

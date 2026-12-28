@@ -131,8 +131,9 @@ class TestLocalHTTP(unittest.TestCase):
                 self.assertIn('data-role-scope="'+ROLES[i]+'"',card)
                 self.assertIn("What you can do",card)
                 self.assertIn("What you cannot do",card)
-                if i in (0,1): self.assertIn("separate staff authorization",card)
-                else: self.assertIn("no dispatch authority",card)
+                self.assertNotIn("separate staff authorization",card)
+                self.assertNotIn("no dispatch authority",card)
+                if i not in (0,1): self.assertNotIn('href="/admin/inquiries"',card)
             for desk in ("examiner","responder","intel"):
                 self.assertEqual(c.post("/desk/"+desk+"/record",data={"csrf_token":token(c)}).status_code,
                                  422 if HOMES[i]=="/desk/"+desk else 403)

@@ -95,7 +95,7 @@ class InquiryController extends Controller
             http_response_code(403);
             $this->view('errors/403', [
                 'pageTitle' => '403 — Access Denied',
-                'message' => 'Intake Desk access requires explicit administrator authorization.'
+                'message' => 'This workspace is unavailable to your account.'
             ]);
             return null;
         }
