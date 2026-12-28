@@ -9,142 +9,238 @@ use Tracelabs\Core\Request;
 use Tracelabs\Models\Inquiry;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
+use Tracelabs\Services\RoleProfile;
+use Tracelabs\Services\RoleWorkflow;
 
-
-class RoleDeskController extends Controller
+final class RoleDeskController extends Controller
 {
-    /**
-     * 1. Lead Examiner — Command & Provenance Desk (/desk/examiner)
-     */
+    public function home(Request $request): void
+    {
+        if ($this->requireAuth() !== null) $this->redirect(RoleProfile::home($_SESSION['user_role'] ?? null));
+    }
+
+    private function roleUser(string $kind): ?int
+    {
+        $uid = $this->requireAuth();
+        if ($uid === null) return null;
+        $user = User::findPublicById($uid);
+        if (!$user || RoleProfile::home($user['role']) !== '/desk/' . $kind) {
+            $this->deny('This workspace is reserved for its corresponding role.');
+            return null;
+        }
+        return $uid;
+    }
+
+    private function deny(string $message, int $status = 403): void
+    {
+        http_response_code($status);
+        $this->view('errors/workflow', ['pageTitle' => 'Workspace action unavailable', 'message' => $message, 'status' => $status]);
+    }
+
+    private function ownFiles(int $uid): array
+    {
+        return Database::fetchAll(
+            'SELECT rf.*, i.title AS investigation_title FROM raw_files rf
+             JOIN investigations i ON rf.investigation_id=i.id WHERE i.user_id=?
+             ORDER BY rf.uploaded_at DESC, rf.id DESC LIMIT 100', [$uid]);
+    }
+
     public function examiner(Request $request): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
-            return;
+        $uid = $this->roleUser('examiner');
+        if ($uid === null) return;
+        $cases = Investigation::getAll($uid);
+        $records = RoleWorkflow::latest($uid, 'examiner');
+        foreach ($cases as &$case) {
+            $record = $records[$case['id']] ?? null;
+            $case['review'] = $record;
+            $case['snapshot'] = RoleWorkflow::caseSnapshot((int)$case['id']);
+            $case['stale'] = $record && $record['snapshot'] !== $case['snapshot'];
         }
-
-        $investigations = Investigation::getAll($userId);
-        $files = Database::fetchAll(
-            "SELECT rf.*, i.title AS investigation_title
-             FROM raw_files rf
-             JOIN investigations i ON rf.investigation_id = i.id
-             WHERE i.user_id = :uid
-             ORDER BY rf.uploaded_at DESC
-             LIMIT 25",
-            ['uid' => $userId]
-        );
-        $inquiryCounts = User::canAccessIntake($userId) ? Inquiry::countsByStatus() : [];
-
+        unset($case);
         $this->view('desks/examiner', [
-            'pageTitle' => 'Command & Provenance Desk — Lead Examiner',
-            'investigations' => $investigations,
-            'files' => $files,
-            'inquiryCounts' => $inquiryCounts,
+            'pageTitle' => 'Case Command — Lead Examiner',
+            'investigations' => $cases,
+            'files' => $this->ownFiles($uid),
+            'inquiryCounts' => User::canAccessIntake($uid) ? Inquiry::countsByStatus() : [],
         ]);
     }
 
-    /**
-     * 2. Incident Responder — Rapid Triage & Containment Desk (/desk/responder)
-     */
     public function responder(Request $request): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        $uid = $this->roleUser('responder');
+        if ($uid === null) return;
+        $filter = (string)$request->get('severity', 'ALL');
+        if (!in_array($filter, ['ALL','CRITICAL','HIGH','MEDIUM','LOW'], true)) {
+            $this->deny('Unsupported severity filter.', 422);
             return;
         }
-
-        $investigations = Investigation::getAll($userId);
-        $alerts = Database::fetchAll(
-            "SELECT f.*, e.timestamp, e.account, e.ip_address, e.action, i.title AS investigation_title
-             FROM active_findings f
-             JOIN events e ON f.event_id = e.id AND f.investigation_id = e.investigation_id
-             JOIN investigations i ON f.investigation_id = i.id
-             WHERE i.user_id = :uid
-             ORDER BY CASE f.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, e.timestamp DESC
-             LIMIT 30",
-            ['uid' => $userId]
-        );
-
-        $critCount = 0;
-        $highCount = 0;
-        foreach ($alerts as $a) {
-            if ($a['severity'] === 'CRITICAL') $critCount++;
-            elseif ($a['severity'] === 'HIGH') $highCount++;
-        }
-
+        $counts = Database::fetchAll('SELECT f.severity, COUNT(*) AS total FROM active_findings f JOIN investigations i ON i.id=f.investigation_id WHERE i.user_id=? GROUP BY f.severity', [$uid]);
+        $counts = array_column($counts, 'total', 'severity');
+        $sql = "SELECT f.*, e.timestamp, e.account, e.ip_address, e.action, i.title AS investigation_title
+             FROM active_findings f JOIN events e ON f.event_id=e.id AND f.investigation_id=e.investigation_id
+             JOIN investigations i ON f.investigation_id=i.id WHERE i.user_id=?";
+        $params = [$uid];
+        if ($filter !== 'ALL') { $sql .= ' AND f.severity=?'; $params[] = $filter; }
+        $alerts = Database::fetchAll($sql . " ORDER BY CASE f.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, e.timestamp DESC, f.id DESC LIMIT 100", $params);
         $this->view('desks/responder', [
-            'pageTitle' => 'Rapid Triage & Containment Desk — Incident Responder',
-            'investigations' => $investigations,
-            'alerts' => $alerts,
-            'critCount' => $critCount,
-            'highCount' => $highCount,
+            'pageTitle' => 'Incident Triage Center',
+            'investigations' => Investigation::getAll($uid), 'alerts' => $alerts,
+            'counts' => $counts, 'filter' => $filter,
+            'records' => RoleWorkflow::latest($uid, 'responder'),
         ]);
     }
 
-    /**
-     * 3. Threat Intel Analyst — Threat Intel & Entity Graph Lab (/desk/intel)
-     */
     public function intel(Request $request): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        $uid = $this->roleUser('intel');
+        if ($uid === null) return;
+        $type = (string)$request->get('type', 'ALL');
+        $query = trim((string)$request->get('q', ''));
+        $watch = $request->get('watch') === '1';
+        if (!in_array($type, ['ALL','ip','account','device'], true) || strlen($query) > 128) {
+            $this->deny('Unsupported entity filter.', 422);
             return;
         }
-
-        $investigations = Investigation::getAll($userId);
-        $entities = Database::fetchAll(
-            "SELECT en.*, i.title AS investigation_title
-             FROM entities en
-             JOIN investigations i ON en.investigation_id = i.id
-             WHERE i.user_id = :uid
-             ORDER BY en.event_count DESC
-             LIMIT 30",
-            ['uid' => $userId]
-        );
-
-        $ipCount = 0;
-        $accCount = 0;
-        $devCount = 0;
-        foreach ($entities as $en) {
-            if ($en['type'] === 'ip') $ipCount++;
-            elseif ($en['type'] === 'account') $accCount++;
-            else $devCount++;
+        $counts = Database::fetchAll('SELECT en.type,COUNT(*) AS total FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE i.user_id=? GROUP BY en.type', [$uid]);
+        $counts = array_column($counts, 'total', 'type');
+        $records = RoleWorkflow::latest($uid, 'intel');
+        $sql = 'SELECT en.*, i.title AS investigation_title FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE i.user_id=?';
+        $params = [$uid];
+        if ($type !== 'ALL') { $sql .= ' AND en.type=?'; $params[]=$type; }
+        if ($query !== '') { $sql .= ' AND LOWER(en.value) LIKE ?'; $params[] = '%' . mb_strtolower($query) . '%'; }
+        if ($watch) {
+            $sql .= " AND EXISTS (SELECT 1 FROM role_workflow_records w WHERE w.user_id=i.user_id AND w.investigation_id=i.id AND w.kind='intel' AND w.subject_id=en.id AND w.state IN ('WATCH','INVESTIGATE') AND NOT EXISTS (SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision))";
         }
-
+        $entities = Database::fetchAll($sql . ' ORDER BY en.event_count DESC, en.id LIMIT 100', $params);
         $this->view('desks/intel', [
-            'pageTitle' => 'Threat Intel & Entity Graph Lab — Threat Intel Analyst',
-            'investigations' => $investigations,
-            'entities' => $entities,
-            'ipCount' => $ipCount,
-            'accCount' => $accCount,
-            'devCount' => $devCount,
+            'pageTitle' => 'Threat Intelligence Lab', 'investigations' => Investigation::getAll($uid),
+            'entities' => $entities, 'counts' => $counts, 'records' => $records,
+            'type' => $type, 'query' => $query, 'watch' => $watch,
         ]);
     }
 
-    /**
-     * 4. Legal Auditor / Faculty Evaluator — Compliance & Audit Desk (/desk/auditor)
-     */
     public function auditor(Request $request): void
     {
-        $userId = $this->requireAuth();
-        if ($userId === null) {
+        $uid = $this->roleUser('auditor');
+        if ($uid === null) return;
+        $this->renderAuditor($uid);
+    }
+
+    private function renderAuditor(int $uid, ?array $comparison = null): void
+    {
+        $cases = Investigation::getAll($uid);
+        $this->view('desks/auditor', [
+            'pageTitle' => 'Evidence Audit Center',
+            'investigations' => $cases, 'files' => $this->ownFiles($uid),
+            'totalFiles' => array_sum(array_column($cases, 'file_count')),
+            'totalFindings' => array_sum(array_column($cases, 'finding_count')),
+            'comparison' => $comparison, 'sampleSha' => $this->exercise()['sha'],
+        ]);
+    }
+
+    public function compare(Request $request): void
+    {
+        $uid = $this->roleUser('auditor');
+        if ($uid === null || !$this->requireCsrf($request)) return;
+        $id = (string)$request->post('file_id','');
+        $digest = strtolower(trim((string)$request->post('digest', '')));
+        if (($id!=='sample' && !filter_var($id, FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])) || !preg_match('/^[a-f0-9]{64}$/D', $digest)) {
+            $this->deny('Choose an owned artifact and enter a 64-character SHA-256 digest.', 422);
             return;
         }
-
-        $investigations = Investigation::getAll($userId);
-        $totalFiles = 0;
-        $totalFindings = 0;
-        foreach ($investigations as $inv) {
-            $totalFiles += (int)$inv['file_count'];
-            $totalFindings += (int)$inv['finding_count'];
+        if ($id==='sample') {
+            $this->renderAuditor($uid,['filename'=>'Bundled synthetic CSV', 'match'=>hash_equals($this->exercise()['sha'],$digest)]);
+            return;
         }
+        $file = Database::fetch('SELECT rf.* FROM raw_files rf JOIN investigations i ON i.id=rf.investigation_id WHERE rf.id=? AND i.user_id=?', [$id,$uid]);
+        if (!$file) { $this->deny('Artifact unavailable.'); return; }
+        $this->renderAuditor($uid, ['filename'=>$file['filename'], 'match'=>hash_equals(strtolower($file['sha256_hash']), $digest)]);
+    }
 
-        $this->view('desks/auditor', [
-            'pageTitle' => 'Compliance & Audit Desk — Legal Auditor',
-            'investigations' => $investigations,
+    private function exercise(): array
+    {
+        $path = __DIR__ . '/../../sample_data/scenario_1_brute_force.csv';
+        $fp = fopen($path, 'r');
+        $headers = fgetcsv($fp, 0, ',', '"', '');
+        $rows = [];
+        while (($row = fgetcsv($fp, 0, ',', '"', '')) !== false) {
+            if (count($row) === count($headers)) $rows[] = array_combine($headers, $row);
+        }
+        fclose($fp);
+        return ['rows'=>$rows, 'sha'=>hash_file('sha256',$path),
+            'failed'=>count(array_filter($rows, static fn($r)=>$r['action']==='login_failed' && $r['account']==='admin.finance'))];
+    }
 
-            'totalFiles' => $totalFiles,
-            'totalFindings' => $totalFindings,
+    public function faculty(Request $request): void
+    {
+        $uid = $this->roleUser('faculty');
+        if ($uid === null) return;
+        $this->view('desks/faculty', [
+            'pageTitle'=>'Faculty Evaluation Lab', 'exercise'=>$this->exercise(),
+            'investigations'=>Investigation::getAll($uid),
+            'assessment'=>RoleWorkflow::latest($uid,'faculty')[$uid] ?? null,
         ]);
+    }
+
+    public function assess(Request $request): void
+    {
+        $uid = $this->roleUser('faculty');
+        if ($uid === null || !$this->requireCsrf($request)) return;
+        $count = filter_var($request->post('failed'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>0,'max_range'=>1000]]);
+        $integrity=(string)$request->post('integrity','');
+        $model=(string)$request->post('model','');
+        if ($count === false || !in_array($integrity,['bytes','identity','encryption'],true) || !in_array($model,['lead','proof','probability'],true)) {
+            $this->deny('Complete all three assessment questions.',422); return;
+        }
+        $exercise=$this->exercise();
+        $score=(int)($count===$exercise['failed'])+(int)($integrity==='bytes')+(int)($model==='lead');
+        $db=Database::getConnection(); $db->beginTransaction();
+        try {
+            // Serialize revisions for this account, on both supported drivers.
+            if ($db->getAttribute(\PDO::ATTR_DRIVER_NAME)==='pgsql') Database::query('SELECT id FROM users WHERE id=? FOR UPDATE',[$uid]);
+            else Database::query('UPDATE users SET role=role WHERE id=?',[$uid]);
+            RoleWorkflow::append($uid,null,'faculty',$uid,(string)$score,json_encode(['failed'=>$count,'integrity'=>$integrity,'model'=>$model], JSON_THROW_ON_ERROR),$exercise['sha']);
+            $db->commit();
+        } catch (\Throwable $e) { $db->rollBack(); throw $e; }
+        $this->redirect('/desk/faculty#assessment');
+    }
+
+    public function record(Request $request, array $params): void
+    {
+        $kind = (string)$params['kind'];
+        if (!isset(RoleWorkflow::OPTIONS[$kind])) { $this->deny('Unknown workflow.',404); return; }
+        $uid = $this->roleUser($kind);
+        if ($uid === null || !$this->requireCsrf($request)) return;
+        $case = filter_var($request->post('investigation_id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        $subject = filter_var($request->post('subject_id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        $state = (string)$request->post('state','');
+        $note = trim((string)$request->post('note',''));
+        if (!$case || !$subject || !isset(RoleWorkflow::OPTIONS[$kind][$state]) || $note === '' || mb_strlen($note)>1000) {
+            $this->deny('Select a valid decision and write a reason (1–1,000 characters).',422); return;
+        }
+        $owned=Investigation::findByIdForUser($case,$uid);
+        if (!$owned) { $this->deny('Investigation unavailable.'); return; }
+        $db=Database::getConnection(); $db->beginTransaction();
+        try {
+            Database::lockInvestigation($case);
+            $owned=Investigation::findByIdForUser($case,$uid);
+            $valid=$owned && match($kind) {
+                'examiner' => $case===$subject,
+                'responder' => (bool)Database::fetch('SELECT id FROM active_findings WHERE id=? AND investigation_id=?',[$subject,$case]),
+                'intel' => (bool)Database::fetch('SELECT id FROM entities WHERE id=? AND investigation_id=?',[$subject,$case]),
+            };
+            if (!$valid) { $db->rollBack(); $this->deny('Selected item unavailable or no longer current.'); return; }
+            if ($kind==='examiner' && $state==='REVIEWED' && (int)$owned['file_count']===0) {
+                $db->rollBack(); $this->deny('An empty case cannot be marked reviewed.',422); return;
+            }
+            $snapshot=$kind==='examiner' ? RoleWorkflow::caseSnapshot($case) : '';
+            if ($kind==='examiner' && !hash_equals($snapshot,(string)$request->post('snapshot',''))) {
+                $db->rollBack(); $this->deny('Evidence or analysis changed; reopen the desk and review the current version.',409); return;
+            }
+            RoleWorkflow::append($uid,$case,$kind,$subject,$state,$note,$snapshot);
+            $db->commit();
+        } catch (\Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
+        $this->redirect('/desk/'.$kind.'?saved=1');
     }
 }

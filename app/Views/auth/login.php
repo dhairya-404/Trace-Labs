@@ -159,17 +159,17 @@ $old = $old ?? [];
             </div>
 
             <div class="mb-2">
-                <label for="reg_role" class="form-label-mono">Workspace role (display preference)</label>
+                <label for="reg_role" class="form-label-mono">Workspace role</label>
                 <select class="form-select form-select-sm font-mono" id="reg_role" name="role">
                     <?php
                     $selectedRole = $old['role'] ?? 'Investigator';
-                    $roles = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst', 'Faculty Evaluator'];
+                    $roles = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst', 'Faculty Evaluator', 'Legal Auditor'];
                     foreach ($roles as $r):
                     ?>
                         <option value="<?= $r ?>" <?= $selectedRole === $r ? 'selected' : '' ?>><?= $r ?></option>
                     <?php endforeach; ?>
                 </select>
-                <small class="text-secondary">This selects your workspace view only; privileged access is granted separately.</small>
+                <small class="text-secondary">This selects your personal workflow. Faculty and auditor desks are read-only for evidence; confidential intake access is granted separately.</small>
             </div>
 
             <div class="row g-3 mb-3">

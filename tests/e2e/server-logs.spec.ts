@@ -10,7 +10,7 @@ test('client signs back in, creates a case, imports server logs and exports the 
   await page.goto('/register');
   await page.fill('#reg_name','Synthetic Analyst');
   await page.fill('#reg_email',email);
-  await page.selectOption('#reg_role','Lead Examiner');
+  await page.selectOption('#reg_role','Investigator');
   await page.fill('#reg_password',password);
   await page.fill('#reg_password_confirm',password);
   await page.click('form[action="/register"] button[type=submit]');
@@ -85,7 +85,7 @@ test('uploaded SSH group drills into individual records across viewport sizes', 
   await page.goto('/register');
   await page.fill('#reg_name','Synthetic Analyst');
   await page.fill('#reg_email',email);
-  await page.selectOption('#reg_role','Lead Examiner');
+  await page.selectOption('#reg_role','Investigator');
   await page.fill('#reg_password',password);
   await page.fill('#reg_password_confirm',password);
   await page.click('form[action="/register"] button[type=submit]');

@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLES = ["Investigator", "Lead Examiner", "Incident Responder", "Threat Intel Analyst", "Faculty Evaluator"]
+ROLES = ["Investigator", "Lead Examiner", "Incident Responder", "Threat Intel Analyst", "Faculty Evaluator", "Legal Auditor"]
+HOMES = ["/investigations","/desk/examiner","/desk/responder","/desk/intel","/desk/faculty","/desk/auditor"]
 
 
 def token(client, path="/investigations"):
@@ -68,11 +69,13 @@ class TestLocalHTTP(unittest.TestCase):
             raise RuntimeError("Server did not start")
         cls.clients = []
         cls.ids = []
+        cls.passwords = []
         for i, role in enumerate(ROLES):
             c = httpx.Client(base_url=cls.base, trust_env=False, timeout=30)
             cls.addClassCleanup(c.close)
             cls.clients.append(c)
             pw = secrets.token_hex(24)
+            cls.passwords.append(pw)
             if i == 0:
                 cls.first_password = pw
             r = c.post("/register", data=dict(
@@ -80,7 +83,15 @@ class TestLocalHTTP(unittest.TestCase):
                 password=pw, password_confirm=pw, csrf_token=token(c, "/register")))
             if r.status_code != 302:
                 raise AssertionError(f"Registration failed for {role}: {r.status_code}")
-            cls.ids.append(r.headers["location"].split("/")[2])
+            if i == 0:
+                assert r.headers["location"].startswith("/investigations/")
+            else:
+                assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
+            ws = c.get("/investigations")
+            assert ws.status_code == 200
+            matches = re.findall(r'href="/investigations/(\d+)"', ws.text)
+            assert matches, role
+            cls.ids.append(matches[0])
 
     @classmethod
     def stop(cls):
@@ -98,8 +109,21 @@ class TestLocalHTTP(unittest.TestCase):
 
     def test_roles_and_ownership(self):
         for i,c in enumerate(self.clients):
-            for desk in ["examiner", "responder", "intel", "auditor"]:
-                self.assertEqual(c.get("/desk/"+desk).status_code, 200)
+            for desk in HOMES[1:]:
+                self.assertEqual(c.get(desk).status_code, 200 if HOMES[i] == desk else 403, (ROLES[i],desk))
+            self.assertEqual(c.get("/dashboard").headers["location"], HOMES[i])
+            self.assertEqual(c.get("/login").headers["location"], HOMES[i])
+            for desk in ("examiner","responder","intel"):
+                self.assertEqual(c.post("/desk/"+desk+"/record",data={"csrf_token":token(c)}).status_code,
+                                 422 if HOMES[i]=="/desk/"+desk else 403)
+            if i>=4:
+                own="/investigations/"+self.ids[i]
+                self.assertEqual(c.get("/investigations/create").status_code,403)
+                self.assertEqual(c.post("/investigations",data={"csrf_token":token(c),"title":"denied"}).status_code,403)
+                for route in (own+"/import",own+"/detections/rerun"):
+                    self.assertEqual(c.post(route,data={"csrf_token":token(c)}).status_code,403)
+                self.assertNotIn('id="log_file"',c.get(own+"/import").text)
+                self.assertNotIn("Re-Run Pipeline",c.get(own+"/detections").text)
             self.assertEqual(c.get("/inquiries").status_code, 200 if i == 0 else 403)
             if not i:
                 continue
@@ -143,13 +167,17 @@ class TestLocalHTTP(unittest.TestCase):
         key = r.json()["docket_code"]
         endpoint = "/inquiries/"+str(r.json()["id"])
         listing = admin.get("/inquiries?status=NEW").text
-        for i in range(5):
+        for i in range(4):
             self.assertIn(f"role{i}@example.test",listing)
+        for i in (4,5):
+            self.assertNotIn(f"role{i}@example.test",listing)
         for action in ("dispatch","status"):
             self.assertEqual(admin.post(endpoint+"/"+action).status_code,403)
         def assign(user):
             return admin.post(endpoint+"/dispatch",data=dict(csrf_token=csrf,assigned_user_id=user))
         self.assertEqual(assign(999999).status_code,422)
+        self.assertEqual(assign(5).status_code,422)
+        self.assertEqual(assign(6).status_code,422)
         self.assertEqual(assign(2).status_code,302)
         self.assertEqual(assign(3).status_code,409)
         self.assertIn(key,assignee.get("/investigations").text)
@@ -164,6 +192,75 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertEqual(report.status_code,200)
         self.assertNotIn("intake@example.test",report.text)
         self.assertNotIn("Synthetic case details",report.text)
+
+    def test_role_workflow_actions(self):
+        fixture=(ROOT/"sample_data/scenario_1_brute_force.csv").read_bytes()
+        import hashlib
+        digest=hashlib.sha256(fixture).hexdigest()
+        for i,kind in [(1,"examiner"),(2,"responder"),(3,"intel")]:
+            c=self.clients[i]
+            own="/investigations/"+self.ids[i]
+            home=HOMES[i]
+            csrf=token(c,home)
+            def upload(name, body):
+                return c.post(own+"/import",data={"csrf_token":csrf},files={"log_file":(name,body,"text/csv")})
+            self.assertEqual(upload("role-fixture.csv",fixture).status_code,302)
+            desk=c.get(home)
+            self.assertEqual(desk.status_code,200)
+            fields=re.findall(r'name="subject_id" value="(\d+)"',desk.text)
+            self.assertTrue(fields,kind)
+            # First examiner card may be a newly dispatched empty case, so select own case explicitly.
+            subject=self.ids[i] if kind=="examiner" else fields[0]
+            snapshot=""
+            if kind=="examiner":
+                snapshot=re.search(r'name="subject_id" value="'+subject+r'".*?name="snapshot" value="([a-f0-9]{64})"',desk.text,re.S).group(1)
+            data=dict(csrf_token=csrf,investigation_id=self.ids[i],subject_id=subject,
+                      state={"examiner":"REVIEWED","responder":"ESCALATED","intel":"WATCH"}[kind],
+                      note="Role-specific synthetic review",snapshot=snapshot)
+            endpoint=home+"/record"
+            self.assertEqual(c.post(endpoint,data={**data,"csrf_token":"invalid"}).status_code,403)
+            self.assertEqual(c.post(endpoint,data={**data,"investigation_id":self.ids[0]}).status_code,403)
+            self.assertEqual(c.post(endpoint,data={**data,"subject_id":"99999999"}).status_code,403)
+            self.assertEqual(c.post(endpoint,data={**data,"state":"NOT_VALID"}).status_code,422)
+            self.assertEqual(c.post(endpoint,data={**data,"note":"  "}).status_code,422)
+            self.assertEqual(c.post(endpoint,data=data).status_code,302)
+            self.assertIn("Role-specific synthetic review",c.get(home).text)
+            self.assertEqual(c.post(endpoint,data={**data,"note":"Second revision"}).status_code,302)
+            self.assertIn("Second revision",c.get(home).text)
+            if kind=="examiner":
+                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,302)
+                self.assertIn("Review stale",c.get(home).text)
+                self.assertEqual(c.post(endpoint,data=data).status_code,409)
+            if kind=="responder":
+                self.assertEqual(c.get(home+"?severity=CRITICAL").status_code,200)
+                self.assertEqual(c.get(home+"?severity=INVALID").status_code,422)
+                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,302)
+                self.assertEqual(c.post(endpoint,data=data).status_code,403)
+            if kind=="intel":
+                self.assertIn("Second revision",c.get(home+"?watch=1").text)
+                self.assertNotIn("Second revision",c.get(home+"?q=unlikely-match-zz").text)
+                self.assertEqual(c.post(endpoint,data={**data,"state":"CLEARED"}).status_code,302)
+                self.assertNotIn("Second revision",c.get(home+"?watch=1").text)
+            self.assertEqual(c.get(own+"/report/json").json()["summary_metrics"]["total_events_normalized"],17)
+        faculty=self.clients[4]
+        data=dict(csrf_token=token(faculty,HOMES[4]),failed=5,integrity="bytes",model="lead")
+        self.assertEqual(faculty.post("/desk/faculty/assessment",data=data).status_code,302)
+        self.assertIn("Latest assessment: 3/3",faculty.get(HOMES[4]).text)
+        self.assertEqual(faculty.post("/desk/faculty/assessment",data={**data,"failed":-1}).status_code,422)
+        self.assertEqual(faculty.post("/desk/faculty/assessment",data={**data,"failed":0,"integrity":"identity","model":"proof"}).status_code,302)
+        self.assertIn("Latest assessment: 0/3",faculty.get(HOMES[4]).text)
+        auditor=self.clients[5]
+        data=dict(csrf_token=token(auditor,HOMES[5]),file_id="sample",digest=digest)
+        self.assertIn("Digest matches",auditor.post("/desk/auditor/compare",data=data).text)
+        self.assertIn("Digest mismatch",auditor.post("/desk/auditor/compare",data={**data,"digest":"0"*64}).text)
+        self.assertEqual(auditor.post("/desk/auditor/compare",data={**data,"digest":"invalid"}).status_code,422)
+        self.assertEqual(auditor.post("/desk/auditor/compare",data={**data,"file_id":1}).status_code,403)
+        self.assertEqual(faculty.post("/desk/auditor/compare",data=data).status_code,403)
+        for i,path in enumerate(HOMES):
+            with httpx.Client(base_url=self.base,trust_env=False,timeout=20) as anonymous:
+                response=anonymous.post("/login",data=dict(csrf_token=token(anonymous,"/login"),email=f"role{i}@example.test",password=self.passwords[i]))
+                self.assertEqual(response.status_code,302)
+                self.assertEqual(response.headers["location"],path)
 
     def test_upload_boundaries(self):
         c=self.clients[0]

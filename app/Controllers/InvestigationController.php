@@ -37,6 +37,9 @@ class InvestigationController extends Controller
             return;
         }
 
+        if (!$this->requireCaseWriter()) {
+            return;
+        }
         $this->view('investigations/create', [
             'pageTitle' => 'Create New Investigation Workspace'
         ]);
@@ -46,6 +49,9 @@ class InvestigationController extends Controller
     {
         $userId = $this->requireAuth();
         if ($userId === null) {
+            return;
+        }
+        if (!$this->requireCaseWriter()) {
             return;
         }
         if (!$this->requireCsrf($request)) {

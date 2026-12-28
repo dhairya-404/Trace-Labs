@@ -5,6 +5,23 @@ namespace Tracelabs\Services;
 
 class RoleProfile
 {
+    public static function home(?string $role): string
+    {
+        return match (strtolower(trim((string)$role))) {
+            'lead examiner' => '/desk/examiner',
+            'incident responder' => '/desk/responder',
+            'threat intel analyst' => '/desk/intel',
+            'faculty evaluator' => '/desk/faculty',
+            'legal auditor' => '/desk/auditor',
+            default => '/investigations',
+        };
+    }
+
+    public static function isReadOnly(?string $role): bool
+    {
+        return in_array(self::home($role), ['/desk/faculty', '/desk/auditor'], true);
+    }
+
     /**
      * Return UI theme, desk branding, and workflow emphasis for a given user role.
      */
@@ -21,7 +38,7 @@ class RoleProfile
                 'accent_rgb' => '56, 189, 248',
                 'gradient' => 'linear-gradient(90deg, #38bdf8 0%, #0284c7 50%, #2563eb 100%)',
                 'bs_color' => 'info',
-                'mission' => 'Oversee multi-source evidence intake, compare SHA-256 file fingerprints, and sign off on final investigation dossiers.',
+                'mission' => 'Monitor personal case readiness, compare evidence fingerprints and record review decisions.',
                 'primary_step' => 'import',
                 'primary_label' => 'Evidence Intake & Hash',
                 'primary_icon' => 'bi-file-earmark-arrow-up',
@@ -37,7 +54,7 @@ class RoleProfile
                 'accent_rgb' => '168, 85, 247',
                 'gradient' => 'linear-gradient(90deg, #a855f7 0%, #7e22ce 50%, #6366f1 100%)',
                 'bs_color' => 'primary',
-                'mission' => 'Pivot across attacker IPs, compromised accounts, and C2 infrastructure using topological entity graphs.',
+                'mission' => 'Correlate observed IPs, accounts and devices; maintain a personal indicator watchlist.',
                 'primary_step' => 'graph',
                 'primary_label' => 'Entity Graph Lab',
                 'primary_icon' => 'bi-diagram-3',
@@ -53,7 +70,7 @@ class RoleProfile
                 'accent_rgb' => '245, 158, 11',
                 'gradient' => 'linear-gradient(90deg, #f59e0b 0%, #ea580c 50%, #ef4444 100%)',
                 'bs_color' => 'warning',
-                'mission' => 'Contain active intrusions by triaging CRITICAL/HIGH rule hits, brute-force bursts, and anti-forensic alerts.',
+                'mission' => 'Prioritize review leads, record analyst dispositions, and investigate suspicious sequences. No automated containment.',
                 'primary_step' => 'detections',
                 'primary_label' => 'Triage Anomaly Flags',
                 'primary_icon' => 'bi-shield-exclamation',
@@ -63,7 +80,7 @@ class RoleProfile
             ],
             'faculty evaluator' => [
                 'role' => 'Faculty Evaluator',
-                'desk_label' => 'EVALUATION & AUDIT DESK',
+                'desk_label' => 'FACULTY EVALUATION LAB',
                 'badge_icon' => 'bi-patch-check-fill',
                 'accent_hex' => '#10b981',
                 'accent_rgb' => '16, 185, 129',

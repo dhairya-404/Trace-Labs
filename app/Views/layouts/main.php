@@ -24,18 +24,28 @@
     <?php if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/timeline')): ?>
     <link href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css" rel="stylesheet" type="text/css">
     <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/style.css?v=23">
+    <link rel="stylesheet" href="/assets/css/style.css?v=24">
 </head>
 <body>
 <?php
 $currentUri = $_SERVER['REQUEST_URI'] ?? '';
+$roleHome = \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null);
+$roleReadOnly = \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null);
+$roleHomeLabel = match ($roleHome) {
+    '/desk/examiner' => 'Case Command',
+    '/desk/responder' => 'Incident Triage',
+    '/desk/intel' => 'Intelligence Lab',
+    '/desk/faculty' => 'Evaluation Lab',
+    '/desk/auditor' => 'Evidence Audit',
+    default => 'Investigation Desk',
+};
 ?>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <header class="tl-nav-shell sticky-top no-print" role="banner">
     <nav class="navbar navbar-expand-lg tl-floating-nav tl-floating-nav-wide" aria-label="Desk Navigation" id="deskMainNav">
         <div class="container-fluid px-2 px-lg-3">
-            <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light me-0" href="/investigations" id="navBrandDesk">
+            <a class="navbar-brand d-flex align-items-center gap-2 font-mono fw-semibold text-light me-0" href="<?= $roleHome ?>" id="navBrandDesk">
                 <svg width="22" height="22" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                     <rect width="64" height="64" rx="12" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
                     <path d="M 32 16 A 16 16 0 1 1 16 32" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
@@ -55,12 +65,19 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                     $navInvId = (int)$investigation['id'];
                     $navItems = [
                         ['href' => "/investigations/{$navInvId}", 'label' => 'Overview', 'icon' => 'bi-grid', 'active' => (bool)preg_match('#^/investigations/\d+$#', $navPath)],
-                        ['href' => "/investigations/{$navInvId}/import", 'label' => 'Ingest', 'icon' => 'bi-upload', 'active' => str_contains($currentUri, '/import')],
+                        ['href' => "/investigations/{$navInvId}/import", 'label' => $roleReadOnly ? 'Manifest' : 'Ingest', 'icon' => 'bi-upload', 'active' => str_contains($currentUri, '/import')],
                         ['href' => "/investigations/{$navInvId}/timeline", 'label' => 'Timeline', 'icon' => 'bi-clock-history', 'active' => str_contains($currentUri, '/timeline')],
                         ['href' => "/investigations/{$navInvId}/graph", 'label' => 'Entities', 'icon' => 'bi-table', 'active' => str_contains($currentUri, '/graph')],
                         ['href' => "/investigations/{$navInvId}/detections", 'label' => 'Detections', 'icon' => 'bi-shield-exclamation', 'active' => str_contains($currentUri, '/detections')],
                         ['href' => "/investigations/{$navInvId}/report", 'label' => 'Report', 'icon' => 'bi-file-earmark-text', 'active' => str_contains($currentUri, '/report')],
                     ];
+                    $order = match ($roleHome) {
+                        '/desk/responder' => ['Detections','Timeline','Overview','Entities','Ingest','Report'],
+                        '/desk/intel' => ['Entities','Timeline','Overview','Detections','Ingest','Report'],
+                        '/desk/faculty', '/desk/auditor' => ['Report','Manifest','Detections','Timeline','Entities','Overview'],
+                        default => ['Overview','Ingest','Timeline','Entities','Detections','Report'],
+                    };
+                    usort($navItems, static fn($a,$b) => array_search($a['label'],$order) <=> array_search($b['label'],$order));
                 ?>
                     <ul class="navbar-nav nav-desk-group tl-nav-center-group mx-lg-auto my-2 my-lg-0 gap-1" id="navDeskSteps">
                         <span class="tl-nav-glide" id="tlDeskGlide" aria-hidden="true"></span>
@@ -74,28 +91,16 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
                         <?php endforeach; ?>
                     </ul>
                 <?php else: ?>
-                    <?php
-                    $roleSlugMap = [
-                        'lead examiner' => '/desk/examiner',
-                        'incident responder' => '/desk/responder',
-                        'threat intel analyst' => '/desk/intel',
-                        'legal auditor' => '/desk/auditor',
-                        'faculty evaluator' => '/desk/auditor',
-                    ];
-                    $roleDeskHref = $roleSlugMap[strtolower(trim((string)($_SESSION['user_role'] ?? '')))] ?? '/desk/examiner';
-                    ?>
                     <ul class="navbar-nav tl-nav-center-group mx-lg-auto my-2 my-lg-0 gap-1" id="navDeskSteps">
                         <span class="tl-nav-glide" id="tlDeskGlide" aria-hidden="true"></span>
                         <li class="nav-item">
-                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/investigations') ? 'active' : '' ?>" href="/investigations">
-                                Workspaces
-                            </a>
+                            <a class="nav-link tl-nav-pill-link <?= strtok($currentUri,'?') === $roleHome ? 'active' : '' ?>" href="<?= $roleHome ?>"><?= $roleHomeLabel ?></a>
                         </li>
+                        <?php if ($roleHome !== '/investigations'): ?>
                         <li class="nav-item">
-                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/desk/') ? 'active' : '' ?>" href="<?= $roleDeskHref ?>">
-                                Role Desk
-                            </a>
+                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/investigations') ? 'active' : '' ?>" href="/investigations"><?= $roleReadOnly?'My Dossiers':'Workspaces' ?></a>
                         </li>
+                        <?php endif; ?>
                         <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/inquiries') ? 'active' : '' ?>" href="/inquiries">
@@ -108,8 +113,8 @@ $currentUri = $_SERVER['REQUEST_URI'] ?? '';
 
                 <div class="d-flex align-items-center gap-2 flex-wrap pt-2 pt-lg-0">
                     <?php if (isset($investigation)): ?>
-                        <a href="/investigations" class="btn btn-sm tl-glass-pill px-3">All Workspaces</a>
-                    <?php else: ?>
+                        <a href="<?= $roleHome ?>" class="btn btn-sm tl-glass-pill px-3"><?= $roleHomeLabel ?></a>
+                    <?php elseif (!$roleReadOnly): ?>
                         <a href="/investigations/create" class="btn btn-sm btn-primary tl-nav-cta-pill px-3" id="navNewWorkspaceBtn">
                             <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New Workspace
                         </a>

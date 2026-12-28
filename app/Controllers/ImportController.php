@@ -55,6 +55,9 @@ class ImportController extends Controller
         if (!$investigation) {
             return;
         }
+        if (!$this->requireCaseWriter()) {
+            return;
+        }
         if (!$this->requireCsrf($request)) {
             return;
         }

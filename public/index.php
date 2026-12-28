@@ -123,11 +123,15 @@ $router->post('/api/onboarding/complete', [AuthController::class, 'completeOnboa
 $router->post('/api/onboarding/reset', [AuthController::class, 'resetOnboarding']);
 
 // Investigation Workspace Routes
-$router->get('/dashboard', [InvestigationController::class, 'index']);
+$router->get('/dashboard', [RoleDeskController::class, 'home']);
 $router->get('/desk/examiner', [RoleDeskController::class, 'examiner']);
 $router->get('/desk/responder', [RoleDeskController::class, 'responder']);
 $router->get('/desk/intel', [RoleDeskController::class, 'intel']);
 $router->get('/desk/auditor', [RoleDeskController::class, 'auditor']);
+$router->get('/desk/faculty', [RoleDeskController::class, 'faculty']);
+$router->post('/desk/faculty/assessment', [RoleDeskController::class, 'assess']);
+$router->post('/desk/auditor/compare', [RoleDeskController::class, 'compare']);
+$router->post('/desk/{kind}/record', [RoleDeskController::class, 'record']);
 $router->get('/investigations', [InvestigationController::class, 'index']);
 $router->get('/investigations/create', [InvestigationController::class, 'create']);
 $router->post('/investigations', [InvestigationController::class, 'store']);

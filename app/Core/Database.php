@@ -16,6 +16,7 @@ final class Database
         if (self::$instance === null) {
             $db = self::connect();
             self::migrate($db);
+            self::migrateRoleWorkspaces($db);
             self::$instance = $db;
         }
         return self::$instance;
@@ -131,6 +132,30 @@ final class Database
                     self::applyScript($db, 'seed' . $suffix);
                 }
             }
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Additive upgrade for existing databases, independent of the analysis migration. */
+    private static function migrateRoleWorkspaces(PDO $db): void
+    {
+        $pg = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $ready = $pg ? "SELECT to_regclass('public.role_workflow_records')"
+            : "SELECT 1 FROM sqlite_master WHERE type='table' AND name='role_workflow_records'";
+        if ($db->query($ready)->fetchColumn()) {
+            return;
+        }
+        $db->beginTransaction();
+        try {
+            if ($pg) {
+                $db->query('SELECT pg_advisory_xact_lock(86745292)');
+            }
+            self::applyScript($db, 'role-workspaces.sql');
             $db->commit();
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {

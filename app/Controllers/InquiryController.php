@@ -117,7 +117,7 @@ class InquiryController extends Controller
 
         $inquiries = Inquiry::all($statusFilter);
         $counts = Inquiry::countsByStatus();
-        $connectedUsers = User::getAllPublic();
+        $connectedUsers = array_values(array_filter(User::getAllPublic(), static fn($user) => !\Tracelabs\Services\RoleProfile::isReadOnly($user['role'])));
 
         $this->view('inquiries/index', [
             'pageTitle' => 'Intake Queries — Admin & Office Desk',
@@ -147,7 +147,7 @@ class InquiryController extends Controller
         $targetUserId = filter_var($request->post('assigned_user_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
 
         $targetUser = $targetUserId > 0 ? User::findPublicById($targetUserId) : null;
-        if (!$targetUser || (!User::demoAccountsEnabled() && User::isDemoIdentity($targetUser['email']))) {
+        if (!$targetUser || \Tracelabs\Services\RoleProfile::isReadOnly($targetUser['role']) || (!User::demoAccountsEnabled() && User::isDemoIdentity($targetUser['email']))) {
             $this->json(['error' => 'Choose a valid recipient.'], 422);
             return;
         }

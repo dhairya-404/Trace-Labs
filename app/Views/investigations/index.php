@@ -1,4 +1,5 @@
 <?php
+$readOnly = \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null);
 $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?? null);
 ?>
 
@@ -12,10 +13,10 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <p class="tl-page-subtitle"><?= \Tracelabs\Core\View::escape($roleProfile['mission']) ?></p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <button type="button" id="startOnboardingBtn" class="btn btn-outline-secondary">Help &amp; Tour</button>
-        <a href="/investigations/create" class="btn btn-primary">
+        <?php if (!$readOnly): ?><button type="button" id="startOnboardingBtn" class="btn btn-outline-secondary">Help &amp; Tour</button><?php endif; ?>
+        <?php if (!$readOnly): ?><a href="/investigations/create" class="btn btn-primary">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> New Investigation
-        </a>
+        </a><?php endif; ?>
     </div>
 </div>
 
@@ -96,9 +97,9 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <p class="text-secondary small mx-auto mb-4" style="max-width: 440px;">
             Initialize a workspace to ingest log files, reconstruct timelines, map entity relationships, and triage anomalies.
         </p>
-        <a href="/investigations/create" class="btn btn-primary">
+        <?php if (!$readOnly): ?><a href="/investigations/create" class="btn btn-primary">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Initialize First Workspace
-        </a>
+        </a><?php endif; ?>
     </div>
 <?php else: ?>
     <div class="row g-3 tl-stagger">
@@ -166,6 +167,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
     </div>
 <?php endif; ?>
 
+<?php if (!$readOnly): ?>
 <dialog id="onboardingPopover" class="card p-4" style="width:min(90vw, 32rem); color:var(--bs-body-color); background:var(--bs-body-bg);" aria-labelledby="onboardingTitle">
     <p class="small font-mono text-secondary" id="onboardingProgress" aria-live="polite">Step 1 of 7</p>
     <h2 class="h5" id="onboardingTitle">Welcome</h2>
@@ -225,3 +227,5 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
     dialog.addEventListener('close',()=>launch.focus());
 })();
 </script>
+
+<?php endif; ?>

@@ -15,7 +15,7 @@
 
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-4 anim-hero-cta">
                     <?php if (isset($_SESSION['user_id'])): ?>
-                        <a href="/investigations" class="btn btn-primary px-4">
+                        <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-primary px-4">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Investigation Desk
                         </a>
                     <?php else: ?>
@@ -230,7 +230,7 @@
         </p>
         <div class="d-flex justify-content-center gap-2 flex-wrap">
             <?php if (isset($_SESSION['user_id'])): ?>
-                <a href="/investigations" class="btn btn-primary px-4">
+                <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-primary px-4">
                     <i class="bi bi-folder2-open" aria-hidden="true"></i> Open Investigation Desk
                 </a>
             <?php else: ?>

@@ -8,7 +8,7 @@
             <?= \Tracelabs\Core\View::escape($message ?? 'You do not have permission to access this investigation workspace.') ?>
         </p>
         <div class="d-flex justify-content-center gap-2">
-            <a href="/investigations" class="btn btn-primary">Return to Desk</a>
+            <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-primary">Return to Desk</a>
             <a href="/" class="btn btn-outline-secondary">Home</a>
         </div>
     </div>

@@ -60,7 +60,8 @@ test.describe('TraceLabs Security, Auth, Onboarding, Desk & UI Suite', () => {
     await page.fill('input[name="email"]', 'analyst@tracelab.local');
     await page.fill('input[name="password"]', 'tracelab2026');
     await page.click('form[action="/login"] button[type="submit"]');
-    await page.waitForURL('**/investigations**');
+    await page.waitForURL('**/desk/examiner');
+    await page.goto('/investigations');
 
     // Open onboarding tour via Help & Tour button and verify Step 1 of 7
     await page.click('#startOnboardingBtn');

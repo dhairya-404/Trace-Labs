@@ -71,7 +71,7 @@
                             <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
                         </button>
                         <?php if (isset($_SESSION['user_id'])): ?>
-                            <a href="/investigations" class="btn btn-primary btn-sm tl-nav-cta-pill">
+                            <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-primary btn-sm tl-nav-cta-pill">
                                 <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Desk
                             </a>
                             <form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-sm tl-glass-pill px-3">Sign Out</button></form>
@@ -136,7 +136,7 @@
                     <h6 class="text-light small fw-semibold text-uppercase mb-2">Access</h6>
                     <ul class="list-unstyled small text-secondary d-flex flex-column gap-1 mb-0">
                         <?php if (isset($_SESSION['user_id'])): ?>
-                            <li><a href="/investigations" class="text-secondary text-decoration-none">Investigation Desk</a></li>
+                            <li><a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="text-secondary text-decoration-none">Investigation Desk</a></li>
                             <li><form method="post" action="/logout" class="d-inline"><?= \Tracelabs\Core\Security::csrfField() ?><button type="submit" class="btn btn-link p-0 text-secondary text-decoration-none">Sign Out</button></form></li>
                         <?php else: ?>
                             <li><a href="/login" class="text-secondary text-decoration-none">Analyst Sign In</a></li>

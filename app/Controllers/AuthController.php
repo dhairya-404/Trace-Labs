@@ -9,6 +9,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
+use Tracelabs\Services\RoleProfile;
 
 class AuthController extends Controller
 {
@@ -17,7 +18,7 @@ class AuthController extends Controller
         Security::ensureSession();
 
         if (isset($_SESSION['user_id'])) {
-            $this->redirect('/investigations');
+            $this->redirect(RoleProfile::home($_SESSION['user_role'] ?? null));
             return;
         }
 
@@ -42,7 +43,7 @@ class AuthController extends Controller
         Security::ensureSession();
 
         if (isset($_SESSION['user_id'])) {
-            $this->redirect('/investigations');
+            $this->redirect(RoleProfile::home($_SESSION['user_role'] ?? null));
             return;
         }
 
@@ -102,7 +103,7 @@ class AuthController extends Controller
 
             Investigation::ensurePersonalDeskForUser((int)$user['id'], (string)$user['name']);
 
-            $target = Security::isSafeRedirectPath($next) ? $next : '/investigations';
+            $target = Security::isSafeRedirectPath($next) ? $next : RoleProfile::home($user['role']);
             $this->redirect($target);
             return;
         }
@@ -153,7 +154,8 @@ class AuthController extends Controller
             'Lead Examiner',
             'Incident Responder',
             'Threat Intel Analyst',
-            'Faculty Evaluator'
+            'Faculty Evaluator',
+            'Legal Auditor'
         ];
         if (!in_array($role, $allowedRoles, true)) {
             $role = 'Investigator';
@@ -215,7 +217,8 @@ class AuthController extends Controller
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             Security::syncSessionCookie();
 
-            $this->redirect("/investigations/{$deskId}/import?welcome=1");
+            $home = RoleProfile::home($role);
+            $this->redirect($home === '/investigations' ? "/investigations/{$deskId}/import?welcome=1" : $home);
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();

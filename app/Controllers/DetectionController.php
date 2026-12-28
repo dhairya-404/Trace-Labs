@@ -46,6 +46,9 @@ class DetectionController extends Controller
         if (!$investigation) {
             return;
         }
+        if (!$this->requireCaseWriter()) {
+            return;
+        }
         if (!$this->requireCsrf($request)) {
             return;
         }

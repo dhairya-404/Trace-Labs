@@ -71,7 +71,7 @@ test.describe('mentor demo regression', () => {
     await page.goto('/register');
     await page.locator('#reg_name').fill('QA synthetic user');
     await page.locator('#reg_email').fill(email);
-    await page.locator('#reg_role').selectOption('Lead Examiner');
+    await page.locator('#reg_role').selectOption('Investigator');
     await page.locator('#reg_password').fill(password);
     await page.locator('#reg_password_confirm').fill(password);
     await page.locator('form[action="/register"] button[type=submit]').click();
@@ -110,7 +110,7 @@ test.describe('mentor demo regression', () => {
     await page.goto('/register');
     await page.locator('#reg_name').fill('QA synthetic user');
     await page.locator('#reg_email').fill(email);
-    await page.locator('#reg_role').selectOption('Lead Examiner');
+    await page.locator('#reg_role').selectOption('Investigator');
     await page.locator('#reg_password').fill(password);
     await page.locator('#reg_password_confirm').fill(password);
     await page.locator('form[action="/register"] button[type=submit]').click();

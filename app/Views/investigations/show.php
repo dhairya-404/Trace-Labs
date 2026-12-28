@@ -31,7 +31,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
     </div>
     <div class="d-flex gap-2 flex-wrap">
         <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-file-earmark-plus" aria-hidden="true"></i> Ingest Logs
+            <i class="bi bi-file-earmark-plus" aria-hidden="true"></i> <?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null)?'Evidence Manifest':'Ingest Logs' ?>
         </a>
         <a href="/investigations/<?= (int)$investigation['id'] ?>/timeline" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-clock-history" aria-hidden="true"></i> Swimlanes

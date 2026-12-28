@@ -10,12 +10,14 @@
         <a href="/investigations/<?= (int)$investigation['id'] ?>/timeline?focus=alerts" class="btn btn-outline-danger btn-sm font-mono">
             <i class="bi bi-clock-history" aria-hidden="true"></i> View on Timeline (<?= count(array_unique(array_column($findings, 'event_id'))) ?>)
         </a>
+        <?php if (!\Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null)): ?>
         <form action="/investigations/<?= (int)$investigation['id'] ?>/detections/rerun" method="POST">
             <?= \Tracelabs\Core\Security::csrfField() ?>
             <button type="submit" class="btn btn-outline-secondary btn-sm font-mono">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Re-Run Pipeline
             </button>
         </form>
+        <?php endif; ?>
         <a href="/investigations/<?= (int)$investigation['id'] ?>/report" class="btn btn-primary btn-sm font-mono">
             <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Final Report
         </a>

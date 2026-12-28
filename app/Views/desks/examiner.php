@@ -1,90 +1,41 @@
-<div class="tl-page-header">
-    <div>
-        <span class="tl-eyebrow"><i class="bi bi-shield-shaded" aria-hidden="true"></i> Lead Examiner &bull; Command &amp; Provenance Desk</span>
-        <h1 class="tl-page-title">Evidence Custody &amp; Case Command</h1>
-        <p class="tl-page-subtitle">Oversee multi-source evidence intake, verify SHA-256 chain of custody, and review incoming investigations when authorized.</p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
-        <a href="/inquiries" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-inbox" aria-hidden="true"></i> Intake Queue (<?= (int)($inquiryCounts['NEW'] ?? 0) ?> New)
-        </a>
-        <?php endif; ?>
-        <a href="/investigations/create" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i> New Investigation
-        </a>
-    </div>
+<?php
+$e=static fn($v)=>\Tracelabs\Core\View::escape((string)$v);
+$reviewed=count(array_filter($investigations,fn($c)=>($c['review']['state']??'')==='REVIEWED' && !$c['stale']));
+$kind='examiner';
+?>
+<div class="role-workspace role-examiner" data-role-workspace="examiner">
+<section class="role-hero">
+    <div><span class="role-kicker"><i class="bi bi-shield-shaded"></i> LEAD EXAMINER / 01</span>
+    <h1>Case command</h1><p>Review the evidence ledger, assess case readiness, and record a decision for the current evidence and analysis version.</p></div>
+    <div class="role-hero-actions"><a class="btn btn-primary" href="/investigations/create">New investigation</a>
+    <?php if (\Tracelabs\Models\User::canAccessIntake((int)$_SESSION['user_id'])): ?><a class="btn btn-outline-secondary" href="/inquiries">Authorized intake · <?= (int)($inquiryCounts['NEW']??0) ?> new</a><?php endif; ?></div>
+</section>
+<?php if (($_GET['saved']??'')==='1'): ?><p class="alert alert-success" role="status">Case review saved.</p><?php endif; ?>
+<div class="role-metrics">
+    <div><span>Owned cases</span><strong><?= count($investigations) ?></strong></div>
+    <div><span>Reviewed, current</span><strong><?= $reviewed ?></strong></div>
+    <div><span>Awaiting review</span><strong><?= count($investigations)-$reviewed ?></strong></div>
+    <div><span>Evidence artifacts</span><strong><?= array_sum(array_column($investigations,'file_count')) ?></strong></div>
 </div>
-
-<div class="row g-3 mb-4 tl-stagger">
-    <div class="col-6 col-md-3">
-        <div class="metric-tile">
-            <div class="metric-label">Active Cases</div>
-            <div class="metric-value" data-count="<?= count($investigations) ?>"><?= count($investigations) ?></div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="metric-tile">
-            <div class="metric-label">Hashed Artifacts</div>
-            <div class="metric-value text-info" data-count="<?= count($files) ?>"><?= count($files) ?></div>
-        </div>
-    </div>
-    <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
-    <div class="col-6 col-md-3">
-        <div class="metric-tile">
-            <div class="metric-label">New Inquiries</div>
-            <div class="metric-value text-warning" data-count="<?= (int)($inquiryCounts['NEW'] ?? 0) ?>"><?= (int)($inquiryCounts['NEW'] ?? 0) ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
-    <div class="col-6 col-md-3">
-        <div class="metric-tile">
-            <div class="metric-label">Custody Standard</div>
-            <div class="metric-value text-success fs-5">SHA-256</div>
-        </div>
-    </div>
+<div class="role-split">
+<section class="role-panel"><header><h2>Case review board</h2><span class="tl-badge">Personal reviews</span></header>
+<p class="small text-secondary">Review decisions do not certify evidence or grant access to other users. New evidence or a pipeline rerun makes an existing review stale.</p>
+<?php foreach($investigations as $c): $caseId=(int)$c['id']; $subjectId=$caseId; $record=$c['review']; $snapshot=$c['snapshot']; ?>
+<article class="role-case">
+    <div class="d-flex justify-content-between flex-wrap gap-2"><h3><?= $e($c['title']) ?></h3>
+    <span class="tl-badge <?= !$c['stale'] && ($record['state']??'')==='REVIEWED'?'tl-badge-success':'tl-badge-warning' ?>"><?= $c['stale']?'Review stale':$e(\Tracelabs\Services\RoleWorkflow::OPTIONS['examiner'][$record['state']??'NEEDS_REVIEW']) ?></span></div>
+    <p class="small text-secondary"><?= (int)$c['file_count'] ?> files · <?= (int)$c['event_count'] ?> events · <?= (int)$c['finding_count'] ?> findings</p>
+    <div class="d-flex gap-2 flex-wrap mb-2"><a class="btn btn-sm btn-outline-secondary" href="/investigations/<?= $caseId ?>/import">Evidence intake</a><a class="btn btn-sm btn-outline-secondary" href="/investigations/<?= $caseId ?>/detections">Review detections</a><a class="btn btn-sm btn-outline-secondary" href="/investigations/<?= $caseId ?>/report">Dossier</a></div>
+    <?php if ($record): ?><p class="role-note"><?= $e($record['note']) ?><small class="d-block text-secondary">Review #<?= (int)$record['revision'] ?> · <?= $e($record['created_at']) ?></small></p><?php endif; ?>
+    <?php require __DIR__.'/_record.php'; ?>
+</article>
+<?php endforeach; ?>
+<?php if (!$investigations): ?><p class="text-secondary">Create your first case to begin a review.</p><?php endif; ?>
+</section>
+<aside class="role-panel"><header><h2>Evidence ledger</h2><i class="bi bi-fingerprint"></i></header>
+<p class="small text-secondary">Latest 100 owned artifacts. Digests describe uploaded bytes, not origin or authenticity.</p>
+<?php foreach ($files as $f): ?><div class="role-ledger"><strong><?= $e($f['filename']) ?></strong><small class="d-block text-secondary"><?= $e($f['investigation_title']) ?> · <?= (int)$f['raw_event_count'] ?> records</small><code class="d-block text-break"><?= $e($f['sha256_hash']) ?></code><a class="small" href="/investigations/<?= (int)$f['investigation_id'] ?>/import">Open manifest</a></div><?php endforeach; ?>
+<?php if (!$files): ?><div class="role-empty"><i class="bi bi-file-earmark-lock"></i><p>No evidence yet. Import an artifact into your case to populate its ledger.</p></div><?php endif; ?>
+</aside>
 </div>
-
-<div class="card overflow-hidden">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="h6 fw-semibold mb-0">Recent Cryptographic Intake Ledger</h2>
-        <a href="/investigations" class="small text-decoration-none tl-arrow-link">All Workspaces <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-    </div>
-    <div class="card-body p-0">
-        <?php if (empty($files)): ?>
-            <div class="state-panel m-3">
-                <p class="text-secondary small mb-2">No evidence artifacts hashed yet.</p>
-                <a href="/investigations" class="btn btn-sm btn-primary">Open Workspaces</a>
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-minimal align-middle">
-                    <thead>
-                        <tr>
-                            <th>Investigation</th>
-                            <th>Artifact</th>
-                            <th>Format</th>
-                            <th>SHA-256 Fingerprint</th>
-                            <th>Events</th>
-                            <th class="text-end">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="font-mono small">
-                        <?php foreach ($files as $f): ?>
-                            <tr>
-                                <td class="fw-semibold"><?= \Tracelabs\Core\View::escape($f['investigation_title']) ?></td>
-                                <td><?= \Tracelabs\Core\View::escape($f['filename']) ?></td>
-                                <td><span class="tl-badge"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></span></td>
-                                <td><code class="text-info"><?= \Tracelabs\Core\View::escape(substr($f['sha256_hash'], 0, 24)) ?>...</code></td>
-                                <td><?= number_format((int)$f['raw_event_count']) ?></td>
-                                <td class="text-end">
-                                    <a href="/investigations/<?= (int)$f['investigation_id'] ?>/import" class="btn btn-xs btn-outline-secondary">Manifest</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
 </div>

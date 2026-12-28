@@ -1,3 +1,10 @@
+<?php if (\Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null)): ?>
+<div class="tl-page-header"><div><span class="tl-eyebrow">Read-only evidence review</span><h1 class="tl-page-title">Evidence manifest</h1><p class="tl-page-subtitle">Stored fingerprints for this owned case. Evidence ingestion is not permitted for this role.</p></div></div>
+<div class="role-panel">
+<?php foreach ($files as $f): ?><article class="role-ledger"><strong><?= \Tracelabs\Core\View::escape($f['filename']) ?></strong><p class="small text-secondary"><?= (int)$f['raw_event_count'] ?> records · <?= \Tracelabs\Core\View::escape($f['uploaded_at']) ?></p><code class="d-block text-break"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></article><?php endforeach; ?>
+<?php if (!$files): ?><p class="text-secondary">No evidence artifacts in this case.</p><?php endif; ?>
+</div>
+<?php return; endif; ?>
 <?php if (!empty($welcome)): ?>
     <div class="tl-callout tl-callout-info justify-content-between align-items-center flex-wrap mb-4" role="status">
         <div class="d-flex align-items-center gap-3">

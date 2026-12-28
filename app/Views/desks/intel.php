@@ -1,74 +1,25 @@
-<div class="tl-page-header">
-    <div>
-        <span class="tl-eyebrow"><i class="bi bi-diagram-3-fill text-info" aria-hidden="true"></i> Threat Intel Analyst &bull; Entity Graph Lab</span>
-        <h1 class="tl-page-title">Entity Pivot &amp; Infrastructure Map</h1>
-        <p class="tl-page-subtitle">Pivot across attacker IPs, compromised accounts, and endpoints extracted from normalized activity logs.</p>
-    </div>
-    <a href="/investigations" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-folder2-open" aria-hidden="true"></i> All Workspaces
-    </a>
-</div>
-
-<div class="row g-3 mb-4 tl-stagger">
-    <div class="col-4">
-        <div class="metric-tile">
-            <div class="metric-label">Network IPs</div>
-            <div class="metric-value text-suspicious" data-count="<?= (int)$ipCount ?>"><?= (int)$ipCount ?></div>
-        </div>
-    </div>
-    <div class="col-4">
-        <div class="metric-tile">
-            <div class="metric-label">Accounts</div>
-            <div class="metric-value text-info" data-count="<?= (int)$accCount ?>"><?= (int)$accCount ?></div>
-        </div>
-    </div>
-    <div class="col-4">
-        <div class="metric-tile">
-            <div class="metric-label">Endpoints</div>
-            <div class="metric-value text-success" data-count="<?= (int)$devCount ?>"><?= (int)$devCount ?></div>
-        </div>
-    </div>
-</div>
-
-<div class="card overflow-hidden">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="h6 fw-semibold mb-0">High-Frequency Correlated Entities</h2>
-        <span class="tl-badge tl-badge-info"><?= count($entities) ?> Entities</span>
-    </div>
-    <div class="card-body p-0">
-        <?php if (empty($entities)): ?>
-            <div class="state-panel m-3">
-                <p class="text-secondary small mb-0">No entities mapped yet. Ingest a log file to build topology.</p>
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-minimal align-middle">
-                    <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Identifier</th>
-                            <th>Events</th>
-                            <th>First Seen</th>
-                            <th>Last Seen</th>
-                            <th class="text-end">Pivot</th>
-                        </tr>
-                    </thead>
-                    <tbody class="font-mono small">
-                        <?php foreach ($entities as $en): ?>
-                            <tr>
-                                <td><span class="tl-badge"><?= strtoupper(\Tracelabs\Core\View::escape($en['type'])) ?></span></td>
-                                <td class="fw-semibold"><?= \Tracelabs\Core\View::escape($en['value']) ?></td>
-                                <td class="text-info"><?= number_format((int)$en['event_count']) ?></td>
-                                <td class="text-muted"><?= \Tracelabs\Core\View::escape($en['first_seen']) ?></td>
-                                <td class="text-muted"><?= \Tracelabs\Core\View::escape($en['last_seen']) ?></td>
-                                <td class="text-end">
-                                    <a href="/investigations/<?= (int)$en['investigation_id'] ?>/graph" class="btn btn-xs btn-primary">Graph</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
-</div>
+<?php $e=static fn($v)=>\Tracelabs\Core\View::escape((string)$v); $kind='intel'; ?>
+<div class="role-workspace role-intel" data-role-workspace="intel">
+<section class="role-hero"><div><span class="role-kicker"><i class="bi bi-diagram-3-fill"></i> THREAT INTELLIGENCE ANALYST / 03</span><h1>Intelligence lab</h1><p>Search observed entities, pivot to their case graph, and maintain a watchlist with analyst context. Observed entities are not confirmed indicators of compromise.</p></div><div class="role-hero-actions"><a class="btn btn-primary" href="/desk/intel?watch=1">My watchlist</a><a class="btn btn-outline-secondary" href="/investigations">Cases &amp; evidence</a></div></section>
+<?php if (($_GET['saved']??'')==='1'): ?><p class="alert alert-success" role="status">Entity decision saved.</p><?php endif; ?>
+<div class="role-metrics"><?php foreach (['ip'=>'IP addresses','account'=>'Accounts','device'=>'Devices'] as $k=>$label): ?><a class="role-metric-link <?= $type===$k?'selected':'' ?>" href="/desk/intel?type=<?= $k ?>"><span><?= $label ?></span><strong><?= (int)($counts[$k]??0) ?></strong></a><?php endforeach; ?><div><span>View</span><strong class="fs-5"><?= $watch?'Watchlist':'All entities' ?></strong></div></div>
+<section class="role-panel"><header><h2><?= $watch?'Personal watchlist':'Entity explorer' ?></h2><span class="tl-badge"><?= count($entities) ?> shown</span></header>
+<form method="get" action="/desk/intel" class="role-filters mb-3">
+    <label class="form-label small">Search identifier<input class="form-control" type="search" name="q" value="<?= $e($query) ?>" maxlength="128" placeholder="IP, account, device"></label>
+    <label class="form-label small">Entity type<select name="type" class="form-select"><?php foreach(['ALL'=>'All types','ip'=>'IP address','account'=>'Account','device'=>'Device'] as $k=>$v): ?><option value="<?= $k ?>" <?= $type===$k?'selected':'' ?>><?= $v ?></option><?php endforeach; ?></select></label>
+    <label class="form-check mb-2"><input type="checkbox" name="watch" value="1" class="form-check-input" <?= $watch?'checked':'' ?>> Watchlist only</label>
+    <button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-secondary" href="/desk/intel">Reset</a>
+</form>
+<p class="small text-secondary">Up to 100 matching entities in owned cases, sorted by observed events.</p>
+<div class="role-entity-grid">
+<?php foreach($entities as $en): $caseId=(int)$en['investigation_id']; $subjectId=(int)$en['id']; $record=$records[$subjectId]??null; ?>
+<article class="role-entity">
+    <div class="d-flex justify-content-between gap-2"><span class="tl-badge"><?= $e(strtoupper($en['type'])) ?></span><span class="small text-secondary"><?= (int)$en['event_count'] ?> events</span></div>
+    <h3 class="text-break font-mono"><?= $e($en['value']) ?></h3><p class="small text-secondary"><?= $e($en['investigation_title']) ?><br>First <?= $e($en['first_seen']) ?><br>Last <?= $e($en['last_seen']) ?> UTC</p>
+    <a class="btn btn-sm btn-outline-secondary mb-2" href="/investigations/<?= $caseId ?>/graph">Open relationship graph</a>
+    <?php if ($record): ?><p class="role-note"><strong><?= $e(\Tracelabs\Services\RoleWorkflow::OPTIONS['intel'][$record['state']]) ?></strong><br><?= $e($record['note']) ?><small class="d-block text-secondary">Decision #<?= (int)$record['revision'] ?></small></p><?php endif; ?>
+    <?php require __DIR__.'/_record.php'; ?>
+</article>
+<?php endforeach; ?>
+</div><?php if (!$entities): ?><div class="role-empty"><i class="bi bi-diagram-3"></i><p>No matching entities. Import a log into an owned case or change your filters.</p></div><?php endif; ?>
+</section></div>
