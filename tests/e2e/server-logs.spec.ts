@@ -102,8 +102,10 @@ test('uploaded SSH group drills into individual records across viewport sizes', 
 2026-12-18T02:10:10Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2
 2026-12-18T02:10:20Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2
 2026-12-18T02:10:30Z demo-ssh sshd[42]: Accepted publickey for demoops from 198.51.100.12 port 55000 ssh2`;
+  const longFilename = 'ssh-' + 'unbroken'.repeat(28) + '.log';
+  const digest = createHash('sha256').update(burst).digest('hex');
   await page.locator('#log_file').setInputFiles([
-    {name:'burst.log', mimeType:'text/plain', buffer:Buffer.from(burst)},
+    {name:longFilename, mimeType:'text/plain', buffer:Buffer.from(burst)},
     {name:'service.csv', mimeType:'text/csv', buffer:Buffer.from('timestamp,account,action\n2026-12-18T11:00:00Z,qa,service_restart')}
   ]);
   await page.waitForURL('**/timeline?imported=*');
@@ -118,7 +120,38 @@ test('uploaded SSH group drills into individual records across viewport sizes', 
     await expect(page.locator('#context')).toContainText('3 failed');
     await chart.locator('.success').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#eventModalBody')).toContainText('burst.log');
+    const fileCard=page.locator('[data-provenance-field="filename"]');
+    const hashCard=page.locator('[data-provenance-field="sha256"]');
+    await expect(fileCard.locator('strong')).toHaveText(longFilename);
+    await expect(hashCard.locator('code')).toHaveText(digest);
+    await expect(page.locator('#eventModal.show')).toBeFocused();
+    // The timeline groups differently on the narrowest view. Resize while the
+    // same inspector is open to verify the provenance cards at 320px too.
+    for (const checkWidth of width===390?[390,320]:[width]) {
+      await page.setViewportSize({width:checkWidth,height:850});
+      // Check actual text line rectangles: a block box alone can conceal overflowing text.
+      for (const [card, selector] of [[fileCard,'strong'],[hashCard,'code']] as const) {
+        await expect.poll(()=>card.evaluate((el,sel)=>{
+          const value=el.querySelector(sel)!;
+          const range=document.createRange();
+          range.selectNodeContents(value);
+          const bounds=el.getBoundingClientRect();
+          const lines=Array.from(range.getClientRects());
+          return lines.length>=(sel==='strong'?2:1) && lines.every(rect=>rect.left>=bounds.left-1 && rect.right<=bounds.right+1 && rect.top>=bounds.top-1 && rect.bottom<=bounds.bottom+1) &&
+            el.scrollWidth<=el.clientWidth+1;
+        },selector), {message:`Full ${selector} value wraps inside its card at ${checkWidth}px`}).toBe(true);
+      }
+      const fileBounds=(await fileCard.boundingBox())!;
+      const hashBounds=(await hashCard.boundingBox())!;
+      if(checkWidth>=768){
+        expect(fileBounds.x+fileBounds.width).toBeLessThanOrEqual(hashBounds.x+1);
+        expect(Math.abs(fileBounds.height-hashBounds.height)).toBeLessThanOrEqual(1);
+      } else {
+        expect(fileBounds.y+fileBounds.height).toBeLessThanOrEqual(hashBounds.y+1);
+      }
+      await page.locator('#eventModal').screenshot({path:test.info().outputPath(`event-provenance-${checkWidth}.png`)});
+    }
+    await page.setViewportSize({width,height:850});
     await expect(page.locator('#eventModalBody')).toContainText('line #4');
     await expect(page.locator('#eventModal.show')).toBeFocused();
     await page.keyboard.press('Escape');

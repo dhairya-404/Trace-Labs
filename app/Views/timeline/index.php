@@ -575,16 +575,16 @@ function openEventModal(eventId) {
             body.innerHTML = `
                 ${anomalyHtml}
                 <div class="row g-3 mb-3" style="font-family: var(--font-mono); font-size: var(--text-sm);">
-                    <div class="col-md-6">
-                        <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
+                    <div class="col-md-6" style="min-width: 0;">
+                        <div data-provenance-field="filename" style="height: 100%; min-width: 0; padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
                             <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">Origin log file</span>
-                            <strong style="color: var(--signal-info);">${escapeHtml(ev.filename)}</strong>
+                            <strong style="display: block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; color: var(--signal-info);">${escapeHtml(ev.filename)}</strong>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div style="padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
+                    <div class="col-md-6" style="min-width: 0;">
+                        <div data-provenance-field="sha256" style="height: 100%; min-width: 0; padding: 10px 12px; background: var(--bg-paper); border: 1px solid var(--rule-hairline); border-radius: 2px;">
                             <span style="display: block; font-size: var(--text-xs); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px;">SHA-256 fingerprint</span>
-                            <code style="font-size: var(--text-xs); word-break: break-all;">${escapeHtml(ev.sha256_hash)}</code>
+                            <code style="display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: normal; font-size: var(--text-xs);">${escapeHtml(ev.sha256_hash)}</code>
                         </div>
                     </div>
                 </div>
