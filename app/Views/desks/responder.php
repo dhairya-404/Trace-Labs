@@ -1,6 +1,7 @@
 <?php $e=static fn($v)=>\Tracelabs\Core\View::escape((string)$v); $kind='responder'; ?>
 <div class="role-workspace role-responder" data-role-workspace="responder">
 <section class="role-hero"><div><span class="role-kicker"><i class="bi bi-lightning-charge-fill"></i> INCIDENT RESPONDER / 02</span><h1>Incident triage</h1><p>Prioritize alerts, inspect their source events, and record a reasoned disposition. TraceLabs does not execute containment actions.</p></div><div class="role-hero-actions"><a class="btn btn-primary" href="/investigations#assigned-dockets">Assigned dockets (<?= (int)$assignedDocketCount ?>) &amp; cases</a></div></section>
+<?php require __DIR__.'/_scope.php'; ?>
 <?php if (($_GET['saved']??'')==='1'): ?><p class="alert alert-success" role="status">Triage decision saved.</p><?php endif; ?>
 <div class="role-metrics">
 <?php foreach (['CRITICAL','HIGH','MEDIUM','LOW'] as $s): ?><a class="role-metric-link <?= $filter===$s?'selected':'' ?>" href="/desk/responder?severity=<?= $s ?>"><span><?= $s ?></span><strong><?= (int)($counts[$s]??0) ?></strong></a><?php endforeach; ?>

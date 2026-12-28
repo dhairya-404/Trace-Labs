@@ -293,15 +293,18 @@ Start the local app on port 8080 with those test-only environment variables, ins
 
 ## Role-specific workspaces
 
-The role selected at sign-up controls the user's personal workflow, not access to another person's cases or privileged client intake. Sign-in and sign-up now lead to the corresponding desk:
+New users select exactly four operational roles. Each has its own workspace and an explicit capability/limit panel. The role controls the personal workflow, not access to another person’s cases or privileged client intake. Lead Examiner is the senior case-review workflow; only separately approved lead or administrator accounts can dispatch client inquiries. The three officer roles are parallel specialties. Sign-in and sign-up lead to the corresponding desk:
 
 - **Investigator:** existing ingestion, timeline, entity graph, detection and report workflow.
 - **Lead Examiner** (`/desk/examiner`): owned case review board, recorded reason and review status, evidence ledger. Each review is bound to the current manifest and analysis-run snapshot. New evidence or a rerun makes the previous review stale. A review is not a legal certification.
 - **Incident Responder** (`/desk/responder`): severity-filtered current findings, analyst disposition and notes tied to the finding ID. The desk records triage; it never executes containment or blocks network traffic. Reruns retain historical decisions but do not carry them onto new findings.
 - **Threat Intel Analyst** (`/desk/intel`): searchable entity catalog, graph pivots, persistent personal watchlist with reasons. An observed entity is not automatically a malicious IOC.
+
+Legacy, read-only profiles (not offered during registration; all prior data and permissions preserved):
+
 - **Faculty Evaluator** (`/desk/faculty`): read-only case reports plus a bundled synthetic authentication exercise and three-question reasoning assessment. The exercise score is not an ML evaluation metric.
 - **Legal Auditor** (`/desk/auditor`): read-only case dossiers and SHA-256 digest comparison against owned evidence or a bundled synthetic practice file. A matching digest does not prove authenticity or admissibility.
 
-The new workflow records are additive and separate from evidence data. Revision histories are retained in `role_workflow_records`; the desks show the latest version. Unauthorized role actions, cross-case requests, stale examiner decisions, missing CSRF tokens, invalid input and review-only evidence writes are rejected server-side. Public role choices never grant access to the confidential intake desk. Faculty and auditor accounts are not assignable to inbound investigation dockets because they cannot ingest evidence. Team sharing and verified external reviewer access are not enabled by this change; all case access remains owner-scoped. Exercise data is synthetic.
+The new workflow records are additive and separate from evidence data. Revision histories are retained in `role_workflow_records`; the desks show the latest version. Unauthorized role actions, cross-case requests, stale examiner decisions, missing CSRF tokens, invalid input and review-only evidence writes are rejected server-side. Public role choices never grant access to the confidential intake desk. Faculty and auditor legacy accounts remain read-only and are not assignable to inbound investigation dockets. Registration rejects retired or unknown roles, including Administrator. Team sharing and verified external reviewer access are not enabled by this change; all case access remains owner-scoped. Exercise data is synthetic.
 
 Rehearse migrations using a disposable snapshot before deploying, configure isolated preview storage, and run the existing HTTP suites (SQLite and PostgreSQL) and Playwright suite. The migration checks for its own table separately from the existing analysis schema, preserving prior case and scoring rows.

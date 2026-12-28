@@ -13,7 +13,7 @@ const roles = [
 for (const [role,desk,heading] of roles) {
   test(`${role}: distinct workspace, real role action, and mobile layout`, async ({page}) => {
     // Reuse explicit local-only demo identities for the two review-only roles.
-    // All six sign-up routes are covered in test_http.py. This keeps the browser
+    // Four public sign-up routes and legacy sign-in are covered in test_http.py. This keeps the browser
     // suite within the real 8-per-five-minutes registration limit.
     const demo=desk==='faculty'?['m.director@mi6.gov','Directorate@MI6#2026']:desk==='auditor'?['auditor@tracelab.local','auditor2026']:null;
     const [email,password]=demo??[randomUUID()+'@example.test','QA-'+randomUUID()];
@@ -35,6 +35,13 @@ for (const [role,desk,heading] of roles) {
     await page.waitForURL('**/desk/'+desk);
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
     await expect(page.locator('[data-role-workspace="'+desk+'"]')).toBeVisible();
+    if (!demo) {
+      const scope=page.locator('[data-role-scope="'+role+'"]');
+      await expect(scope).toBeVisible();
+      await expect(scope.getByRole('heading',{name:'What you can do'})).toBeVisible();
+      await expect(scope.getByRole('heading',{name:'What you cannot do'})).toBeVisible();
+      await expect(scope).toContainText('no dispatch authority');
+    }
     for (const width of [1440,390]) {
       await page.setViewportSize({width,height:900});
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
@@ -97,3 +104,15 @@ for (const [role,desk,heading] of roles) {
     expect(errors).toEqual([]);
   });
 }
+
+
+test('Registration offers exactly four operational roles and explains their hierarchy', async ({page}) => {
+  await page.goto('/register');
+  await expect(page.locator('#reg_role option')).toHaveCount(4);
+  expect(await page.locator('#reg_role option').allTextContents()).toEqual(['Investigator','Lead Examiner','Incident Responder','Threat Intel Analyst']);
+  await page.locator('#roleGuide summary').click();
+  await expect(page.locator('#roleGuide')).toContainText('Senior reviewer');
+  await expect(page.locator('#roleGuide')).toContainText('Administrator is a separate permission');
+  await page.setViewportSize({width:320,height:740});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

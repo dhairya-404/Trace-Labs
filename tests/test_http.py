@@ -81,15 +81,25 @@ class TestLocalHTTP(unittest.TestCase):
             cls.passwords.append(pw)
             if i == 0:
                 cls.first_password = pw
-            r = c.post("/register", data=dict(
-                name="Synthetic Twin", email=f"role{i}@example.test", role=role,
-                password=pw, password_confirm=pw, csrf_token=token(c, "/register")))
-            if r.status_code != 302:
-                raise AssertionError(f"Registration failed for {role}: {r.status_code}")
-            if i == 0:
-                assert r.headers["location"].startswith("/investigations/")
+            if i < 4:
+                r = c.post("/register", data=dict(
+                    name="Synthetic Twin", email=f"role{i}@example.test", role=role,
+                    password=pw, password_confirm=pw, csrf_token=token(c, "/register")))
+                if r.status_code != 302:
+                    raise AssertionError(f"Registration failed for {role}: {r.status_code}")
+                if i == 0:
+                    assert r.headers["location"].startswith("/investigations/")
+                else:
+                    assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
             else:
-                assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
+                # Legacy reviewers remain supported, but cannot be registered anew.
+                code = r"require 'tests/bootstrap.php'; \Tracelabs\Models\User::create(json_decode(stream_get_contents(STDIN),true));"
+                import json
+                subprocess.run(["php","-r",code],cwd=ROOT,env=cls.env,check=True,
+                    input=json.dumps(dict(name="Legacy Synthetic Reviewer",email=f"role{i}@example.test",role=role,password=pw)),
+                    text=True,capture_output=True)
+                r=c.post("/login",data=dict(email=f"role{i}@example.test",password=pw,csrf_token=token(c,"/login")))
+                assert r.status_code==302 and r.headers["location"]==HOMES[i], role
             ws = c.get("/investigations")
             assert ws.status_code == 200
             matches = re.findall(r'href="/investigations/(\d+)"', ws.text)
@@ -116,6 +126,13 @@ class TestLocalHTTP(unittest.TestCase):
                 self.assertEqual(c.get(desk).status_code, 200 if HOMES[i] == desk else 403, (ROLES[i],desk))
             self.assertEqual(c.get("/dashboard").headers["location"], HOMES[i])
             self.assertEqual(c.get("/login").headers["location"], HOMES[i])
+            if i < 4:
+                card = c.get(HOMES[i]).text
+                self.assertIn('data-role-scope="'+ROLES[i]+'"',card)
+                self.assertIn("What you can do",card)
+                self.assertIn("What you cannot do",card)
+                if i in (0,1): self.assertIn("separate staff authorization",card)
+                else: self.assertIn("no dispatch authority",card)
             for desk in ("examiner","responder","intel"):
                 self.assertEqual(c.post("/desk/"+desk+"/record",data={"csrf_token":token(c)}).status_code,
                                  422 if HOMES[i]=="/desk/"+desk else 403)
@@ -340,6 +357,11 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertEqual(c.get("/investigations").headers["cache-control"].find("no-store")>=0,True)
         with httpx.Client(base_url=self.base,trust_env=False) as anonymous:
             csrf=token(anonymous,"/register")
+            for retired in ("Faculty Evaluator","Legal Auditor"):
+                r=anonymous.post("/register",data=dict(name="Retired",email="retired@example.test",role=retired,
+                    password="Synthetic-password",password_confirm="Synthetic-password",csrf_token=csrf))
+                self.assertEqual(r.status_code,400)
+                self.assertIn("Choose one of the four operational roles",r.text)
             for pw in ["p"*73,"a"*12+"\x00"]:
                 r=anonymous.post("/register",data=dict(name="User",email="bad@example.test",password=pw,
                                                        password_confirm=pw,csrf_token=csrf))

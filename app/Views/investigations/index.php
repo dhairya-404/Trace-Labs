@@ -20,6 +20,8 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
     </div>
 </div>
 
+<?php if (($_SESSION['user_role'] ?? '') === 'Investigator') require __DIR__.'/../desks/_scope.php'; ?>
+
 <?php if (!empty($assignedInquiries)): ?>
 <section id="assigned-dockets" class="mb-4" aria-label="Assigned docket inbox">
     <div class="card overflow-hidden">

@@ -5,6 +5,57 @@ namespace Tracelabs\Services;
 
 class RoleProfile
 {
+    /** Public enrollment offers only the four active operational roles. */
+    public const PUBLIC_ROLES = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst'];
+
+    public static function isPublicRole(string $role): bool
+    {
+        return in_array($role, self::PUBLIC_ROLES, true);
+    }
+
+    /** The role UI describes existing, server-enforced workflow capabilities. */
+    public static function operationalScope(string $role, ?string $authority = null): array
+    {
+        $shared = 'Create and import into your own cases; use timelines, graphs, detections and reports.';
+        $privacy = 'Cannot open another user’s private evidence or treat a finding as proof of an attack.';
+        $dispatch = $authority
+            ? 'Access the confidential inquiry queue and dispatch only to approved, role-compatible officers through separate staff authorization.'
+            : 'No confidential client intake, case allocation or staff-permission management without separate authorization.';
+        $scopes = [
+            'Investigator' => [
+                'rank'=>'Operational officer', 'heading'=>'Reconstruct the evidence',
+                'summary'=>'General-purpose case investigator: organize logs, reconstruct activity and produce a traceable report.',
+                'can'=>[$shared, 'Inspect evidence provenance and SHA-256 fingerprints; follow events and entities.'],
+                'cannot'=>['Cannot record an examiner review, responder disposition or intel watchlist.', $privacy],
+            ],
+            'Lead Examiner' => [
+                'rank'=>'Senior reviewer · dispatch if authorized', 'heading'=>'Review case readiness',
+                'summary'=>'Senior review workflow: evaluate evidence completeness and current analysis; authorized leads coordinate client intake.',
+                'can'=>[$shared, 'Record and revise case-readiness reviews for owned investigations; a changed manifest or analysis invalidates the old review.'],
+                'cannot'=>['Cannot certify legal admissibility or record another specialist’s workflow decisions.', $privacy],
+            ],
+            'Incident Responder' => [
+                'rank'=>'Operational officer · response', 'heading'=>'Triage active findings',
+                'summary'=>'Response specialist: prioritize reported alerts and record reasoned dispositions for investigation.',
+                'can'=>[$shared, 'Filter findings by severity; record escalated, benign, reviewed or open decisions.'],
+                'cannot'=>['Cannot automatically block traffic, contain devices, record examiner reviews or manage an intel watchlist.', $privacy],
+            ],
+            'Threat Intel Analyst' => [
+                'rank'=>'Operational officer · intelligence', 'heading'=>'Correlate entities',
+                'summary'=>'Intelligence specialist: investigate observed accounts, IP addresses and devices and maintain a personal watchlist.',
+                'can'=>[$shared, 'Search and filter entities, pivot to graphs; mark indicators watch, investigate or cleared.'],
+                'cannot'=>['Cannot declare observed identifiers malicious, block them, record examiner reviews or triage dispositions.', $privacy],
+            ],
+        ];
+        if (!isset($scopes[$role])) return [];
+        $scope = $scopes[$role];
+        if ($authority) {
+            $scope['can'][] = $dispatch;
+            $scope['cannot'][] = 'Cannot grant staff permissions or change account roles from the command center.';
+        } else $scope['cannot'][] = $dispatch;
+        return $scope;
+    }
+
     public static function home(?string $role): string
     {
         return match (strtolower(trim((string)$role))) {
@@ -19,7 +70,7 @@ class RoleProfile
 
     public static function isReadOnly(?string $role): bool
     {
-        return in_array(self::home($role), ['/desk/faculty', '/desk/auditor'], true);
+        return !self::isPublicRole((string)$role);
     }
 
     /**

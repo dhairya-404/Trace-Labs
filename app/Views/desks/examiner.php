@@ -10,6 +10,7 @@ $kind='examiner';
     <div class="role-hero-actions"><a class="btn btn-primary" href="/investigations/create">New investigation</a>
     <?php if (\Tracelabs\Models\User::canAccessIntake((int)$_SESSION['user_id'])): ?><a class="btn btn-outline-secondary" href="/admin/inquiries">Command center · <?= (int)($inquiryCounts['NEW']??0) ?> new</a><?php endif; ?></div>
 </section>
+<?php require __DIR__.'/_scope.php'; ?>
 <?php if (($_GET['saved']??'')==='1'): ?><p class="alert alert-success" role="status">Case review saved.</p><?php endif; ?>
 <div class="role-metrics">
     <div><span>Owned cases</span><strong><?= count($investigations) ?></strong></div>

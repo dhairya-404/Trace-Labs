@@ -71,7 +71,8 @@ abstract class Controller
     /** Review-only roles cannot alter an owned case's evidence or analysis. */
     protected function requireCaseWriter(): bool
     {
-        if (\Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null)) {
+        $user = User::findPublicById((int)($_SESSION['user_id'] ?? 0));
+        if (!$user || \Tracelabs\Services\RoleProfile::isReadOnly($user['role'])) {
             http_response_code(403);
             $this->view('errors/403', ['pageTitle' => 'Review-only workspace', 'message' => 'This role can review evidence and reports, but cannot create or edit investigations.']);
             return false;

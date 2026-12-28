@@ -163,13 +163,22 @@ $old = $old ?? [];
                 <select class="form-select form-select-sm font-mono" id="reg_role" name="role">
                     <?php
                     $selectedRole = $old['role'] ?? 'Investigator';
-                    $roles = ['Investigator', 'Lead Examiner', 'Incident Responder', 'Threat Intel Analyst', 'Faculty Evaluator', 'Legal Auditor'];
+                    $roles = \Tracelabs\Services\RoleProfile::PUBLIC_ROLES;
                     foreach ($roles as $r):
                     ?>
                         <option value="<?= $r ?>" <?= $selectedRole === $r ? 'selected' : '' ?>><?= $r ?></option>
                     <?php endforeach; ?>
                 </select>
-                <small class="text-secondary">This selects your personal workflow. Faculty and auditor desks are read-only for evidence; confidential intake access is granted separately.</small>
+                <small class="text-secondary">Select one of four operational workflows. Dispatch authority is separately approved; choosing Lead Examiner does not grant it.</small>
+                <details class="mt-2 small" id="roleGuide">
+                    <summary class="text-info">Compare the four roles</summary>
+                    <div class="mt-2 border rounded p-2">
+                        <?php foreach ($roles as $r): $scope=\Tracelabs\Services\RoleProfile::operationalScope($r); ?>
+                        <div class="mb-2"><strong><?= \Tracelabs\Core\View::escape($r) ?></strong> <span class="text-secondary">· <?= \Tracelabs\Core\View::escape($scope['rank']) ?></span><div><?= \Tracelabs\Core\View::escape($scope['summary']) ?></div></div>
+                        <?php endforeach; ?>
+                        <p class="text-secondary mb-0">All roles work only on their own cases. Administrator is a separate permission, not a sign-up role.</p>
+                    </div>
+                </details>
             </div>
 
             <div class="row g-3 mb-3">

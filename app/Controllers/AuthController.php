@@ -149,21 +149,11 @@ class AuthController extends Controller
             return;
         }
 
-        $allowedRoles = [
-            'Investigator',
-            'Lead Examiner',
-            'Incident Responder',
-            'Threat Intel Analyst',
-            'Faculty Evaluator',
-            'Legal Auditor'
-        ];
-        if (!in_array($role, $allowedRoles, true)) {
-            $role = 'Investigator';
-        }
-
         $error = null;
         $length = preg_match_all('/./us', $name);
-        if ($length < 2 || $length > 80) {
+        if (!RoleProfile::isPublicRole($role)) {
+            $error = 'Choose one of the four operational roles.';
+        } elseif ($length < 2 || $length > 80) {
             $error = 'Please enter your full name or badge alias (2–80 characters).';
         } elseif (strlen($email) > 128 || !filter_var($email, FILTER_VALIDATE_EMAIL) || User::isDemoIdentity($email)) {
             $error = 'Please provide a valid email address.';
