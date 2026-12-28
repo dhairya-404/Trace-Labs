@@ -55,28 +55,6 @@ class Investigation
         return (int)Database::lastInsertId();
     }
 
-    /**
-     * Initialize an isolated, ready-to-use Detective's Desk for a newly registered or desk-less user.
-     */
-    public static function ensurePersonalDeskForUser(int $userId, string $userName): int
-    {
-        $existing = Database::fetch(
-            "SELECT id FROM investigations WHERE user_id = :user_id ORDER BY id ASC LIMIT 1",
-            ['user_id' => $userId]
-        );
-        if ($existing) {
-            return (int)$existing['id'];
-        }
-
-        return self::create([
-            'user_id' => $userId,
-            'title' => "{$userName}'s Detective's Desk",
-            'description' => 'Isolated personal forensic workspace ready for CSV/JSON evidence intake, timeline reconstruction, entity graph correlation, and anomaly detection.',
-            'lead_analyst' => $userName,
-            'status' => 'Active'
-        ]);
-    }
-
     public static function getFiles(int $investigationId): array
     {
         return Database::fetchAll(

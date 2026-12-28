@@ -4,7 +4,7 @@
 - **Sign-Up & Sign-In (`/login`, `/register`):**
   - Users can toggle between **Sign In** and **Sign Up** on `/login` (or visit `/register` directly).
   - Registration validates Name / Badge Alias (2–80 chars), valid email format, unique email, role selection, and 8+ character password with confirmation, hashing passwords via `password_hash(..., PASSWORD_DEFAULT)`.
-  - Upon registration (and as a fallback on login), `Investigation::ensurePersonalDeskForUser()` automatically initializes a dedicated **Detective's Desk** workspace owned by that user (`investigations.user_id`).
+  - Registration and login open the role-specific desk without creating a case. Select New Investigation to explicitly create a workspace owned by the user (`investigations.user_id`). Existing investigations are preserved.
 - **Per-User Data Isolation:**
   - `investigations.user_id` ties every workspace—and by foreign-key cascade all `raw_files`, `events`, `entities`, `entity_links`, and `findings`—to its owner.
   - `Controller::requireAuth()` and `Controller::requireOwnedInvestigation()` enforce session authentication and ownership checks across `/investigations`, `/import`, `/timeline`, `/graph`, `/detections`, and `/report` (both HTML and JSON endpoints).
@@ -22,10 +22,10 @@
   - `osint_entities.csv`
   - `SAMPLE_DATA_GUIDE.md`
   - `trace-labs-sample-datasets.zip` (all 4 CSVs + guide)
-- Evaluators and teammates can download `demo-data/trace-labs-sample-datasets.zip` from GitHub, unzip it, sign up for their own isolated Detective's Desk, and upload any of the 4 CSVs.
+- Evaluators and teammates can download `demo-data/trace-labs-sample-datasets.zip` from GitHub, unzip it, sign up, create an investigation in their isolated desk, and upload any of the 4 CSVs.
 
 ## 4. Pre-Seeded MI6 Demo Accounts
-Each account automatically gets its own isolated Detective's Desk upon login:
+These accounts are available only in explicitly enabled local demo/test environments. Signing in opens the role-specific desk; operational roles must create a case before importing evidence, while legacy reviewers remain read-only:
 
 | Name | Email | Passkey | Role |
 | :--- | :--- | :--- | :--- |

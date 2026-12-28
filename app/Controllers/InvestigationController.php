@@ -20,7 +20,6 @@ class InvestigationController extends Controller
             return;
         }
 
-        Investigation::ensurePersonalDeskForUser($userId, (string)($_SESSION['user_name'] ?? 'Investigator'));
         $investigations = Investigation::getAll($userId);
         $assignedInquiries = Inquiry::forUser($userId);
 

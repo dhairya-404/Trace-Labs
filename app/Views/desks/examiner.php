@@ -31,7 +31,7 @@ $kind='examiner';
     <?php require __DIR__.'/_record.php'; ?>
 </article>
 <?php endforeach; ?>
-<?php if (!$investigations): ?><p class="text-secondary">Create your first case to begin a review.</p><?php endif; ?>
+<?php if (!$investigations): ?><p class="text-secondary">Create your first investigation and import evidence to begin a review.</p><?php endif; ?>
 </section>
 <aside class="role-panel"><header><h2>Evidence ledger</h2><i class="bi bi-fingerprint"></i></header>
 <p class="small text-secondary">Latest 100 owned artifacts. Digests describe uploaded bytes, not origin or authenticity.</p>

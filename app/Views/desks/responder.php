@@ -9,7 +9,10 @@
 <section class="role-panel">
 <header><h2>Priority queue</h2><a class="btn btn-sm <?= $filter==='ALL'?'btn-primary':'btn-outline-secondary' ?>" href="/desk/responder">All severities</a></header>
 <p class="small text-secondary">Showing up to 100 current <?= $e($filter==='ALL'?'findings':strtolower($filter).' findings') ?>. Re-running the pipeline produces new finding IDs; old review decisions are not carried over automatically.</p>
-<?php if (!$alerts): ?><div class="role-empty"><i class="bi bi-shield-check"></i><p>No matching current findings. A clear queue does not prove the absence of threats.</p></div><?php endif; ?>
+<?php if (!$alerts): ?><div class="role-empty"><i class="bi bi-shield-check"></i>
+<?php if (!$investigations): ?><p>No investigations yet. Create a case and import evidence to begin triage.</p><a class="btn btn-primary" href="/investigations/create">Create first investigation</a>
+<?php else: ?><p>No matching current findings. A clear queue does not prove the absence of threats.</p><?php endif; ?>
+</div><?php endif; ?>
 <div class="role-alert-grid">
 <?php foreach($alerts as $a): $caseId=(int)$a['investigation_id']; $subjectId=(int)$a['id']; $record=$records[$subjectId]??null; ?>
 <article class="role-alert" data-severity="<?= $e($a['severity']) ?>">

@@ -14,14 +14,16 @@ test('client signs back in, creates a case, imports server logs and exports the 
   await page.fill('#reg_password',password);
   await page.fill('#reg_password_confirm',password);
   await page.click('form[action="/register"] button[type=submit]');
-  await page.waitForURL('**/investigations/**/import*');
+  await page.waitForURL('**/investigations');
+  await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
   await page.locator('form[action="/logout"] button').first().click();
   await page.waitForURL('**/login');
   await page.fill('#email',email);
   await page.fill('#password',password);
   await page.click('form[action="/login"] button[type=submit]');
-  await page.waitForURL('**/investigations**');
-  await page.locator('a[href="/investigations/create"]').first().click();
+  await page.waitForURL('**/investigations');
+  await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
+  await page.getByRole('link',{name:'Create First Investigation'}).click();
   await page.fill('input[name=title]','Server fixture review');
   await page.fill('textarea[name=description]','Isolated synthetic evidence');
   await page.fill('input[name=lead_analyst]','Test Examiner');
@@ -89,6 +91,11 @@ test('uploaded SSH group drills into individual records across viewport sizes', 
   await page.fill('#reg_password',password);
   await page.fill('#reg_password_confirm',password);
   await page.click('form[action="/register"] button[type=submit]');
+  await page.waitForURL('**/investigations');
+  await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
+  await page.getByRole('link',{name:'Create First Investigation'}).click();
+  await page.fill('#title','SSH fixture review');
+  await page.locator('form[action="/investigations"] button[type=submit]').click();
   await page.waitForURL('**/investigations/**/import*');
 
   const burst = `2026-12-18T02:10:00Z demo-ssh sshd[42]: Failed password for demoops from 198.51.100.12 port 55000 ssh2

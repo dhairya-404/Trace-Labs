@@ -87,24 +87,45 @@ class TestLocalHTTP(unittest.TestCase):
                     password=pw, password_confirm=pw, csrf_token=token(c, "/register")))
                 if r.status_code != 302:
                     raise AssertionError(f"Registration failed for {role}: {r.status_code}")
-                if i == 0:
-                    assert r.headers["location"].startswith("/investigations/")
-                else:
-                    assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
+                assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
+                home = c.get(HOMES[i])
+                assert home.status_code == 200, role
+                assert 'href="/investigations/create"' in home.text, role
+                if i == 1:
+                    assert re.search(r'Owned cases</span><strong>0</strong>', home.text), role
+                ws = c.get("/investigations")
+                assert ws.status_code == 200 and "No Investigations Yet" in ws.text, role
+                assert not re.findall(r'href="/investigations/(\d+)"', ws.text), role
+                # Signing back in must not silently generate any investigation either.
+                assert c.post("/logout", data=dict(csrf_token=token(c))).status_code == 302, role
+                r = c.post("/login",data=dict(email=f"role{i}@example.test",password=pw,csrf_token=token(c,"/login")))
+                assert r.status_code == 302 and r.headers["location"] == HOMES[i], role
+                ws = c.get("/investigations")
+                assert "No Investigations Yet" in ws.text, role
+                assert not re.findall(r'href="/investigations/(\d+)"', ws.text), role
+                created = c.post("/investigations", data=dict(csrf_token=token(c),title="Synthetic explicit case"))
+                assert created.status_code == 302, role
+                match = re.fullmatch(r'/investigations/(\d+)/import', created.headers["location"])
+                assert match, role
+                expected_id = match.group(1)
             else:
-                # Legacy reviewers remain supported, but cannot be registered anew.
-                code = r"require 'tests/bootstrap.php'; \Tracelabs\Models\User::create(json_decode(stream_get_contents(STDIN),true));"
+                # Model an existing legacy dossier (read-only roles cannot create new cases).
+                code = r"""require 'tests/bootstrap.php'; $u=json_decode(stream_get_contents(STDIN),true);
+                    $uid=\Tracelabs\Models\User::create($u);
+                    echo \Tracelabs\Models\Investigation::create(['user_id'=>$uid,
+                        'title'=>'Existing legacy dossier','description'=>'Must be preserved','lead_analyst'=>$u['name']]);"""
                 import json
-                subprocess.run(["php","-r",code],cwd=ROOT,env=cls.env,check=True,
+                result = subprocess.run(["php","-r",code],cwd=ROOT,env=cls.env,check=True,
                     input=json.dumps(dict(name="Legacy Synthetic Reviewer",email=f"role{i}@example.test",role=role,password=pw)),
                     text=True,capture_output=True)
+                expected_id = result.stdout.strip()
                 r=c.post("/login",data=dict(email=f"role{i}@example.test",password=pw,csrf_token=token(c,"/login")))
                 assert r.status_code==302 and r.headers["location"]==HOMES[i], role
             ws = c.get("/investigations")
             assert ws.status_code == 200
             matches = re.findall(r'href="/investigations/(\d+)"', ws.text)
-            assert matches, role
-            cls.ids.append(matches[0])
+            assert set(matches) == {expected_id}, (role,matches)
+            cls.ids.append(expected_id)
 
     @classmethod
     def stop(cls):

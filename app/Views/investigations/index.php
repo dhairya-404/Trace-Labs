@@ -97,10 +97,10 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <i class="bi bi-folder2 fs-1 text-muted d-block mb-3" aria-hidden="true"></i>
         <h2 class="h5 fw-semibold mb-2">No Investigations Yet</h2>
         <p class="text-secondary small mx-auto mb-4" style="max-width: 440px;">
-            Initialize a workspace to ingest log files, reconstruct timelines, map entity relationships, and triage anomalies.
+            <?= $readOnly ? 'No case dossiers are available in your workspace.' : 'Create your first investigation to import evidence, reconstruct timelines, and review findings.' ?>
         </p>
         <?php if (!$readOnly): ?><a href="/investigations/create" class="btn btn-primary">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i> Initialize First Workspace
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Create First Investigation
         </a><?php endif; ?>
     </div>
 <?php else: ?>

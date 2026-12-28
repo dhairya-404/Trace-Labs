@@ -75,6 +75,11 @@ test.describe('mentor demo regression', () => {
     await page.locator('#reg_password').fill(password);
     await page.locator('#reg_password_confirm').fill(password);
     await page.locator('form[action="/register"] button[type=submit]').click();
+    await page.waitForURL('**/investigations');
+    await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
+    await page.getByRole('link',{name:'Create First Investigation'}).click();
+    await page.fill('#title','Synthetic evidence review');
+    await page.locator('form[action="/investigations"] button[type=submit]').click();
     await page.waitForURL('**/investigations/**/import*');
     const id=Number(new URL(page.url()).pathname.split('/')[2]);
     expect(id).toBeGreaterThan(0);
@@ -114,6 +119,11 @@ test.describe('mentor demo regression', () => {
     await page.locator('#reg_password').fill(password);
     await page.locator('#reg_password_confirm').fill(password);
     await page.locator('form[action="/register"] button[type=submit]').click();
+    await page.waitForURL('**/investigations');
+    await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
+    await page.getByRole('link',{name:'Create First Investigation'}).click();
+    await page.fill('#title','Synthetic evidence review');
+    await page.locator('form[action="/investigations"] button[type=submit]').click();
     await page.waitForURL('**/investigations/**/import*');
     const id=Number(new URL(page.url()).pathname.split('/')[2]);
     expect(id).toBeGreaterThan(0);

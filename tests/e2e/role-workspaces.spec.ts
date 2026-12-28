@@ -63,11 +63,17 @@ for (const [role,desk,heading] of roles) {
       await page.getByRole('button',{name:'Compare',exact:true}).click();
       await expect(page.getByRole('status')).toContainText('Digest mismatch');
     } else {
-      await page.goto('/investigations');
-      const caseLink=page.locator('a[href]').filter({hasText:"Synthetic Role Reviewer's Detective's Desk"}).first();
-      const url=await caseLink.getAttribute('href');
-      expect(url).toMatch(/^\/investigations\/\d+$/);
-      await page.goto(url+'/import');
+      if (desk==='examiner') {
+        await expect(page.locator('.role-metrics > div').first()).toHaveText(/Owned cases0/);
+        await page.locator('.role-hero-actions a[href="/investigations/create"]').click();
+      } else {
+        await expect(page.getByText(/No investigations yet/)).toBeVisible();
+        await page.getByRole('link',{name:'Create first investigation'}).click();
+      }
+      await expect(page).toHaveURL(/\/investigations\/create$/);
+      await page.fill('#title','Synthetic role review');
+      await page.locator('form[action="/investigations"] button[type=submit]').click();
+      await page.waitForURL('**/investigations/**/import*');
       await page.locator('#log_file').setInputFiles({name:'role-synthetic.csv',mimeType:'text/csv',buffer:sample});
       await page.waitForURL('**/timeline?imported=*');
       await page.goto('/desk/'+desk);

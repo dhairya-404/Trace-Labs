@@ -300,6 +300,8 @@ New users select exactly four operational roles. Each has its own workspace and 
 - **Incident Responder** (`/desk/responder`): severity-filtered current findings, analyst disposition and notes tied to the finding ID. The desk records triage; it never executes containment or blocks network traffic. Reruns retain historical decisions but do not carry them onto new findings.
 - **Threat Intel Analyst** (`/desk/intel`): searchable entity catalog, graph pivots, persistent personal watchlist with reasons. An observed entity is not automatically a malicious IOC.
 
+New accounts start with no investigations. Choose New Investigation to create your first case; existing cases remain intact.
+
 Legacy, read-only profiles (not offered during registration; all prior data and permissions preserved):
 
 - **Faculty Evaluator** (`/desk/faculty`): read-only case reports plus a bundled synthetic authentication exercise and three-question reasoning assessment. The exercise score is not an ML evaluation metric.

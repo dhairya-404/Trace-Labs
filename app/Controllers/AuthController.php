@@ -7,7 +7,6 @@ use Tracelabs\Core\Controller;
 use Tracelabs\Core\Database;
 use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
-use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
 use Tracelabs\Services\RoleProfile;
 
@@ -101,8 +100,6 @@ class AuthController extends Controller
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             Security::syncSessionCookie();
 
-            Investigation::ensurePersonalDeskForUser((int)$user['id'], (string)$user['name']);
-
             $target = Security::isSafeRedirectPath($next) ? $next : RoleProfile::home($user['role']);
             $this->redirect($target);
             return;
@@ -194,7 +191,6 @@ class AuthController extends Controller
                 'password' => $password
             ]);
 
-            $deskId = Investigation::ensurePersonalDeskForUser($userId, $name);
             $db->commit();
 
             if (session_status() === PHP_SESSION_ACTIVE) {
@@ -207,8 +203,7 @@ class AuthController extends Controller
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             Security::syncSessionCookie();
 
-            $home = RoleProfile::home($role);
-            $this->redirect($home === '/investigations' ? "/investigations/{$deskId}/import?welcome=1" : $home);
+            $this->redirect(RoleProfile::home($role));
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {
                 $db->rollBack();

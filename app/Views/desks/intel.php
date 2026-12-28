@@ -22,5 +22,8 @@
     <?php require __DIR__.'/_record.php'; ?>
 </article>
 <?php endforeach; ?>
-</div><?php if (!$entities): ?><div class="role-empty"><i class="bi bi-diagram-3"></i><p>No matching entities. Import a log into an owned case or change your filters.</p></div><?php endif; ?>
+</div><?php if (!$entities): ?><div class="role-empty"><i class="bi bi-diagram-3"></i>
+<?php if (!$investigations): ?><p>No investigations yet. Create a case and import evidence to explore entities.</p><a class="btn btn-primary" href="/investigations/create">Create first investigation</a>
+<?php else: ?><p>No matching entities. Import a log into an owned case or change your filters.</p><?php endif; ?>
+</div><?php endif; ?>
 </section></div>

@@ -72,24 +72,23 @@ test.describe('TraceLabs Security, Auth, Onboarding, Desk & UI Suite', () => {
     await page.click('#onboardingSkipBtn');
     await expect(page.locator('#onboardingPopover')).toBeHidden();
 
-    // Open first investigation Desk and verify analytics endpoint returns 200 JSON
-    const firstDeskLink = page.locator('a[href^="/investigations/"]').first();
-    const href = await firstDeskLink.getAttribute('href');
-    if (href) {
-      const match = href.match(/\/investigations\/(\d+)/);
-      if (match) {
-        const invId = match[1];
-        await page.goto(`/investigations/${invId}`);
-        await expect(page.locator('#deskChartsSection')).toBeVisible();
-
-        const analyticsRes = await page.request.get(`/investigations/${invId}/analytics/data?range=all&category=ALL`);
-        expect(analyticsRes.status()).toBe(200);
-        const json = await analyticsRes.json();
-        expect(json).toHaveProperty('timeline_series');
-        expect(json).toHaveProperty('actions_series');
-        expect(json).toHaveProperty('severity_series');
-      }
-    }
+    // The local demo fixture deliberately retains its seeded case. Create a separate case
+    // explicitly, then exercise analytics instead of silently skipping.
+    await expect(page.getByRole('heading',{name:/Incident Alpha: Credential Stuffing/})).toBeVisible();
+    await page.getByRole('link',{name:'New Investigation',exact:true}).click();
+    await page.fill('#title','Analytics regression case');
+    await page.locator('form[action="/investigations"] button[type=submit]').click();
+    await page.waitForURL('**/investigations/**/import*');
+    const invId = new URL(page.url()).pathname.split('/')[2];
+    expect(invId).toMatch(/^\d+$/);
+    await page.goto(`/investigations/${invId}`);
+    await expect(page.locator('#deskChartsSection')).toBeVisible();
+    const analyticsRes = await page.request.get(`/investigations/${invId}/analytics/data?range=all&category=ALL`);
+    expect(analyticsRes.status()).toBe(200);
+    const json = await analyticsRes.json();
+    expect(json).toHaveProperty('timeline_series');
+    expect(json).toHaveProperty('actions_series');
+    expect(json).toHaveProperty('severity_series');
 
     // Verify IDOR protection: accessing non-existent or unowned investigation returns 403/404
     const foreignRes = await page.request.get('/investigations/999999/analytics/data');
