@@ -256,7 +256,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 ## Public investigation inquiries
 
-Open **Request investigation** at `/inquire` from the public navigation or landing page. Complete the organization, contact email, objective, optional source categories and a brief non-sensitive description. Critical, insider and account-access requests require a description. Successful submissions return a docket reference; no account is required. Keep raw evidence, credentials and personal information out of the request. The legacy home-page `#inquire` anchor links to the dedicated form, and old account-help links still select the access-help objective.
+Open **Request investigation** at `/inquire` from the public navigation, the prominent home-page hero button, or the footer. Complete the organization, contact email, objective, optional source categories and a brief non-sensitive description. Critical, insider and account-access requests require a description. Successful submissions return a docket reference; no account is required. Keep raw evidence, credentials and personal information out of the request. The legacy home-page `#inquire` anchor leads to the hero button for the dedicated form, and old account-help links still select the access-help objective.
 
 ## Corporate case workflow (four operational roles)
 
@@ -297,7 +297,7 @@ Hosted deployments disable the built-in public demo identities and use real acco
 - All three lists default to empty. Provision verified user IDs through environment configuration; never grant rights based on an arbitrary applicant's self-selected role. The additive migration creates `intake_dispatch_events` and indexes without changing evidence or historical assignments.
 - TRACELAB_CONTACT_EMAIL: a genuine approved project/business contact address. If unset the website uses its contact form and makes no response-time or NDA guarantees. Automated email password reset requires a configured delivery provider; the site offers an explicit manual account access request instead.
 
-The playground hashes the exact text present in the textarea; the private import workspace hashes original uploaded bytes. Missing or invalid timestamps are rejected rather than replaced with the current clock. Zone-less full timestamps are UTC. Yearless syslog in the playground needs an explicit year; private imports require an explicit full timestamp. CSV physical starting line numbers and NDJSON source lines are recorded; structured JSON/XML uses a record index. Partial public parses explicitly report rejected records, and imports reject entire malformed files without partial database writes.
+The private import workspace hashes original uploaded bytes. The retired public playground is no longer reachable; old bookmarks redirect to /inquire. Its offline parser regression tests remain available. Missing or invalid timestamps are rejected rather than replaced with the current clock. Zone-less full timestamps are UTC. Yearless syslog in the offline parser needs an explicit year; private imports require an explicit full timestamp. CSV physical starting line numbers and NDJSON source lines are recorded; structured JSON/XML uses a record index. Offline parser tests cover partial parse errors; private imports reject entire malformed files without partial database writes.
 
 For local regression checks use a disposable database; never point the test commands at a production connection:
 

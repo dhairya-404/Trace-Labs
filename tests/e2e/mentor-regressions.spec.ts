@@ -4,48 +4,29 @@ import {createHash, randomUUID} from 'node:crypto';
 const header = 'timestamp,account,ip_address,action,status';
 const valid = header + '\n2026-11-07 02:14:05,qa,192.0.2.10,login_failed,failed';
 test.describe('mentor demo regression', () => {
-  test('public playground validates, resets, hashes exact input, and retains custom text', async ({page}) => {
-    await page.goto('/playground');
-    await expect(page.locator('#statEventsCount')).toHaveText('7');
-    await expect(page.locator('#playgroundTimeline .vis-item')).not.toHaveCount(0);
-    await page.getByRole('button', {name:'Exfiltration'}).click();
-    await expect(page.locator('#statEventsCount')).toHaveText('3');
-    await page.getByRole('button', {name:'Clean Normal'}).click();
-    await expect(page.locator('#statEventsCount')).toHaveText('5');
-    await expect(page.locator('#statThreatsCount')).toHaveText('0');
-    const raw = page.locator('#rawLogInput');
-    await raw.fill(valid+'\n');
-    await expect(page.locator('#parseStatus')).toHaveText('Input changed');
-    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
-    await expect(page.locator('#playgroundSha256')).toHaveText(createHash('sha256').update(valid+'\n').digest('hex'));
-    await expect(page.locator('#statEventsCount')).toHaveText('1');
-    await page.getByRole('button',{name:'Fit All'}).click();
-    page.once('dialog',dialog=>dialog.dismiss());
-    await page.getByRole('button',{name:'Brute Force'}).click();
-    await expect(raw).toHaveValue(valid+'\n');
-    await raw.fill(header);
-    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
-    await expect(page.locator('#parseStatus')).toHaveText('No valid events');
-    await expect(page.locator('#statEventsCount')).toHaveText('0');
-    await expect(page.locator('#parseFeedback')).toContainText('No event records');
-    await raw.fill(header+'\n2026-02-30 01:00:00,qa,192.0.2.10,login_success,success');
-    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
-    await expect(page.locator('#parseFeedback')).toContainText('Invalid calendar date');
-    await raw.fill(header+'\n2026-11-07 02:14:05,"Doe, Jane",192.0.2.10,login_success,success');
-    await page.getByRole('button',{name:'Parse & Render Timeline'}).click();
-    await expect(page.locator('#statEventsCount')).toHaveText('1');
-    page.once('dialog',dialog=>dialog.accept());
-    await page.getByRole('button',{name:'Clear',exact:true}).click();
-    await expect(page.locator('#parseStatus')).toHaveText('Waiting for input');
-    await expect(raw).toHaveValue('');
+  test('retired public demo redirects and professional public pages have no playground links', async ({page}) => {
+    for (const path of ['/playground','/playground?sample=windows-event-4624-logon-analyzer']) {
+      const firstResponse=await page.request.get(path,{maxRedirects:0});
+      expect(firstResponse.status()).toBe(302);
+      expect(firstResponse.headers().location).toBe('/inquire');
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/inquire$/);
+      await expect(page.locator('#playgroundTimeline')).toHaveCount(0);
+    }
+    for(const path of ['/','/inquire','/logs','/login','/register']) {
+      await page.goto(path);
+      await expect(page.locator('a[href*="/playground"]')).toHaveCount(0);
+      await expect(page.getByText(/playground/i)).toHaveCount(0);
+    }
   });
-  test('all published guide samples render all events', async ({page}) => {
-    for (const [slug,n] of [['windows-event-4624-logon-analyzer',5],['palo-alto-traffic-exfiltration-timeline',3],['ssh-auth-log-brute-force-visualizer',4],['apache-access-log-analyzer',3]] as const) {
+  test('published SIEM guides retain synthetic snippets and request investigation links', async ({page}) => {
+    for (const slug of ['windows-event-4624-logon-analyzer','palo-alto-traffic-exfiltration-timeline','ssh-auth-log-brute-force-visualizer','apache-access-log-analyzer']) {
       await page.goto('/logs/'+slug);
-      await page.getByRole('link',{name:'Open Playground'}).click();
-      await expect(page.locator('#parseStatus')).toContainText('SHA-256 computed');
-      await expect(page.locator('#statEventsCount')).toHaveText(String(n));
-      await expect(page.locator('#playgroundTimeline .vis-item')).not.toHaveCount(0);
+      await expect(page.getByRole('heading',{name:/Raw Log Snippet/})).toBeVisible();
+      expect((await page.locator('pre').innerText()).length).toBeGreaterThan(100);
+      await expect(page.locator('a[href*="/playground"]')).toHaveCount(0);
+      await page.getByRole('link',{name:'Request an Investigation',exact:true}).click();
+      await expect(page).toHaveURL(/\/inquire$/);
     }
   });
   test('dedicated inquiry navigation, validation and successful isolated submission', async ({page}) => {
@@ -54,7 +35,29 @@ test.describe('mentor demo regression', () => {
     await page.goto('/#inquire');
     await expect(page.locator('#inquiryForm')).toHaveCount(0);
     await expect(page.locator('nav a[href="/inquire"]')).toHaveText('Request investigation');
-    await expect(page.locator('.hero-vanta-content a[href="/inquire"]').filter({hasText:'Request an Investigation'})).toBeVisible();
+    const cta=page.locator('.hero-vanta-content a[href="/inquire"]');
+    await expect(cta).toHaveCount(1);
+    await expect(cta).toHaveText('Request an Investigation');
+    await expect(page.locator('main a[href="/inquire"]')).toHaveCount(1);
+    await expect(page.locator('.hero-vanta-content .btn-primary')).toHaveCount(1);
+    await expect(page.locator('#inquire')).toBeVisible();
+    await expect(page.locator('footer a[href="/inquire"]')).toHaveCount(1);
+    for(const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await page.goto('/');
+      await expect(cta).toBeVisible();
+      await expect(cta).toBeInViewport();
+      expect(await cta.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(58);
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+      if(width<576) {
+        const bounds=await cta.boundingBox();
+        const wrapper=await page.locator('#inquire').boundingBox();
+        expect(bounds!.width).toBeGreaterThanOrEqual(wrapper!.width-1);
+      }
+      await page.screenshot({path:test.info().outputPath(`hero-request-${width}.png`),animations:'disabled'});
+    }
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto('/#inquire');
     await page.locator('#inquire').getByRole('link',{name:'Request an Investigation',exact:true}).click();
     await expect(page).toHaveURL(/\/inquire$/);
     await expect(page.getByRole('heading',{name:'Request an Investigation',exact:true})).toBeVisible();
@@ -219,7 +222,7 @@ test.describe('mentor demo regression', () => {
   });
   test('narrow mobile pages fit and theme toggles', async ({page}) => {
     await page.setViewportSize({width:390,height:844});
-    for(const route of ['/','/playground','/logs','/login','/register']) {
+    for(const route of ['/','/inquire','/logs','/login','/register']) {
       await page.goto(route);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),route).toBe(true);
     }

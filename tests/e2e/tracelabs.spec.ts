@@ -14,12 +14,12 @@ test.describe('TraceLabs Security, Auth, Onboarding, Desk & UI Suite', () => {
     await expect(page.locator('nav a[href="/login"]')).toBeVisible();
   });
 
-  test('2. Playground has zero Desk redirect options', async ({ page }) => {
+  test('2. Retired public playground cannot expose demo input or timeline', async ({ page }) => {
     const res = await page.goto('/playground');
     expect(res?.status()).toBe(200);
-    await expect(page.locator('#main-content a[href="/investigations"]')).toHaveCount(0);
-    await expect(page.locator('#main-content a[href="/login"]')).toHaveCount(0);
-    await expect(page.locator('#playgroundTimeline')).toBeVisible();
+    await expect(page).toHaveURL(/\/inquire$/);
+    await expect(page.locator('#playgroundTimeline, #rawLogInput')).toHaveCount(0);
+    await expect(page.locator('#inquiryForm')).toBeVisible();
   });
 
   test('3. Protected Desk routes redirect unauthenticated users to /login', async ({ page }) => {

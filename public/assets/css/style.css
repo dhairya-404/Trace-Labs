@@ -1727,6 +1727,37 @@ a:hover {
     z-index: 1;
 }
 
+/* Public request is the hero's single primary action. The old #inquire
+   deep-link lands here instead of a duplicate intake section. */
+.hero-request-action {
+    scroll-margin-top: 110px;
+}
+.hero-request-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.95rem;
+    min-height: 58px;
+    max-width: 100%;
+    padding: 0.9rem 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+    text-align: center;
+}
+.hero-request-button:focus-visible {
+    outline: 3px solid var(--text-primary);
+    outline-offset: 3px;
+}
+@media (max-width: 575.98px) {
+    .hero-request-button {
+        width: 100%;
+        gap: 0.65rem;
+        padding-inline: 0.75rem;
+        font-size: 1rem;
+    }
+}
+
 /* ── Chart Containers ───────────────────────────────────────────────────── */
 .chart-container {
     position: relative;

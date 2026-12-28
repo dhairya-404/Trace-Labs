@@ -37,16 +37,16 @@
             </p>
 
             <div class="card p-4 my-4">
-                <h3 class="h6 fw-semibold mb-2">Test this format in the playground</h3>
+                <h3 class="h6 fw-semibold mb-2">Use this format in an investigation</h3>
                 <p class="small text-secondary mb-3">
-                    Open the snippet directly in the client-side playground for real-time SHA-256 fingerprinting and timeline swimlanes.
+                    Request investigative assistance, or sign in to review evidence within an authorized case. Do not submit raw logs through public intake.
                 </p>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a href="/playground?sample=<?= rawurlencode($article['slug']) ?>" class="btn btn-primary btn-sm">
-                        <i class="bi bi-play-circle" aria-hidden="true"></i> Open Playground
+                    <a href="/inquire" class="btn btn-primary btn-sm">
+                        Request an Investigation <i class="bi bi-arrow-right" aria-hidden="true"></i>
                     </a>
                     <a href="/login" class="btn btn-outline-secondary btn-sm">
-                        Full Workspace &rarr;
+                        Analyst Sign In &rarr;
                     </a>
                 </div>
             </div>

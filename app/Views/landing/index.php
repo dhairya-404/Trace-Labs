@@ -12,23 +12,27 @@
                     Ingest heterogeneous server, authentication, and firewall logs. Compute SHA-256 file fingerprints, reconstruct chronological timelines, map entity relationships, and triage threats with explainable rules and anomaly scores.
                 </p>
 
+                <div id="inquire" class="hero-request-action mb-4 anim-hero-cta">
+                    <a href="/inquire" class="btn btn-primary hero-request-button">
+                        <span>Request an Investigation</span>
+                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <p class="small text-secondary mt-2 mb-0">Report a suspected incident or request investigative assistance. No account required.</p>
+                </div>
+
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-4 anim-hero-cta">
                     <?php if (isset($_SESSION['user_id'])): ?>
-                        <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-primary px-4">
+                        <a href="<?= \Tracelabs\Services\RoleProfile::home($_SESSION['user_role'] ?? null) ?>" class="btn btn-outline-secondary px-4">
                             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i> Open Investigation Desk
                         </a>
                     <?php else: ?>
-                        <a href="/login" class="btn btn-primary px-4">
+                        <a href="/login" class="btn btn-outline-secondary px-4">
                             <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i> Sign In to Desk
                         </a>
                         <a href="/register" class="btn btn-outline-secondary px-4">
                             Create Account
                         </a>
                     <?php endif; ?>
-                    <a href="/playground" class="btn btn-outline-secondary px-3">
-                        <i class="bi bi-play-circle me-1" aria-hidden="true"></i> Client-Side Playground
-                    </a>
-                    <a href="/inquire" class="btn btn-outline-secondary px-3">Request an Investigation</a>
                 </div>
 
                 <div class="d-flex flex-wrap gap-4 pt-3 border-top small text-secondary anim-hero-bullets" style="border-color: var(--border-color) !important;">
@@ -98,11 +102,6 @@
                 <p class="text-secondary small mb-0" style="max-width: 58ch;">
                     Evidence intake fingerprints source files, then normalizes supported records for timeline reconstruction, entity correlation and reviewable reports.
                 </p>
-            </div>
-            <div class="col-lg-5 text-lg-end">
-                <a href="/playground" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-terminal" aria-hidden="true"></i> Inspect Parser in Playground
-                </a>
             </div>
         </div>
 
@@ -225,7 +224,7 @@
     <div class="container text-center py-3">
         <h2 class="h4 fw-bold mb-2">Ready to Analyze Evidence?</h2>
         <p class="text-secondary small mb-4 mx-auto" style="max-width: 560px;">
-            Test log normalization and SHA-256 hashing in the browser playground, or sign in to open an isolated investigation workspace.
+            Authorized analysts can sign in to their assigned workspace to review case evidence and proceed with the investigation.
         </p>
         <div class="d-flex justify-content-center gap-2 flex-wrap">
             <?php if (isset($_SESSION['user_id'])): ?>
@@ -237,102 +236,9 @@
                     <i class="bi bi-shield-lock" aria-hidden="true"></i> Enter Investigation Desk
                 </a>
             <?php endif; ?>
-            <a href="/playground" class="btn btn-outline-secondary px-3">
-                <i class="bi bi-play-circle" aria-hidden="true"></i> Open Log Playground
-            </a>
             <a href="/logs" class="btn btn-outline-secondary px-3">
                 <i class="bi bi-book" aria-hidden="true"></i> SIEM Format Directory
             </a>
-        </div>
-    </div>
-</section>
-
-<!-- Investigation Inquiry -->
-<section class="py-5" id="inquire">
-    <div class="container py-3">
-        <div class="row g-4 align-items-start">
-            <!-- Left Column: Engagement Scopes (Restrained Editorial List) -->
-            <div class="col-lg-6">
-                <span class="tl-eyebrow">DFIR Consultation</span>
-                <h2 class="h3 fw-bold mb-2">Request an Investigation</h2>
-                <p class="text-secondary small mb-4">
-                    Facing a suspected security incident, unauthorized data egress, or need specialized log correlation? Start with a brief inquiry.
-                </p>
-
-                <div class="tl-spec-group">
-                    <div class="tl-spec-item">
-                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-shield-exclamation"></i></div>
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h3 class="h6 fw-semibold mb-0">Emergency Incident Response &amp; Triage</h3>
-                                <span class="tl-badge">Priority intake</span>
-                            </div>
-                            <p class="text-secondary small mb-0">
-                                Intake SHA-256 fingerprinting, synchronized timeline reconstruction, and structured dossiers for active credential stuffing or lateral movement.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="tl-spec-item">
-                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></div>
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h3 class="h6 fw-semibold mb-0">Insider Threat &amp; Compromise Audit</h3>
-                                <span class="tl-badge">Provenance Trace</span>
-                            </div>
-                            <p class="text-secondary small mb-0">
-                                Correlate Windows Event, SSH, firewall, and cloud audit logs to isolate off-hours access and anomalous outbound transfers.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="tl-spec-item">
-                        <div class="tl-spec-icon" aria-hidden="true"><i class="bi bi-hdd-network"></i></div>
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h3 class="h6 fw-semibold mb-0">On-Premises &amp; Isolated Deployment</h3>
-                                <span class="tl-badge">Self-Hosted</span>
-                            </div>
-                            <p class="text-secondary small mb-0">
-                                Deploy TraceLab within private networks with isolated analyst workspaces and a deployment configuration to be agreed with the operator.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Public intake has its own spacious form; keep this anchor as an invitation. -->
-            <div class="col-lg-6">
-                <div class="card p-4 p-lg-5 h-100">
-                    <span class="tl-eyebrow">Start here</span>
-                    <h3 class="h4 fw-bold mb-3">Start your investigation request</h3>
-                    <p class="text-secondary mb-4">Tell us your objective, available log sources and a brief non-sensitive description. You do not need an account to send an inquiry.</p>
-                    <div class="tl-callout tl-callout-info align-items-start gap-2 mb-4">
-                        <i class="bi bi-info-circle text-info" aria-hidden="true"></i>
-                        <p class="small mb-0">Keep raw evidence, passwords and personal information out of the request. A docket reference will be issued after submission.</p>
-                    </div>
-                    <a class="btn btn-primary align-self-start px-4 py-3" href="/inquire">
-                        Request an Investigation <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-                    </a>
-                    <a class="small text-secondary mt-3 align-self-start" href="/#privacy">Privacy &amp; service information</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Trust & Assurance Badges Below Engagement Models -->
-        <div class="row g-3 mt-4 pt-4 border-top border-secondary border-opacity-25 text-center font-mono small text-secondary">
-            <div class="col-md-3 col-6">
-                <i class="bi bi-shield-lock-fill text-info me-1"></i> File fingerprints at intake
-            </div>
-            <div class="col-md-3 col-6">
-                <i class="bi bi-lightning-charge-fill text-danger me-1"></i> Priority Triage Requests
-            </div>
-            <div class="col-md-3 col-6">
-                <i class="bi bi-file-earmark-check-fill text-success me-1"></i> Reviewable Forensic Dossiers
-            </div>
-            <div class="col-md-3 col-6">
-                <i class="bi bi-hdd-network-fill text-warning me-1"></i> Isolated Workspace Design
-            </div>
         </div>
     </div>
 </section>
@@ -341,7 +247,7 @@
     <div class="card p-4">
         <h2 class="h5 fw-semibold">Privacy &amp; service information</h2>
         <p class="text-secondary small">TraceLab is a forensic investigation project. The inquiry form stores your organization, contact email, selected objective and brief description in the application database for authorized intake review. Do not submit raw evidence, credentials, personal or confidential incident details via this public form. Use synthetic data for demonstrations.</p>
-        <p class="text-secondary small">The playground processes text in your browser. The signed-in workspace stores parsed records and file fingerprints. Keep the original files separately. If the operator enables a scoring service, it receives event IDs, times, actions, statuses and per-batch codes for accounts and addresses. An inquiry is reviewed to determine the appropriate next steps. Assigned work may include a case brief. Agree on confidentiality, retention and response times before sharing information.</p>
+        <p class="text-secondary small">The signed-in workspace stores parsed records and file fingerprints. Keep the original files separately. If the operator enables a scoring service, it receives event IDs, times, actions, statuses and per-batch codes for accounts and addresses. An inquiry is reviewed to determine the appropriate next steps. Assigned work may include a case brief. Agree on confidentiality, retention and response times before sharing information.</p>
         <p class="text-secondary small mb-0">For sign-in or account recovery assistance, select Account access / password recovery help in the <a href="/inquire?help=access">inquiry form</a>. Never share a password. Automated reset email is not configured.</p>
     </div>
 </section>

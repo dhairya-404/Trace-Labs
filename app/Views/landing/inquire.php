@@ -136,11 +136,6 @@ $supportEmail = filter_var($supportEmail, FILTER_VALIDATE_EMAIL) ? $supportEmail
                     <li><span class="inquiry-step-index">3</span><div><h3 class="h6 fw-semibold mb-1">Agree on next steps</h3><p class="small text-secondary mb-0">Confirm confidentiality, secure evidence transfer and response arrangements separately.</p></div></li>
                 </ol>
             </div>
-            <div class="card inquiry-side-card">
-                <h2 class="h5 fw-bold mb-2">Just exploring TraceLab?</h2>
-                <p class="small text-secondary mb-3">Try synthetic log examples in the browser. No account or request required.</p>
-                <a href="/playground" class="btn btn-outline-secondary">Open log playground <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            </div>
         </aside>
     </div>
 </section>

@@ -89,12 +89,8 @@ class LandingController extends Controller
 
     public function playground(Request $request): void
     {
-        $this->view('playground/index', [
-            'pageTitle' => 'Interactive SIEM Log Playground — TraceLab',
-            'metaDescription' => 'Free client-side security utility. Paste raw server or firewall logs to calculate instant SHA-256 evidence digests and render interactive chronological timeline swimlanes.',
-            'metaKeywords' => 'free log parser, log timeline generator, SHA256 log hash, forensic playground, DFIR tool, vis-timeline online',
-            'guideSample' => self::$articles[(string)$request->get('sample', '')]['sample_snippet'] ?? ''
-        ], 'landing');
+        // The public demo is retired; old bookmarks still reach the intake.
+        $this->redirect('/inquire');
     }
 
     public function logsIndex(Request $request): void

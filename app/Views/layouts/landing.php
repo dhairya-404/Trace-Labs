@@ -23,10 +23,7 @@
 
     <link href="/assets/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
-    <?php if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground')): ?>
-    <link rel="stylesheet" href="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.css">
-    <?php endif; ?>
-    <link rel="stylesheet" href="/assets/css/style.css?v=23">
+    <link rel="stylesheet" href="/assets/css/style.css?v=24">
 </head>
 <body>
     <div id="scrollProgressBar" aria-hidden="true"></div>
@@ -54,9 +51,6 @@
                         <span class="tl-nav-glide" id="tlNavGlide" aria-hidden="true"></span>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link" href="/#features">Capabilities</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground') ? 'active' : '' ?>" href="/playground">Playground</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/logs') ? 'active' : '' ?>" href="/logs">SIEM Formats</a>
@@ -90,7 +84,7 @@
         <div class="container py-2 d-flex align-items-center justify-content-between flex-wrap gap-2 small">
             <div class="text-secondary">
                 <strong class="text-light">Welcome to TraceLab:</strong>
-                Explore client-side log parsing in the <a href="/playground" class="text-decoration-none" style="color: var(--accent-primary);">Playground</a>, or <a href="/register" class="text-decoration-none" style="color: var(--accent-primary);">create an account</a> / <a href="/login" class="text-decoration-none" style="color: var(--accent-primary);">sign in</a> to access your private Investigation Desk.
+                Clients can request an investigation without an account. Analysts can <a href="/register" class="text-decoration-none" style="color: var(--accent-primary);">create an account</a> or <a href="/login" class="text-decoration-none" style="color: var(--accent-primary);">sign in</a> to their private workspace.
             </div>
             <button type="button" class="btn btn-xs btn-outline-secondary" id="dismissPublicWelcome">Dismiss</button>
         </div>
@@ -128,7 +122,6 @@
                     <h6 class="text-light small fw-semibold text-uppercase mb-2">Platform</h6>
                     <ul class="list-unstyled small text-secondary d-flex flex-column gap-1 mb-0">
                         <li><a href="/#features" class="text-secondary text-decoration-none">Capabilities</a></li>
-                        <li><a href="/playground" class="text-secondary text-decoration-none">Client-Side Playground</a></li>
                         <li><a href="/logs" class="text-secondary text-decoration-none">SIEM Format Directory</a></li>
                         <li><a href="/inquire" class="text-secondary text-decoration-none">Request investigation</a></li>
                     </ul>
@@ -157,9 +150,6 @@
     <div id="tlToastContainer" class="tl-toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="/assets/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
-    <?php if (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/playground')): ?>
-    <script src="/assets/vendor/vis-timeline-7.7.3/vis-timeline-graph2d.min.js"></script>
-    <?php endif; ?>
     <script src="/assets/js/theme.js?v=4"></script>
     <script src="/assets/js/motion.js?v=3"></script>
     <script src="/assets/vendor/lenis-1.1.18/lenis.min.js" defer></script>
