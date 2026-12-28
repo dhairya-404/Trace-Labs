@@ -254,6 +254,10 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 *TraceLabs Core Research & Development*
 
 
+## Public investigation inquiries
+
+Open **Request investigation** at `/inquire` from the public navigation or landing page. Complete the organization, contact email, objective, optional source categories and a brief non-sensitive description. Critical, insider and account-access requests require a description. Successful submissions return a docket reference; no account is required. Keep raw evidence, credentials and personal information out of the request. The legacy home-page `#inquire` anchor links to the dedicated form, and old account-help links still select the access-help objective.
+
 ## Private server log imports
 
 Use **Upload & Fingerprint** for structured CSV or TSV with a full timestamp and action, JSON, JSONL, NDJSON, CloudTrail Records, Windows Event XML, or supported text logs. The file chooser also allows conventional Linux names such as secure, messages, access_log and auth.log.1. Each file is validated independently. Only accepted files appear in the manifest.

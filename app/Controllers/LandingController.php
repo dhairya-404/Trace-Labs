@@ -66,10 +66,24 @@ class LandingController extends Controller
 
     public function index(Request $request): void
     {
+        // Keep old account-assistance URLs working after moving the form.
+        if ($request->get('help') === 'access') {
+            $this->redirect('/inquire?help=access');
+            return;
+        }
         $this->view('landing/index', [
             'pageTitle' => 'TraceLab — Digital Activity Forensics & Incident Triage Platform',
             'metaDescription' => 'The forensic detective desk for digital event logs. Ingest heterogeneous logs, compute SHA-256 file fingerprints, reconstruct timeline swimlanes, and triage threats with hybrid rules + ML.',
             'metaKeywords' => 'digital forensics, log normalization, timeline reconstruction, SIEM, incident response, DFIR, entity linking, anomaly detection, isolation forest'
+        ], 'landing');
+    }
+
+    public function inquire(Request $request): void
+    {
+        $this->view('landing/inquire', [
+            'pageTitle' => 'Request an Investigation — TraceLab',
+            'metaDescription' => 'Request a TraceLab investigation or account assistance. Describe the scope without sharing confidential evidence.',
+            'accessHelp' => $request->get('help') === 'access',
         ], 'landing');
     }
 

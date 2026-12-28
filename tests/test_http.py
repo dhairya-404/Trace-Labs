@@ -183,8 +183,17 @@ class TestLocalHTTP(unittest.TestCase):
     def test_anonymous_intake_and_login(self):
         with httpx.Client(base_url=self.base, trust_env=False, timeout=30) as c:
             self.assertEqual(c.get("/health").status_code, 200)
+            landing = c.get("/")
+            self.assertEqual(landing.status_code, 200)
+            self.assertNotIn('id="inquiryForm"', landing.text)
+            self.assertIn('href="/inquire"', landing.text)
+            inquiry = c.get("/inquire")
+            self.assertEqual(inquiry.status_code, 200)
+            self.assertIn('id="inquiryForm"', inquiry.text)
+            self.assertEqual(c.get("/?help=access").headers["location"], "/inquire?help=access")
+            self.assertEqual(c.post("/inquiries", json={}).status_code, 403)
             result = c.post("/inquiries", json=dict(
-                csrf_token=token(c, "/"), company="QA", contact_email="intake@example.test",
+                csrf_token=token(c, "/inquire"), company="QA", contact_email="intake@example.test",
                 details="Synthetic incident review", urgency="insider", sources=["windows", "firewall", "cloud"]))
             self.assertEqual(result.status_code, 201)
             self.assertGreater(result.json()["id"], 0)

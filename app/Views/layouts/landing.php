@@ -61,10 +61,10 @@
                         <li class="nav-item">
                             <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/logs') ? 'active' : '' ?>" href="/logs">SIEM Formats</a>
                         </li>
-                                            <li class="nav-item">
-                            <a class="nav-link tl-nav-pill-link" href="/#inquire">Request investigation</a>
+                        <li class="nav-item">
+                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/inquire') ? 'active' : '' ?>" href="/inquire">Request investigation</a>
                         </li>
-</ul>
+                    </ul>
 
                     <div class="d-flex align-items-center gap-2 pt-2 pt-lg-0">
                         <button type="button" class="btn btn-sm tl-glass-pill tl-nav-icon-btn" id="themeToggleBtn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Mode">
@@ -130,6 +130,7 @@
                         <li><a href="/#features" class="text-secondary text-decoration-none">Capabilities</a></li>
                         <li><a href="/playground" class="text-secondary text-decoration-none">Client-Side Playground</a></li>
                         <li><a href="/logs" class="text-secondary text-decoration-none">SIEM Format Directory</a></li>
+                        <li><a href="/inquire" class="text-secondary text-decoration-none">Request investigation</a></li>
                     </ul>
                 </div>
                 <div class="col-6 col-lg-4">

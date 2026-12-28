@@ -103,6 +103,7 @@ $router->get('/', [LandingController::class, 'index']);
 $router->get('/health', [LandingController::class, 'health']);
 $router->get('/api/health', [LandingController::class, 'health']);
 
+$router->get('/inquire', [LandingController::class, 'inquire']);
 $router->get('/playground', [LandingController::class, 'playground']);
 $router->get('/logs', [LandingController::class, 'logsIndex']);
 $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);

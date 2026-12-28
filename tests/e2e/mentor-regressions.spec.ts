@@ -48,23 +48,74 @@ test.describe('mentor demo regression', () => {
       await expect(page.locator('#playgroundTimeline .vis-item')).not.toHaveCount(0);
     }
   });
-  test('inquiry validation and successful isolated submission', async ({page}) => {
+  test('dedicated inquiry navigation, validation and successful isolated submission', async ({page}) => {
+    const errors:string[]=[];
+    page.on('pageerror',error=>errors.push(error.message));
     await page.goto('/#inquire');
-    await expect(page.getByRole('link',{name:'Request investigation'}).first()).toBeVisible();
+    await expect(page.locator('#inquiryForm')).toHaveCount(0);
+    await expect(page.locator('nav a[href="/inquire"]')).toHaveText('Request investigation');
+    await expect(page.locator('.hero-vanta-content a[href="/inquire"]').filter({hasText:'Request an Investigation'})).toBeVisible();
+    await page.locator('#inquire').getByRole('link',{name:'Request an Investigation',exact:true}).click();
+    await expect(page).toHaveURL(/\/inquire$/);
+    await expect(page.getByRole('heading',{name:'Request an Investigation',exact:true})).toBeVisible();
+    await expect(page.locator('#inquiryForm')).toBeVisible();
+    await expect(page.locator('#inquiryForm input[name="sources[]"]')).toHaveCount(5);
+
+    for(const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:900});
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+      expect(await page.locator('#inq_company').evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      expect(await page.locator('#inq_details').evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(100);
+      await page.screenshot({path:test.info().outputPath(`public-inquiry-${width}.png`),fullPage:true,animations:'disabled'});
+    }
+    await page.setViewportSize({width:1440,height:900});
+
+    // Preserve old account-help URLs and the link from the sign-in screen.
+    await page.goto('/?help=access#inquire');
+    expect(new URL(page.url()).pathname).toBe('/inquire');
+    await expect(page.locator('#inq_urgency')).toHaveValue('support');
+    await expect(page.locator('#inq_details')).toHaveJSProperty('required',true);
+    await page.goto('/login');
+    await page.getByRole('link',{name:'Need help signing in?'}).click();
+    expect(new URL(page.url()).pathname).toBe('/inquire');
+    await expect(page.locator('#inq_urgency')).toHaveValue('support');
+    await page.goto('/inquire');
+
     await page.locator('#inq_company').fill('   ');
     await page.locator('#inq_email').fill('not-an-email');
     await page.locator('#inq_urgency').selectOption('critical');
     await page.locator('#inquiryForm button[type=submit]').click();
     await expect(page.locator('#inq_company')).toHaveJSProperty('validationMessage','Enter at least two non-space characters.');
     await page.locator('#inq_company').fill('QA synthetic client');
+    expect(await page.locator('#inq_email').evaluate((el:HTMLInputElement)=>el.validity.typeMismatch)).toBe(true);
     await page.locator('#inq_email').fill('qa@example.test');
     await page.locator('#inquiryForm button[type=submit]').click();
     await expect(page.locator('#inq_details')).toHaveJSProperty('validationMessage','Describe the request using at least 10 characters.');
-    await page.locator('#inq_details').fill('Synthetic QA inquiry only; no real incident.');
+    const description='Synthetic QA inquiry only; no real incident.';
+    await page.locator('#inq_details').fill(description);
+    await expect(page.locator('#inq_details_count')).toHaveText(description.length+' / 2000');
     await page.getByRole('checkbox',{name:'Windows Event Logs'}).check();
+
+    const csrf=page.locator('#inquiryForm input[name="csrf_token"]');
+    const validCsrf=await csrf.inputValue();
+    expect((await page.request.post('/inquiries',{data:{company:'QA synthetic client',contact_email:'qa@example.test',urgency:'critical',details:description,sources:['windows']}})).status()).toBe(403);
+    expect((await page.request.post('/inquiries',{data:{csrf_token:validCsrf,company:'QA synthetic client',contact_email:'qa@example.test',urgency:'invalid',details:description,sources:['windows']}})).status()).toBe(422);
+    expect((await page.request.post('/inquiries',{data:{csrf_token:validCsrf,company:'QA synthetic client',contact_email:'qa@example.test',urgency:'critical',details:'short',sources:['windows']}})).status()).toBe(422);
+
+    // A rejected request preserves the user's draft and allows a retry.
+    await csrf.evaluate((el:HTMLInputElement)=>el.value='invalid');
+    await page.locator('#inquiryForm button[type=submit]').click();
+    await expect(page.locator('#inquiryErrorAlert')).toBeVisible();
+    await expect(page.locator('#inq_details')).toHaveValue(description);
+    await expect(page.getByRole('checkbox',{name:'Windows Event Logs'})).toBeChecked();
+    await expect(page.locator('#inquiryForm button[type=submit]')).toBeEnabled();
+    await csrf.evaluate((el:HTMLInputElement,value)=>el.value=value,validCsrf);
     await page.locator('#inquiryForm button[type=submit]').click();
     await expect(page.locator('#inquirySuccessState')).toBeVisible();
     await expect(page.locator('#inquiryRefCode')).toContainText('#INQ-');
+    await expect(page.locator('#inquiryForm')).toBeHidden();
+    await expect(page.getByRole('link',{name:'Submit another request'})).toBeVisible();
+    expect(errors).toEqual([]);
   });
   test('register, import, timeline, graph, detections, report and sign out using isolated fixture', async ({page}) => {
     const email='qa-'+randomUUID()+'@example.test', password='QA-'+randomUUID();

@@ -98,7 +98,7 @@ $old = $old ?? [];
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <a href="/?help=access#inquire" class="small text-info">Need help signing in?</a>
+                <a href="/inquire?help=access" class="small text-info">Need help signing in?</a>
                 <span class="tl-badge">
                     <i class="bi bi-shield-check text-success" aria-hidden="true"></i>Private workspace
                 </span>
