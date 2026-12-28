@@ -62,7 +62,8 @@ final class AnalysisRun
     {
         return match ($engine) {
             'RULE_BASED' => 'Explainable rules',
-            'ISOLATION_FOREST' => 'Isolation Forest',
+            'ISOLATION_FOREST' => 'Isolation Forest (v1)',
+            'CONTEXTUAL_IF_V2' => 'Contextual Isolation Forest (v2)',
             'HEURISTIC_PHP' => 'Heuristic fallback (PHP)',
             'HEURISTIC_PYTHON' => 'Heuristic fallback (Python)',
             'NOT_SCORED' => 'No scoring run',

@@ -29,7 +29,7 @@ EVENTS = [
     for i in range(1, 18)
 ]
 PAYLOAD = {"investigation_id": 4, "events": EVENTS}
-LIVE = "ISOLATION_FOREST"
+LIVE = "CONTEXTUAL_IF_V2"
 NATIVE = "HEURISTIC_PYTHON"
 
 

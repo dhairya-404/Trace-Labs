@@ -185,7 +185,7 @@
                                 <span class="tl-badge">Rules + ML</span>
                             </div>
                             <p class="text-secondary small mb-0">
-                                Rules flag patterns such as repeated login failures. The scoring panel identifies whether Isolation Forest or a heuristic fallback ran.
+                                Rules flag patterns such as repeated login failures. The scoring panel identifies whether contextual Isolation Forest or a heuristic fallback ran.
                             </p>
                         </div>
                     </div>

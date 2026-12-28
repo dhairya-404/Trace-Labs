@@ -52,6 +52,7 @@ jobs:
         run: |
           python -S tests/test_ml.py
           python tests/test_ml.py
+          python tests/test_contextual_scoring.py
           python tests/test_hosted_ml.py
           python tests/test_http.py
       - name: Check PostgreSQL statement cleanup, inquiry receipts and hosted sessions

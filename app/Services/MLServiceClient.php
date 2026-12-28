@@ -7,7 +7,8 @@ use Tracelabs\Core\Database;
 
 final class MLServiceClient
 {
-    private const REMOTE_ENGINES = ['ISOLATION_FOREST', 'HEURISTIC_PYTHON'];
+    private const REMOTE_ENGINES = ['ISOLATION_FOREST', 'CONTEXTUAL_IF_V2', 'HEURISTIC_PYTHON'];
+    private const MODEL_ENGINES = ['ISOLATION_FOREST', 'CONTEXTUAL_IF_V2'];
     private const HIGH_IMPACT = [
         'privilege_escalation', 'data_export', 'shadow_copy_delete', 'service_restart', 'file_download_bulk'
     ];
@@ -44,7 +45,7 @@ final class MLServiceClient
         $engine = $response['engine'] ?? 'HEURISTIC_PHP';
         $scores = $response['results'] ?? array_map(self::heuristic(...), $events);
         if ($response) {
-            $reason = $engine === 'ISOLATION_FOREST' ? 'model_available' : 'model_unavailable';
+            $reason = in_array($engine, self::MODEL_ENGINES, true) ? 'model_available' : 'model_unavailable';
         }
         $label = AnalysisRun::label($engine);
         $findings = [];
@@ -61,7 +62,7 @@ final class MLServiceClient
         }
         AnalysisRun::publish($investigationId, $engine, $reason, $events, $findings);
         return [
-            'status' => $engine === 'ISOLATION_FOREST' ? 'success' : 'fallback',
+            'status' => in_array($engine, self::MODEL_ENGINES, true) ? 'success' : 'fallback',
             'engine' => $engine,
             'service_mode' => $label,
             'reason' => $reason,
@@ -150,8 +151,10 @@ final class MLServiceClient
                 'timestamp' => $event['timestamp'],
                 'action' => $event['action'],
                 'status' => $event['status'],
-                'account' => $accounts[$event['account']],
-                'ip_address' => $addresses[$event['ip_address']],
+                'account' => in_array(strtolower(trim((string)$event['account'])), ['', '-', 'unknown', 'anonymous', 'unassigned'], true)
+                    ? '' : $accounts[$event['account']],
+                'ip_address' => in_array(strtolower(trim((string)$event['ip_address'])), ['', '-', 'unknown', 'unassigned', '0.0.0.0', '::'], true)
+                    ? '' : $addresses[$event['ip_address']],
             ];
         }
         return ['investigation_id' => $id, 'events' => $rows];

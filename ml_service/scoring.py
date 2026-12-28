@@ -5,9 +5,9 @@ import os
 from typing import Any
 
 if __package__:
-    from .model import CONTAMINATION, TraceLabAnomalyDetector, utc_time
+    from .model import ENGINE, FEATURE_COUNT, THRESHOLD, TraceLabAnomalyDetector, utc_time
 else:
-    from model import CONTAMINATION, TraceLabAnomalyDetector, utc_time
+    from model import ENGINE, FEATURE_COUNT, THRESHOLD, TraceLabAnomalyDetector, utc_time
 
 MAX_BODY = 6 * 1024 * 1024
 MAX_EVENTS = 10000
@@ -39,11 +39,14 @@ def evaluation() -> dict[str, Any]:
         "parameters": (
             {
                 "n_estimators": 100,
-                "contamination": CONTAMINATION,
-                "features": 7,
+                "contamination": "auto",
+                "review_threshold": THRESHOLD,
+                "method": "contextual risk plus relative Isolation Forest novelty",
+                "reference": "lower-risk investigation subset, not verified clean",
+                "features": FEATURE_COUNT,
                 "random_seed": 42,
             }
-            if engine == "ISOLATION_FOREST"
+            if engine == ENGINE
             else {"threshold": 0.70}
         ),
         "note": "No labeled validation study is available. Scores are triage signals only.",

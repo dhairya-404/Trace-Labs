@@ -65,7 +65,7 @@ verify(AnalysisRun::scoring($empty)['engine'] === 'HEURISTIC_PHP' && !Investigat
 if ($url) {
     putenv("TRACELAB_ML_URL=$url");
     $b = MLServiceClient::scoreInvestigation($id);
-    $expected = getenv('EXPECT_ENGINE') ?: 'ISOLATION_FOREST';
+    $expected = getenv('EXPECT_ENGINE') ?: 'CONTEXTUAL_IF_V2';
     verify($b['engine'] === $expected && AnalysisRun::scoring($id)['engine'] === $expected, 'configured engine ' . $expected);
     verify(count(Investigation::getFindings($id)) === 4 + $b['anomalies_flagged'], 'mode transition replaces stale positives');
     putenv('TRACELAB_ML_URL=');

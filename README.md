@@ -84,7 +84,7 @@ flowchart TD
 | Engine | Mechanism | Ideal Use-Case | Output |
 | :--- | :--- | :--- | :--- |
 | **Deterministic Rule Engine** | Explainable regex & temporal sliding window heuristics | Known TTPs, brute force attacks, credential stuffing, shadow copy deletion (`vssadmin`) | Clear, human-readable forensic explanation with specific threshold citations |
-| **Scoring** | Isolation Forest when available, otherwise a labelled heuristic | Prioritizing events for review | Score and scoring method. No validated accuracy metrics are available. |
+| **Scoring** | Contextual Isolation Forest v2 when available, otherwise a labelled heuristic | Prioritizing events for review | Score and scoring method. No validated accuracy metrics are available. |
 
 ### 6. Evidence provenance and reporting
 - Trace reported findings to normalized events and their original source references. Verify file digests separately.
@@ -189,7 +189,7 @@ Development and test default to http://127.0.0.1:8001. For hosted scoring, confi
 
 For the bundled Vercel Python function, set TRACELAB_ML_URL to the approved HTTPS production domain followed by /api/ml. Set TRACELAB_ML_TOKEN as a sensitive production variable, unique to that deployment environment. Both functions read the same secret. GET /api/ml reports engine and configuration status without the token. POST requires a bearer token even on loopback. Health gets 12 seconds for cold starts and scoring gets 8 seconds. Test with python tests/test_hosted_ml.py after installing both requirements files. Use Re-Run Pipeline in Detections to replace earlier fallback results for an existing case.
 
-The Python service reports ISOLATION_FOREST or HEURISTIC_PYTHON. PHP uses HEURISTIC_PHP if hosted scoring is unconfigured, unavailable or returns invalid results. Scores are investigative leads. Historical scores with unknown provenance stay unverified until analysis runs again.
+The Python service reports CONTEXTUAL_IF_V2 or HEURISTIC_PYTHON. Historical ISOLATION_FOREST runs keep their original v1 label. Contextual v2 combines a retrospective same-account authentication sequence and sensitive-operation risk policy with relative Isolation Forest novelty fitted to a lower-risk subset of each case (not a verified clean baseline). It uses 12 features, an automatic forest threshold and a separate 0.70 contextual review threshold; no fixed fraction of alerts is required. Strong context (a 120-second authentication cluster, a sensitive operation within 30 minutes of a successful authentication after that cluster, destructive activity, or high-impact off-hours activity with an unfamiliar account/recent source change) can flag events independently of novelty. A daytime high-impact operation with an unestablished account/source requires exceptionally high relative novelty. Established-source maintenance is not automatically flagged. Source change uses a 60-minute observational window, not device identity proof. Scores are review priorities, not probabilities. PHP uses HEURISTIC_PHP if hosted scoring is unconfigured, unavailable or returns invalid results. Scores are investigative leads. Historical scores with unknown provenance stay unverified until analysis runs again.
 
 ### Step 3: Start the PHP Web Application
 In a separate terminal, launch PHP's built-in development server from the repository root:

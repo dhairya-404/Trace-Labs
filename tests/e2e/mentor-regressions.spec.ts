@@ -124,7 +124,7 @@ test.describe('mentor demo regression', () => {
     expect(report.summary_metrics.total_events_normalized).toBe(17);
     expect(report.summary_metrics.unique_entities_identified).toBe(15);
     expect(report.evidence_files[0].sha256_hash).toBe('d16f7c6fbb515ccff1e24e1192cb6a7d4a9dc9347bc69ce17dabba3edfffc2a1');
-    expect(['ISOLATION_FOREST','HEURISTIC_PYTHON','HEURISTIC_PHP']).toContain(report.scoring.engine);
+    expect(['CONTEXTUAL_IF_V2','ISOLATION_FOREST','HEURISTIC_PYTHON','HEURISTIC_PHP']).toContain(report.scoring.engine);
     expect(report.provenance_trace.filter(f=>f.detection_source==='RULE_BASED')).toHaveLength(11);
     await page.goto(base+'/timeline?device=DEV-EXT-999');
     const rows=page.locator('#eventsTableBody [data-id]:visible');

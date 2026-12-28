@@ -54,6 +54,8 @@
         <p class="text-secondary mb-0">
             <?php if (str_starts_with($scoring['engine'], 'HEURISTIC_')): ?>
                 The model was unavailable. Fallback flags start at 0.70 using UTC hours, failure status and operation type.
+            <?php elseif ($scoring['engine'] === 'CONTEXTUAL_IF_V2'): ?>
+                The contextual model combines explicit forensic risk signals (authentication sequences and sensitive operations) with relative Isolation Forest novelty. It uses an unlabelled lower-risk reference subset, not verified normal training data. Strong context can flag known patterns independently of novelty. The score is not an attack probability.
             <?php elseif ($scoring['engine'] === 'ISOLATION_FOREST'): ?>
                 The model identifies unusual combinations of event timing, operation, failure status and account or source frequency within this investigation.
             <?php else: ?>
@@ -78,7 +80,7 @@
             <div class="state-panel m-3">
                 <i class="bi bi-check2-circle fs-1 text-success d-block mb-2" aria-hidden="true"></i>
                 <h3 class="h6 fw-semibold mb-1">No Anomalies Detected</h3>
-                <p class="small text-secondary mb-3">The ingested dataset matches baseline normal behavior, or no log files have been ingested yet.</p>
+                <p class="small text-secondary mb-3">No review indicators crossed the configured thresholds, or no log files have been ingested yet. Absence of flags does not establish normal or safe behavior.</p>
                 <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to Ingestion Desk</a>
             </div>
         <?php else: ?>
@@ -137,5 +139,5 @@
 
 <section class="card p-4">
     <h2 class="h6 fw-semibold">Model evaluation</h2>
-    <p class="small text-secondary mb-0">Not validated. Precision, recall, F1 and ROC-AUC require a labeled evaluation dataset. No measured results are available.</p>
+    <p class="small text-secondary mb-0">Not validated. Precision, recall, F1 and ROC-AUC require a labeled evaluation dataset. No independently validated real-world results are available.</p>
 </section>

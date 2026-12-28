@@ -35,7 +35,7 @@ class HostedScoring(unittest.TestCase):
             status, health = self.request(method="GET")
             self.assertEqual(status, 200)
             self.assertTrue(health["configured"])
-            self.assertEqual(health["engine"], "ISOLATION_FOREST")
+            self.assertEqual(health["engine"], "CONTEXTUAL_IF_V2")
             self.assertNotIn(key, str(health))
             self.assertEqual(self.request("invalid")[0], 401)
             self.assertEqual(self.request(key, length=4194305)[0], 413)
