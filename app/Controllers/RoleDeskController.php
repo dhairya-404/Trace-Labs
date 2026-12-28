@@ -85,6 +85,7 @@ final class RoleDeskController extends Controller
         $alerts = Database::fetchAll($sql . " ORDER BY CASE f.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, e.timestamp DESC, f.id DESC LIMIT 100", $params);
         $this->view('desks/responder', [
             'pageTitle' => 'Incident Triage Center',
+            'assignedDocketCount' => Inquiry::activeCountForUser($uid),
             'investigations' => Investigation::getAll($uid), 'alerts' => $alerts,
             'counts' => $counts, 'filter' => $filter,
             'records' => RoleWorkflow::latest($uid, 'responder'),
@@ -114,7 +115,8 @@ final class RoleDeskController extends Controller
         }
         $entities = Database::fetchAll($sql . ' ORDER BY en.event_count DESC, en.id LIMIT 100', $params);
         $this->view('desks/intel', [
-            'pageTitle' => 'Threat Intelligence Lab', 'investigations' => Investigation::getAll($uid),
+            'pageTitle' => 'Threat Intelligence Lab',
+            'assignedDocketCount' => Inquiry::activeCountForUser($uid), 'investigations' => Investigation::getAll($uid),
             'entities' => $entities, 'counts' => $counts, 'records' => $records,
             'type' => $type, 'query' => $query, 'watch' => $watch,
         ]);

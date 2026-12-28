@@ -110,6 +110,8 @@ $router->get('/logs/{slug}', [LandingController::class, 'logsShow']);
 // Public Investigation Inquiry Intake & Authenticated Office/Admin Triage Desk
 $router->post('/inquiries', [InquiryController::class, 'store']);
 $router->get('/inquiries', [InquiryController::class, 'index']);
+$router->get('/admin', [InquiryController::class, 'index']);
+$router->get('/admin/inquiries', [InquiryController::class, 'index']);
 $router->post('/inquiries/{id}/status', [InquiryController::class, 'updateStatus']);
 $router->post('/inquiries/{id}/dispatch', [InquiryController::class, 'dispatch']);
 

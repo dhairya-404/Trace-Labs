@@ -20,20 +20,40 @@ class User
         return in_array($domain, ['tracelab.local', 'tracelabs.local', 'mi6.gov'], true);
     }
 
-    public static function canAccessIntake(int $userId): bool
+    /** Staff permissions are provisioned by the deployment operator, not public signup. */
+    private static function listed(int $userId, string $variable): bool
     {
-        if ($userId <= 0) {
-            return false;
-        }
+        $ids = array_filter(array_map('trim', explode(',', (string)getenv($variable))),
+            static fn(string $id): bool => ctype_digit($id) && (int)$id > 0);
+        return $userId > 0 && in_array((string)$userId, $ids, true);
+    }
+
+    public static function intakeAuthority(int $userId): ?string
+    {
         $user = self::findPublicById($userId);
         if (!$user || (!self::demoAccountsEnabled() && self::isDemoIdentity((string)$user['email']))) {
-            return false;
+            return null;
         }
-        // Public role preferences do not convey a permission. An administrator
-        // explicitly provisions a user ID through deployment configuration.
-        $ids = array_filter(array_map('trim', explode(',', (string)getenv('TRACELAB_INTAKE_ADMIN_USER_IDS'))),
-            static fn(string $id): bool => ctype_digit($id) && (int)$id > 0);
-        return in_array((string)$userId, $ids, true);
+        if (self::listed($userId, 'TRACELAB_INTAKE_ADMIN_USER_IDS')) {
+            return 'Administrator';
+        }
+        if ($user['role'] === 'Lead Examiner' && self::listed($userId, 'TRACELAB_INTAKE_LEAD_USER_IDS')) {
+            return 'Authorized Lead Examiner';
+        }
+        return null;
+    }
+
+    public static function canAccessIntake(int $userId): bool
+    {
+        return self::intakeAuthority($userId) !== null;
+    }
+
+    public static function isDispatchOfficer(array $user): bool
+    {
+        return self::listed((int)$user['id'], 'TRACELAB_INTAKE_OFFICER_USER_IDS')
+            && in_array($user['role'], ['Investigator', 'Incident Responder', 'Threat Intel Analyst'], true)
+            && !self::canAccessIntake((int)$user['id'])
+            && (self::demoAccountsEnabled() || !self::isDemoIdentity((string)$user['email']));
     }
 
     public static function findByEmail(string $email): ?array

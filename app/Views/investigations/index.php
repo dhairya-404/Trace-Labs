@@ -21,7 +21,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
 </div>
 
 <?php if (!empty($assignedInquiries)): ?>
-<section class="mb-4" aria-label="Dispatched Complaint Inbox">
+<section id="assigned-dockets" class="mb-4" aria-label="Assigned docket inbox">
     <div class="card overflow-hidden">
         <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
@@ -36,7 +36,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
                     <thead>
                         <tr>
                             <th>Docket</th>
-                            <th>Organization</th>
+                            <th>Assigned work</th>
                             <th>Urgency</th>
                             <th>Status</th>
                             <th>Scope</th>
@@ -63,13 +63,13 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
                             <tr>
                                 <td class="font-mono small fw-semibold text-info"><?= \Tracelabs\Core\View::escape($inq['docket_code']) ?></td>
                                 <td>
-                                    <div class="fw-semibold small"><?= \Tracelabs\Core\View::escape($inq['company']) ?></div>
-                                    <div class="font-mono small text-muted"><?= \Tracelabs\Core\View::escape($inq['contact_email']) ?></div>
+                                    <div class="fw-semibold small">Assigned investigation</div>
+                                    <div class="font-mono small text-muted">Client contact held by intake</div>
                                 </td>
                                 <td><span class="tl-badge <?= $urgBadge ?>"><?= strtoupper(\Tracelabs\Core\View::escape($urg)) ?></span></td>
                                 <td><span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span></td>
-                                <td class="small text-secondary text-truncate" style="max-width: 260px;" title="<?= \Tracelabs\Core\View::escape($inq['details']) ?>">
-                                    <?= \Tracelabs\Core\View::escape($inq['details'] ?: ($inq['sources'] ?: 'Dispatched inquiry')) ?>
+                                <td class="small text-secondary text-truncate" style="max-width: 260px;" title="<?= \Tracelabs\Core\View::escape($inq['task_brief']) ?>">
+                                    <?= \Tracelabs\Core\View::escape($inq['task_brief'] ?: ($inq['sources'] ?: 'Dispatched inquiry')) ?>
                                 </td>
                                 <td class="text-end">
                                     <?php if (!empty($inq['investigation_id'])): ?>

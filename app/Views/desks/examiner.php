@@ -8,7 +8,7 @@ $kind='examiner';
     <div><span class="role-kicker"><i class="bi bi-shield-shaded"></i> LEAD EXAMINER / 01</span>
     <h1>Case command</h1><p>Review the evidence ledger, assess case readiness, and record a decision for the current evidence and analysis version.</p></div>
     <div class="role-hero-actions"><a class="btn btn-primary" href="/investigations/create">New investigation</a>
-    <?php if (\Tracelabs\Models\User::canAccessIntake((int)$_SESSION['user_id'])): ?><a class="btn btn-outline-secondary" href="/inquiries">Authorized intake · <?= (int)($inquiryCounts['NEW']??0) ?> new</a><?php endif; ?></div>
+    <?php if (\Tracelabs\Models\User::canAccessIntake((int)$_SESSION['user_id'])): ?><a class="btn btn-outline-secondary" href="/admin/inquiries">Command center · <?= (int)($inquiryCounts['NEW']??0) ?> new</a><?php endif; ?></div>
 </section>
 <?php if (($_GET['saved']??'')==='1'): ?><p class="alert alert-success" role="status">Case review saved.</p><?php endif; ?>
 <div class="role-metrics">

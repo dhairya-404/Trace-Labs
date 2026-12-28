@@ -17,6 +17,7 @@ final class Database
             $db = self::connect();
             self::migrate($db);
             self::migrateRoleWorkspaces($db);
+            self::migrateIntakeDispatch($db);
             self::$instance = $db;
         }
         return self::$instance;
@@ -161,6 +162,24 @@ final class Database
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
+            throw $e;
+        }
+    }
+
+    /** Add a dispatch event ledger without modifying historical inquiries or evidence. */
+    private static function migrateIntakeDispatch(PDO $db): void
+    {
+        $pg = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $ready = $pg ? "SELECT to_regclass('public.intake_dispatch_events')"
+            : "SELECT 1 FROM sqlite_master WHERE type='table' AND name='intake_dispatch_events'";
+        if ($db->query($ready)->fetchColumn()) return;
+        $db->beginTransaction();
+        try {
+            if ($pg) $db->query('SELECT pg_advisory_xact_lock(86745293)');
+            self::applyScript($db, 'intake-dispatch.sql');
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
             throw $e;
         }
     }

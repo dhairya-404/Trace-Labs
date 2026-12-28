@@ -103,8 +103,8 @@ $roleHomeLabel = match ($roleHome) {
                         <?php endif; ?>
                         <?php if (\Tracelabs\Models\User::canAccessIntake((int)($_SESSION['user_id'] ?? 0))): ?>
                         <li class="nav-item">
-                            <a class="nav-link tl-nav-pill-link <?= str_starts_with($currentUri, '/inquiries') ? 'active' : '' ?>" href="/inquiries">
-                                Inquiries
+                            <a class="nav-link tl-nav-pill-link <?= (str_starts_with($currentUri, '/inquiries') || str_starts_with($currentUri, '/admin')) ? 'active' : '' ?>" href="/admin/inquiries">
+                                Command Center
                             </a>
                         </li>
                         <?php endif; ?>

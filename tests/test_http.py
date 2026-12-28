@@ -42,10 +42,13 @@ class TestLocalHTTP(unittest.TestCase):
         env.update(
             TRACELAB_ENABLE_DEMO_ACCOUNTS="0",
             TRACELAB_INTAKE_ADMIN_USER_IDS="1",
+            TRACELAB_INTAKE_LEAD_USER_IDS="2",
+            TRACELAB_INTAKE_OFFICER_USER_IDS="3,4,5,6",
             TRACELAB_SQLITE_PATH=str(Path(cls.tmp.name) / "http.sqlite"),
             TRACELAB_ML_URL="",
             APP_SECRET=secrets.token_hex(32),
         )
+        cls.env = env
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             address = f"127.0.0.1:{sock.getsockname()[1]}"
@@ -124,14 +127,14 @@ class TestLocalHTTP(unittest.TestCase):
                     self.assertEqual(c.post(route,data={"csrf_token":token(c)}).status_code,403)
                 self.assertNotIn('id="log_file"',c.get(own+"/import").text)
                 self.assertNotIn("Re-Run Pipeline",c.get(own+"/detections").text)
-            self.assertEqual(c.get("/inquiries").status_code, 200 if i == 0 else 403)
+            self.assertEqual(c.get("/inquiries").status_code, 200 if i in (0,1) else 403)
             if not i:
                 continue
             other = "/investigations/"+self.ids[0]
             for route in ["","/analytics/data","/import","/graph","/graph/data","/timeline",
                           "/timeline/data","/events/1","/detections","/report","/report/json"]:
                 self.assertEqual(c.get(other+route).status_code, 403, route)
-            for route in [other+"/import",other+"/detections/rerun","/inquiries/1/dispatch","/inquiries/1/status"]:
+            for route in [other+"/import",other+"/detections/rerun"] + ([] if i==1 else ["/inquiries/1/dispatch","/inquiries/1/status"]):
                 self.assertEqual(c.post(route,data={"csrf_token":token(c)}).status_code,403,route)
             for route in ["/api/onboarding/complete","/api/onboarding/reset","/investigations",
                           "/investigations/"+self.ids[i]+"/import","/investigations/"+self.ids[i]+"/detections/rerun"]:
@@ -157,7 +160,7 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(c.get("/investigations").status_code, 200)
 
     def test_dispatch(self):
-        admin, assignee, other = self.clients[:3]
+        admin, lead, assignee, intel = self.clients[:4]
         csrf = token(admin)
         self.assertEqual(admin.post("/inquiries",data={"csrf_token":csrf}).status_code,422)
         r = admin.post("/inquiries",json=dict(
@@ -166,24 +169,35 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertEqual(r.status_code,201)
         key = r.json()["docket_code"]
         endpoint = "/inquiries/"+str(r.json()["id"])
-        listing = admin.get("/inquiries?status=NEW").text
-        for i in range(4):
-            self.assertIn(f"role{i}@example.test",listing)
-        for i in (4,5):
-            self.assertNotIn(f"role{i}@example.test",listing)
+        listing = admin.get("/admin/inquiries?status=NEW").text
+        self.assertIn("Inquiry Command Center",listing)
+        self.assertIn("Incident Responder",listing)
+        self.assertIn("Threat Intel Analyst",listing)
+        self.assertEqual(lead.get("/admin").status_code,200)
+        for c in self.clients[2:]:
+            self.assertEqual(c.get("/admin/inquiries").status_code,403)
+            self.assertEqual(c.post(endpoint+"/dispatch",data=dict(csrf_token=token(c),assigned_user_id=3,brief="Denied")).status_code,403)
         for action in ("dispatch","status"):
             self.assertEqual(admin.post(endpoint+"/"+action).status_code,403)
-        def assign(user):
-            return admin.post(endpoint+"/dispatch",data=dict(csrf_token=csrf,assigned_user_id=user))
-        self.assertEqual(assign(999999).status_code,422)
-        self.assertEqual(assign(5).status_code,422)
-        self.assertEqual(assign(6).status_code,422)
-        self.assertEqual(assign(2).status_code,302)
+        def assign(user, client=admin, brief="Examine the approved synthetic logs"):
+            return client.post(endpoint+"/dispatch",data=dict(csrf_token=token(client),assigned_user_id=user,brief=brief))
+        for invalid in (999999,1,2,4,5,6):
+            self.assertEqual(assign(invalid).status_code,422)
+        self.assertEqual(assign(3,brief=" ").status_code,422)
+        self.assertEqual(lead.post(endpoint+"/status",data=dict(csrf_token=token(lead),status="IN_REVIEW")).status_code,302)
+        self.assertEqual(assign(3,client=lead).status_code,302)
         self.assertEqual(assign(3).status_code,409)
-        self.assertIn(key,assignee.get("/investigations").text)
-        self.assertNotIn(key,other.get("/investigations").text)
-        self.assertIn(key,admin.get("/inquiries?status=ASSIGNED").text)
-        for status,expected in [("unsupported",422),("NEW",409),("CLOSED",302)]:
+        officer=assignee.get("/investigations").text
+        self.assertIn(key,officer)
+        self.assertIn("Examine the approved synthetic logs",officer)
+        for secret in ("intake@example.test","Synthetic case details","Test Org"):
+            self.assertNotIn(secret, officer)
+        self.assertNotIn(key,intel.get("/investigations").text)
+        assigned=admin.get("/inquiries?status=ASSIGNED").text
+        self.assertIn(key,assigned)
+        self.assertIn("DISPATCH",assigned)
+        self.assertIn("STATUS",assigned)
+        for status,expected in [("unsupported",422),("NEW",409),("CLOSED",302),("ASSIGNED",409)]:
             self.assertEqual(admin.post(endpoint+"/status",data=dict(
                 csrf_token=csrf,status=status,assigned_to="spoof")).status_code,expected)
         self.assertEqual(assign(3).status_code,409)
@@ -192,6 +206,33 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertEqual(report.status_code,200)
         self.assertNotIn("intake@example.test",report.text)
         self.assertNotIn("Synthetic case details",report.text)
+        self.assertEqual(intel.get(f"/investigations/{max(map(int,self.ids))+1}/report/json").status_code,403)
+
+    def test_queue_scale(self):
+        # Seed a disposable database directly rather than circumvent public rate limits.
+        code = r"""require 'tests/bootstrap.php';
+            for ($i=1;$i<=20;$i++) \Tracelabs\Models\Inquiry::create([
+              'company'=>'Queue QA '.str_pad((string)$i,2,'0',STR_PAD_LEFT),
+              'contact_email'=>'queue@example.test','urgency'=>$i===20?'critical':'audit',
+              'sources'=>'windows','details'=>'Synthetic fixture']);
+            """
+        subprocess.run(["php","-r",code],cwd=ROOT,env=self.env,check=True,capture_output=True)
+        admin = self.clients[0]
+        first = admin.get("/admin/inquiries?q=Queue+QA")
+        self.assertEqual(first.status_code,200)
+        self.assertEqual(first.text.count('class="card mb-3 inquiry-docket"'),10)
+        self.assertIn("20 matches",first.text)
+        self.assertLess(first.text.index("Queue QA 20"),first.text.index("Queue QA 01"))
+        second=admin.get("/admin/inquiries?q=Queue+QA&page=2")
+        self.assertEqual(second.text.count('class="card mb-3 inquiry-docket"'),10)
+        self.assertNotIn("Queue QA 20",second.text)
+        self.assertIn("Queue QA 19",second.text)
+        self.assertIn("No inquiries match",admin.get("/admin/inquiries?q=unknown-zzzzz").text)
+        self.assertIn("1 match",admin.get("/admin/inquiries?q=Queue+QA&urgency=critical").text)
+        audits=admin.get("/admin/inquiries?q=Queue+QA&urgency=audit").text
+        self.assertIn("No approved officer matches",audits)
+        self.assertNotIn('name="assigned_user_id"',audits)
+        self.assertEqual(admin.get("/admin/inquiries?q="+"x"*129).status_code,422)
 
     def test_role_workflow_actions(self):
         fixture=(ROOT/"sample_data/scenario_1_brute_force.csv").read_bytes()
