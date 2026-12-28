@@ -43,7 +43,7 @@ class TestLocalHTTP(unittest.TestCase):
             TRACELAB_ENABLE_DEMO_ACCOUNTS="0",
             TRACELAB_INTAKE_ADMIN_USER_IDS="1",
             TRACELAB_INTAKE_LEAD_USER_IDS="2",
-            TRACELAB_INTAKE_OFFICER_USER_IDS="3,4,5,6",
+            TRACELAB_INTAKE_OFFICER_USER_IDS="3,4,5,6,7",
             TRACELAB_SQLITE_PATH=str(Path(cls.tmp.name) / "http.sqlite"),
             TRACELAB_ML_URL="",
             APP_SECRET=secrets.token_hex(32),
@@ -90,9 +90,9 @@ class TestLocalHTTP(unittest.TestCase):
                 assert r.headers["location"] == HOMES[i], (role,r.headers["location"])
                 home = c.get(HOMES[i])
                 assert home.status_code == 200, role
-                assert 'href="/investigations/create"' in home.text, role
+                assert ('href="/investigations/create"' in home.text)==(i==0), role
                 if i == 1:
-                    assert re.search(r'Owned cases</span><strong>0</strong>', home.text), role
+                    assert re.search(r'Available cases</span><strong>0</strong>', home.text), role
                 ws = c.get("/investigations")
                 assert ws.status_code == 200 and "No Investigations Yet" in ws.text, role
                 assert not re.findall(r'href="/investigations/(\d+)"', ws.text), role
@@ -104,10 +104,18 @@ class TestLocalHTTP(unittest.TestCase):
                 assert "No Investigations Yet" in ws.text, role
                 assert not re.findall(r'href="/investigations/(\d+)"', ws.text), role
                 created = c.post("/investigations", data=dict(csrf_token=token(c),title="Synthetic explicit case"))
-                assert created.status_code == 302, role
-                match = re.fullmatch(r'/investigations/(\d+)/import', created.headers["location"])
-                assert match, role
-                expected_id = match.group(1)
+                if i==0:
+                    assert created.status_code == 302, role
+                    match = re.fullmatch(r'/investigations/(\d+)/import', created.headers["location"])
+                    assert match, role
+                    expected_id = match.group(1)
+                else:
+                    assert created.status_code==403,role
+                    assert c.get("/investigations/create").status_code==403,role
+                    # Seed an already-owned case to prove old records survive strict-role migration.
+                    code = r"""require 'tests/bootstrap.php'; $u=\Tracelabs\Models\User::findByEmail($argv[1]);
+                        echo \Tracelabs\Models\Investigation::create(['user_id'=>$u['id'],'title'=>'Existing specialist case']);"""
+                    expected_id=subprocess.run(["php","-r",code,f"role{i}@example.test"],cwd=ROOT,env=cls.env,check=True,text=True,capture_output=True).stdout.strip()
             else:
                 # Model an existing legacy dossier (read-only roles cannot create new cases).
                 code = r"""require 'tests/bootstrap.php'; $u=json_decode(stream_get_contents(STDIN),true);
@@ -126,6 +134,18 @@ class TestLocalHTTP(unittest.TestCase):
             matches = re.findall(r'href="/investigations/(\d+)"', ws.text)
             assert set(matches) == {expected_id}, (role,matches)
             cls.ids.append(expected_id)
+
+        # The dispatcher is never permitted to allocate to themselves. A separate approved
+        # Investigator fixture receives newly dispatched cases; specialists intentionally remain listed in env to test rejection.
+        import json
+        pw=secrets.token_hex(24)
+        code=r"""require 'tests/bootstrap.php'; echo \Tracelabs\Models\User::create(json_decode(stream_get_contents(STDIN),true));"""
+        cls.dispatch_id=int(subprocess.run(["php","-r",code],cwd=ROOT,env=cls.env,check=True,
+            input=json.dumps(dict(name="Primary Investigator",email="dispatch@example.test",role="Investigator",password=pw)),text=True,capture_output=True).stdout)
+        assert cls.dispatch_id==7
+        cls.dispatch_client=httpx.Client(base_url=cls.base,trust_env=False,timeout=30)
+        cls.addClassCleanup(cls.dispatch_client.close)
+        assert cls.dispatch_client.post("/login",data=dict(email="dispatch@example.test",password=pw,csrf_token=token(cls.dispatch_client,"/login"))).status_code==302
 
     @classmethod
     def stop(cls):
@@ -158,7 +178,7 @@ class TestLocalHTTP(unittest.TestCase):
             for desk in ("examiner","responder","intel"):
                 self.assertEqual(c.post("/desk/"+desk+"/record",data={"csrf_token":token(c)}).status_code,
                                  422 if HOMES[i]=="/desk/"+desk else 403)
-            if i>=4:
+            if i>=1:
                 own="/investigations/"+self.ids[i]
                 self.assertEqual(c.get("/investigations/create").status_code,403)
                 self.assertEqual(c.post("/investigations",data={"csrf_token":token(c),"title":"denied"}).status_code,403)
@@ -171,7 +191,7 @@ class TestLocalHTTP(unittest.TestCase):
                 continue
             other = "/investigations/"+self.ids[0]
             for route in ["","/analytics/data","/import","/graph","/graph/data","/timeline",
-                          "/timeline/data","/events/1","/detections","/report","/report/json"]:
+                          "/timeline/data","/events/1","/detections","/report","/report/json","/report/draft/json","/report/final-status"]:
                 self.assertEqual(c.get(other+route).status_code, 403, route)
             for route in [other+"/import",other+"/detections/rerun"] + ([] if i==1 else ["/inquiries/1/dispatch","/inquiries/1/status"]):
                 self.assertEqual(c.post(route,data={"csrf_token":token(c)}).status_code,403,route)
@@ -208,7 +228,8 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(c.get("/investigations").status_code, 200)
 
     def test_dispatch(self):
-        admin, lead, assignee, intel = self.clients[:4]
+        admin, lead, responder, intel = self.clients[:4]
+        assignee=self.dispatch_client
         csrf = token(admin)
         self.assertEqual(admin.post("/inquiries",data={"csrf_token":csrf}).status_code,422)
         r = admin.post("/inquiries",json=dict(
@@ -219,8 +240,9 @@ class TestLocalHTTP(unittest.TestCase):
         endpoint = "/inquiries/"+str(r.json()["id"])
         listing = admin.get("/admin/inquiries?status=NEW").text
         self.assertIn("Inquiry Command Center",listing)
-        self.assertIn("Incident Responder",listing)
-        self.assertIn("Threat Intel Analyst",listing)
+        self.assertIn("Primary Investigator",listing)
+        self.assertNotIn("Incident Responder",listing)
+        self.assertNotIn("Threat Intel Analyst",listing)
         self.assertEqual(lead.get("/admin").status_code,200)
         for c in self.clients[2:]:
             self.assertEqual(c.get("/admin/inquiries").status_code,403)
@@ -229,18 +251,19 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(admin.post(endpoint+"/"+action).status_code,403)
         def assign(user, client=admin, brief="Examine the approved synthetic logs"):
             return client.post(endpoint+"/dispatch",data=dict(csrf_token=token(client),assigned_user_id=user,brief=brief))
-        for invalid in (999999,1,2,4,5,6):
+        for invalid in (999999,1,2,3,4,5,6):
             self.assertEqual(assign(invalid).status_code,422)
-        self.assertEqual(assign(3,brief=" ").status_code,422)
+        self.assertEqual(assign(self.dispatch_id,brief=" ").status_code,422)
         self.assertEqual(lead.post(endpoint+"/status",data=dict(csrf_token=token(lead),status="IN_REVIEW")).status_code,302)
-        self.assertEqual(assign(3,client=lead).status_code,302)
-        self.assertEqual(assign(3).status_code,409)
+        self.assertEqual(assign(self.dispatch_id,client=lead).status_code,302)
+        self.assertEqual(assign(self.dispatch_id).status_code,409)
         officer=assignee.get("/investigations").text
         self.assertIn(key,officer)
         self.assertIn("Examine the approved synthetic logs",officer)
         for secret in ("intake@example.test","Synthetic case details","Test Org"):
             self.assertNotIn(secret, officer)
         self.assertNotIn(key,intel.get("/investigations").text)
+        self.assertNotIn(key,responder.get("/investigations").text)
         assigned=admin.get("/inquiries?status=ASSIGNED").text
         self.assertIn(key,assigned)
         self.assertIn("DISPATCH",assigned)
@@ -248,13 +271,13 @@ class TestLocalHTTP(unittest.TestCase):
         for status,expected in [("unsupported",422),("NEW",409),("CLOSED",302),("ASSIGNED",409)]:
             self.assertEqual(admin.post(endpoint+"/status",data=dict(
                 csrf_token=csrf,status=status,assigned_to="spoof")).status_code,expected)
-        self.assertEqual(assign(3).status_code,409)
+        self.assertEqual(assign(self.dispatch_id).status_code,409)
         self.assertIn(key,admin.get("/inquiries?status=CLOSED").text)
-        report = assignee.get(f"/investigations/{max(map(int,self.ids))+1}/report/json")
+        report = assignee.get(f"/investigations/{max(map(int,self.ids))+1}/report")
         self.assertEqual(report.status_code,200)
         self.assertNotIn("intake@example.test",report.text)
         self.assertNotIn("Synthetic case details",report.text)
-        self.assertEqual(intel.get(f"/investigations/{max(map(int,self.ids))+1}/report/json").status_code,403)
+        self.assertEqual(intel.get(f"/investigations/{max(map(int,self.ids))+1}/report").status_code,403)
 
     def test_queue_scale(self):
         # Seed a disposable database directly rather than circumvent public rate limits.
@@ -278,9 +301,22 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertIn("No inquiries match",admin.get("/admin/inquiries?q=unknown-zzzzz").text)
         self.assertIn("1 match",admin.get("/admin/inquiries?q=Queue+QA&urgency=critical").text)
         audits=admin.get("/admin/inquiries?q=Queue+QA&urgency=audit").text
-        self.assertIn("No approved officer matches",audits)
-        self.assertNotIn('name="assigned_user_id"',audits)
+        self.assertIn("Primary Investigator",audits)
+        self.assertIn('name="assigned_user_id"',audits)
         self.assertEqual(admin.get("/admin/inquiries?q="+"x"*129).status_code,422)
+
+    def share(self, owner, path, email, role):
+        data=dict(csrf_token=token(owner),email=email,role=role)
+        preview=owner.post(path+"/access/preview",data=data)
+        self.assertEqual(preview.status_code,200,preview.text[:300])
+        self.assertIn(email,preview.text)
+        member=re.search(r'name="recipient_id" value="(\d+)"',preview.text).group(1)
+        result=owner.post(path+"/access/grant",data={**data,"recipient_id":member,"confirm":"1"})
+        self.assertEqual(result.status_code,302,result.text[:300])
+        return member
+
+    def revoke(self, owner,path,member):
+        self.assertEqual(owner.post(path+"/access/revoke",data=dict(csrf_token=token(owner),member_id=member)).status_code,302)
 
     def test_role_workflow_actions(self):
         fixture=(ROOT/"sample_data/scenario_1_brute_force.csv").read_bytes()
@@ -291,8 +327,11 @@ class TestLocalHTTP(unittest.TestCase):
             own="/investigations/"+self.ids[i]
             home=HOMES[i]
             csrf=token(c,home)
+            writer=self.clients[0]
+            membership=self.share(c,own,"role0@example.test","Investigator")
             def upload(name, body):
-                return c.post(own+"/import",data={"csrf_token":csrf},files={"log_file":(name,body,"text/csv")})
+                return writer.post(own+"/import",data={"csrf_token":token(writer)},files={"log_file":(name,body,"text/csv")})
+            self.assertEqual(c.post(own+"/import",data={"csrf_token":csrf},files={"log_file":("denied.csv",fixture,"text/csv")}).status_code,403)
             self.assertEqual(upload("role-fixture.csv",fixture).status_code,302)
             desk=c.get(home)
             self.assertEqual(desk.status_code,200)
@@ -317,20 +356,36 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(c.post(endpoint,data={**data,"note":"Second revision"}).status_code,302)
             self.assertIn("Second revision",c.get(home).text)
             if kind=="examiner":
-                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,302)
+                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,403)
+                self.assertEqual(writer.post(own+"/detections/rerun",data={"csrf_token":token(writer)}).status_code,302)
                 self.assertIn("Review stale",c.get(home).text)
                 self.assertEqual(c.post(endpoint,data=data).status_code,409)
             if kind=="responder":
                 self.assertEqual(c.get(home+"?severity=CRITICAL").status_code,200)
                 self.assertEqual(c.get(home+"?severity=INVALID").status_code,422)
-                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,302)
+                self.assertEqual(c.post(own+"/detections/rerun",data={"csrf_token":csrf}).status_code,403)
+                self.assertEqual(writer.post(own+"/detections/rerun",data={"csrf_token":token(writer)}).status_code,302)
                 self.assertEqual(c.post(endpoint,data=data).status_code,403)
             if kind=="intel":
                 self.assertIn("Second revision",c.get(home+"?watch=1").text)
                 self.assertNotIn("Second revision",c.get(home+"?q=unlikely-match-zz").text)
                 self.assertEqual(c.post(endpoint,data={**data,"state":"CLEARED"}).status_code,302)
                 self.assertNotIn("Second revision",c.get(home+"?watch=1").text)
-            self.assertEqual(c.get(own+"/report/json").json()["summary_metrics"]["total_events_normalized"],17)
+            self.assertEqual(writer.get(own+"/report/draft/json").json()["summary_metrics"]["total_events_normalized"],17)
+            self.assertEqual(c.get(own+"/report/json").status_code,403)
+            self.revoke(c,own,membership)
+            self.assertEqual(writer.get(own+"/report/draft/json").status_code,403)
+            # A delayed write that reached its commit boundary after access was revoked
+            # must be rejected even if the previous HTTP authorization had succeeded.
+            code=r"""require 'tests/bootstrap.php'; $id=(int)$argv[1]; $actor=1;
+              $before=\Tracelabs\Models\Investigation::findById($id);
+              try {\Tracelabs\Services\LogNormalizer::process($id,'sample_data/scenario_1_brute_force.csv','delayed.csv',$actor); exit(1);}
+              catch (\Tracelabs\Services\CaseAccessDenied $e) {}
+              try {\Tracelabs\Services\RuleEngine::analyze($id,$actor); exit(2);}
+              catch (\Tracelabs\Services\CaseAccessDenied $e) {}
+              if ($before['file_count']!==\Tracelabs\Models\Investigation::findById($id)['file_count']) exit(3);
+              echo 'revoke-lock-ok';"""
+            self.assertEqual(subprocess.run(["php","-r",code,self.ids[i]],cwd=ROOT,env=self.env,check=True,text=True,capture_output=True).stdout,"revoke-lock-ok")
         faculty=self.clients[4]
         data=dict(csrf_token=token(faculty,HOMES[4]),failed=5,integrity="bytes",model="lead")
         self.assertEqual(faculty.post("/desk/faculty/assessment",data=data).status_code,302)
@@ -351,6 +406,119 @@ class TestLocalHTTP(unittest.TestCase):
                 self.assertEqual(response.status_code,302)
                 self.assertEqual(response.headers["location"],path)
 
+    def test_strict_shared_case_and_final_report(self):
+        _,lead,responder,intel=self.clients[:4]
+        owner=self.dispatch_client
+        # Start from a public request and an authorized lead dispatch; the case below stays
+        # the same throughout investigator upload, specialist decisions and finalization.
+        with httpx.Client(base_url=self.base,trust_env=False,timeout=30) as customer:
+            request=customer.post("/inquiries",json=dict(csrf_token=token(customer,"/inquire"),company="Corporate QA",
+                contact_email="private-client@example.test",details="Synthetic confidential original narrative",urgency="insider",sources=["cloud"]))
+            self.assertEqual(request.status_code,201)
+        docket=request.json()["docket_code"]
+        dispatch="/inquiries/"+str(request.json()["id"])+"/dispatch"
+        for specialist_id in (3,4):
+            self.assertEqual(lead.post(dispatch,data=dict(csrf_token=token(lead),assigned_user_id=specialist_id,brief="Synthetic corporate evidence")).status_code,422)
+        self.assertEqual(lead.post(dispatch,data=dict(csrf_token=token(lead),assigned_user_id=self.dispatch_id,brief="Synthetic corporate evidence")).status_code,302)
+        workspace=owner.get("/investigations").text
+        case=re.search(re.escape(docket)+r'.*?href="/investigations/(\d+)"',workspace,re.S).group(1)
+        path="/investigations/"+case
+        self.assertNotIn("private-client@example.test",workspace)
+        self.assertNotIn("Synthetic confidential original narrative",workspace)
+        self.assertEqual(self.clients[0].get(path).status_code,403)
+        p=dict(csrf_token=token(owner),email="role1@example.test",role="Lead Examiner")
+        self.assertEqual(owner.post(path+"/access/preview",data={**p,"csrf_token":"bad"}).status_code,403)
+        for email,role in [("bad","Lead Examiner"),("role1@example.test","Investigator"),("not-found@example.test","Lead Examiner"),("dispatch@example.test","Investigator"),("role5@example.test","Legal Auditor")]:
+            self.assertEqual(owner.post(path+"/access/preview",data={**p,"email":email,"role":role}).status_code,422)
+        self.assertEqual(owner.post(path+"/access/grant",data={**p,"recipient_id":"2"}).status_code,422)
+        self.assertEqual(lead.get(path+"/report").status_code,403)
+        sample=(ROOT/"sample_data/scenario_1_brute_force.csv").read_bytes()
+        self.assertEqual(owner.post(path+"/import",data={"csrf_token":token(owner)},files={"log_file":("work.csv",sample,"text/csv")}).status_code,302)
+        self.assertIn("DRAFT",owner.get(path+"/report/draft/json").json()["report_status"])
+        self.assertEqual(owner.get(path+"/report/json").status_code,403)
+        lead_id=self.share(owner,path,"role1@example.test","Lead Examiner")
+        import json
+        newlead=int(subprocess.run(["php","-r",r"require 'tests/bootstrap.php'; echo \Tracelabs\Models\User::create(json_decode(stream_get_contents(STDIN),true));"],
+            cwd=ROOT,env=self.env,check=True,input=json.dumps(dict(name="Second Lead",email="second-lead@example.test",role="Lead Examiner",password=secrets.token_hex(24))),text=True,capture_output=True).stdout)
+        self.assertEqual(owner.post(path+"/access/grant",data=dict(csrf_token=token(owner),email="second-lead@example.test",role="Lead Examiner",recipient_id=newlead,confirm="1")).status_code,409)
+        resp_id=self.share(owner,path,"role2@example.test","Incident Responder")
+        intel_id=self.share(owner,path,"role3@example.test","Threat Intel Analyst")
+        for specialist in (lead,responder,intel):
+            for suffix in ("","/import","/analytics/data","/timeline/data","/graph/data","/report"):
+                self.assertEqual(specialist.get(path+suffix).status_code,200,suffix)
+            self.assertEqual(specialist.get(path+"/report/json").status_code,403)
+            self.assertEqual(specialist.get(path+"/report/draft/json").status_code,403)
+            self.assertNotIn('id="log_file"',specialist.get(path+"/import").text)
+            self.assertEqual(specialist.post(path+"/import",data={"csrf_token":token(specialist)},files={"log_file":("denied.csv",sample,"text/csv")}).status_code,403)
+            self.assertEqual(specialist.post(path+"/detections/rerun",data={"csrf_token":token(specialist)}).status_code,403)
+            self.assertEqual(specialist.post(path+"/access/revoke",data={"csrf_token":token(specialist),"member_id":resp_id}).status_code,403)
+            self.assertEqual(specialist.post(path+"/access/preview",data={**p,"csrf_token":token(specialist)}).status_code,403)
+        for unrelated in self.clients[4:]:
+            self.assertEqual(unrelated.get(path+"/graph/data").status_code,403)
+        def record_data(client,desk,subject,state,note):
+            return dict(csrf_token=token(client,"/desk/"+desk),investigation_id=case,subject_id=subject,state=state,note=note)
+        def subject(client,desk):
+            return re.search(r'name="investigation_id" value="'+case+r'".*?name="subject_id" value="(\d+)"',client.get("/desk/"+desk).text,re.S).group(1)
+        triage=record_data(responder,"responder",subject(responder,"responder"),"ESCALATED","Corporate triage")
+        watch=record_data(intel,"intel",subject(intel,"intel"),"WATCH","Corporate intel")
+        self.assertEqual(responder.post("/desk/responder/record",data=triage).status_code,302)
+        self.assertEqual(intel.post("/desk/intel/record",data=watch).status_code,302)
+        def lead_data():
+            snapshot=re.search(r'name="subject_id" value="'+case+r'".*?name="snapshot" value="([a-f0-9]{64})"',lead.get("/desk/examiner").text,re.S).group(1)
+            return {**record_data(lead,"examiner",case,"REVIEWED","Corporate final review"),"snapshot":snapshot}
+        approval=lead_data()
+        self.assertEqual(lead.post("/desk/examiner/record",data={**approval,"state":"REVISIONS"}).status_code,302)
+        self.assertIn("Revisions requested",owner.get(path).text)
+        self.assertEqual(lead.get(path+"/report/json").status_code,403)
+        self.assertEqual(lead.post("/desk/examiner/record",data=approval).status_code,302)
+        final=lead.get(path+"/report/json")
+        self.assertEqual(final.status_code,200)
+        self.assertIn("FINAL",final.json()["report_status"])
+        self.assertEqual(len(final.json()["specialist_contributions"]),2)
+        self.assertNotIn("private-client@example.test",final.text)
+        self.assertNotIn("Synthetic confidential original narrative",final.text)
+        self.assertIn("Corporate final review",owner.get(path).text)
+        self.assertIn("Corporate triage",lead.get(path+"/report").text)
+        self.assertEqual(lead.get(path+"/report/final-status").status_code,200)
+        self.assertEqual(owner.get(path+"/report/json").status_code,403)
+        self.assertEqual(intel.post("/desk/intel/record",data={**watch,"note":"Updated intelligence"}).status_code,302)
+        self.assertEqual(lead.get(path+"/report/json").status_code,403)
+        self.assertEqual(lead.post("/desk/examiner/record",data=approval).status_code,409)
+        self.assertIn("Review stale",owner.get(path).text)
+        self.assertEqual(lead.post("/desk/examiner/record",data=lead_data()).status_code,302)
+        self.revoke(owner,path,lead_id)
+        self.assertEqual(lead.get(path+"/report/json").status_code,403)
+        self.assertEqual(lead.get(path+"/timeline/data").status_code,403)
+        self.assertEqual(lead.get(path+"/report").status_code,403)
+        self.assertEqual(lead.post("/desk/examiner/record",data=approval).status_code,403)
+        # Regrant advances epoch; old approval can never revive automatically.
+        self.share(owner,path,"role1@example.test","Lead Examiner")
+        self.assertEqual(lead.get(path+"/report/json").status_code,403)
+        self.assertEqual(lead.post("/desk/examiner/record",data=lead_data()).status_code,302)
+        self.assertEqual(lead.get(path+"/report/json").status_code,200)
+        self.assertEqual(owner.post(path+"/detections/rerun",data={"csrf_token":token(owner)}).status_code,302)
+        self.assertEqual(lead.get(path+"/report/json").status_code,403)
+        self.revoke(owner,path,lead_id)
+        self.revoke(owner,path,resp_id)
+        self.revoke(owner,path,intel_id)
+        for specialist in (lead,responder,intel):
+            self.assertEqual(specialist.get(path+"/analytics/data").status_code,403)
+            self.assertEqual(specialist.get(path+"/report/final-status").status_code,403)
+        # Two different Lead Examiner grants compete concurrently for the same case.
+        # Both execute the same locked authorization/assignment boundary used by HTTP.
+        code=r"""require 'tests/bootstrap.php'; $id=(int)$argv[1]; $uid=(int)$argv[2];
+          $db=\Tracelabs\Core\Database::getConnection(); $db->beginTransaction();
+          \Tracelabs\Core\Database::lockInvestigation($id);
+          $recipient=\Tracelabs\Models\User::findPublicById($uid);
+          $ok=\Tracelabs\Services\CaseAccess::grant($id,(int)$argv[3],$recipient);
+          usleep(120000); $db->commit(); echo $ok?'granted':'denied';"""
+        workers=[subprocess.Popen(["php","-r",code,case,str(uid),str(self.dispatch_id)],cwd=ROOT,env=self.env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) for uid in (lead_id,newlead)]
+        outcomes=[worker.communicate(timeout=15) for worker in workers]
+        self.assertTrue(all(worker.returncode==0 for worker in workers), outcomes)
+        self.assertEqual(sorted(out[0] for out in outcomes),["denied","granted"],outcomes)
+        winner=(lead_id,newlead)[[out[0] for out in outcomes].index("granted")]
+        self.revoke(owner,path,winner)
+
     def test_upload_boundaries(self):
         c=self.clients[0]
         path="/investigations/"+self.ids[0]
@@ -364,7 +532,7 @@ class TestLocalHTTP(unittest.TestCase):
         self.assertEqual(upload([("wrong.csv",b"nonsense")]).status_code,422)
         self.assertEqual(upload([("good.csv",good),("bad.csv",b"invalid")]).status_code,302)
         self.assertEqual(upload([("copy.csv",good)]).status_code,409)
-        data=c.get(path+"/report/json").json()
+        data=c.get(path+"/report/draft/json").json()
         self.assertEqual(data["summary_metrics"]["total_events_normalized"],1)
         event=data["full_event_timeline"][0]["id"]
         self.assertEqual(c.get(f"/investigations/{self.ids[1]}/events/{event}").status_code,403)
@@ -378,13 +546,13 @@ class TestLocalHTTP(unittest.TestCase):
             self.assertEqual(upload([("max.json",record.ljust(10*1024*1024,b" "))]).status_code,302)
 
     def test_validation(self):
-        c=self.clients[3]
+        c=self.clients[0]
         csrf=token(c)
         for title in [" ","X"*256]:
             self.assertEqual(c.post("/investigations",data=dict(title=title,csrf_token=csrf)).status_code,422)
         self.assertEqual(c.post("/investigations",json=dict(title=[],csrf_token=csrf)).status_code,400)
         self.assertEqual(c.get("/investigations/999999").status_code,404)
-        self.assertEqual(c.get("/investigations/"+self.ids[3]+"/analytics/data?category=bad").status_code,422)
+        self.assertEqual(c.get("/investigations/"+self.ids[0]+"/analytics/data?category=bad").status_code,422)
         self.assertEqual(c.get("/investigations").headers["cache-control"].find("no-store")>=0,True)
         with httpx.Client(base_url=self.base,trust_env=False) as anonymous:
             csrf=token(anonymous,"/register")

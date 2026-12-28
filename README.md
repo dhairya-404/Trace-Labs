@@ -234,10 +234,10 @@ Follow this structured workflow during project demonstrations, committee evaluat
    - Show the recorded scoring engine and distinguish heuristic results from model scores. Neither establishes that an attack occurred.
 
 5. **Investigation report (Minute 5)**
-   - Navigate to **"5. Final Report"**.
+   - Navigate to the **Report** draft as the Investigator.
    - Inspect the source references linking:
      $$\text{Original File (Line \#)} \longrightarrow \text{Cleaned Event} \longrightarrow \text{Entity Link} \longrightarrow \text{Anomaly Flag} \longrightarrow \text{Final Report}$$
-   - Click **"Print / Save as PDF"** or **"Export JSON"** to present the final deliverable.
+   - Submit the case to the Lead Examiner using **Case handoff**, then sign in as that examiner, review the current evidence, approve the final report and use **Print final / Save PDF** or **Export final JSON**.
 
 ---
 
@@ -258,6 +258,18 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 Open **Request investigation** at `/inquire` from the public navigation or landing page. Complete the organization, contact email, objective, optional source categories and a brief non-sensitive description. Critical, insider and account-access requests require a description. Successful submissions return a docket reference; no account is required. Keep raw evidence, credentials and personal information out of the request. The legacy home-page `#inquire` anchor links to the dedicated form, and old account-help links still select the access-help objective.
 
+## Corporate case workflow (four operational roles)
+
+Every new incoming docket is dispatched by an authorized intake operator to an eligible **Investigator only**; existing historical docket ownership is preserved. Investigators create cases, append evidence, run rules/scoring, and export unmistakably labeled draft JSON. Other roles cannot create, upload or rerun by direct routes or the interface.
+
+An owner uses **Case handoff & examiner review** in the case overview to enter the colleague's exact registered account email and role, then confirms the case and recipient. Every assignment is limited to that case and their actual stored role; no public account list, automatic access or role elevation. A specialist-owned historical case can assign an Investigator to process evidence without changing its owner. Only the owner can revoke access; downloaded copies cannot be recalled.
+
+- Incident Responders record current finding triage and reasons.
+- Threat Intel Analysts record entity/watchlist decisions and reasons.
+- The Lead Examiner receives the explicitly submitted case, requests revisions or selects **Approve final report (Reviewed)** after current rules/scoring cover all evidence. One active examiner is assigned per case. Evidence, analysis, current specialist contributions or assignment changes invalidate the previous review. Only that approving examiner can export final JSON or print the reviewed snapshot through the application; all other authorized case members can view the dossier but cannot finalize it. A reviewed report is an internal decision, not legal certification or proof of maliciousness.
+
+The additive `case_members` schema preserves old owners/evidence and grants no new access automatically. Assignment and evidence/report write boundaries serialize on the same case lock. Legacy faculty/auditor accounts retain their existing dossiers as read-only.
+
 ## Private server log imports
 
 Use **Upload & Fingerprint** for structured CSV or TSV with a full timestamp and action, JSON, JSONL, NDJSON, CloudTrail Records, Windows Event XML, or supported text logs. The file chooser also allows conventional Linux names such as secure, messages, access_log and auth.log.1. Each file is validated independently. Only accepted files appear in the manifest.
@@ -273,15 +285,15 @@ Back up and rehearse on a disposable copy first. The first application database 
 
 ## Mentor-demo staging verification
 
-Hosted deployments disable the built-in public demo identities and use real account registration. The selectable analyst role is a workspace preference, not an access grant. Set the following in the **staging/preview environment only**, as appropriate:
+Hosted deployments disable the built-in public demo identities and use real account registration. The selectable analyst role determines workflow permissions, not an access grant to other accounts or confidential intake. Set the following in the **staging/preview environment only**, as appropriate:
 
 - Set a unique random APP_SECRET of at least 32 characters per environment. Without it, the application persists a generated session secret in the database.
 - Use an isolated PostgreSQL database for previews. Hosted sessions use revocable database records. Previous cookie sessions require a new sign-in.
 - TRACELAB_INTAKE_ADMIN_USER_IDS: comma-separated existing, verified user IDs approved by the project owner for confidential inquiry access. Default is no intake access. Do not use public demo identities. If the desk is part of the demo, provision a dedicated real test operator with a strong password and explicitly authorize its ID.
 - TRACELAB_INTAKE_LEAD_USER_IDS: approved existing Lead Examiner account IDs; both the stored role and explicit authorization are required.
-- TRACELAB_INTAKE_OFFICER_USER_IDS: individually approved officer IDs. Only Investigator, Incident Responder and Threat Intel Analyst are eligible; administrators and authorized leads cannot be dispatch recipients.
-- In the authenticated **Inquiry Command Center** (`/admin/inquiries`, legacy `/inquiries`), NEW/IN_REVIEW inquiries appear first, ordered by urgency and age. Search and filters are server-side; pages contain 10 records. Critical/support recommend Incident Responder; insider recommends Threat Intel Analyst; enterprise recommends Investigator, with Threat Intel Analyst also eligible; audits use Investigator. Investigator is an alternative for critical/support/insider. Within roles, lower active docket count ranks first. Assignment is manual and requires a bounded officer brief.
-- Dispatch creates exactly one private investigation and a ledger event in a transaction; status changes record actors and history. CLOSED is terminal. Original client contact and narrative remain in the restricted queue; officers see only docket, source categories and the deliberately written task brief. Existing assignment links are preserved. No shared case access, automatic dispatch, reassignment, or account grants are implied.
+- TRACELAB_INTAKE_OFFICER_USER_IDS: individually approved officer IDs. Only Investigators are eligible; administrators and authorized leads cannot be dispatch recipients.
+- In the authenticated **Inquiry Command Center** (`/admin/inquiries`, legacy `/inquiries`), NEW/IN_REVIEW inquiries appear first, ordered by urgency and age. Search and filters are server-side; pages contain 10 records. All urgency categories assign only an eligible Investigator. Lower active docket count ranks first. Assignment is manual and requires a bounded task brief.
+- Dispatch creates exactly one private investigation and a ledger event in a transaction; status changes record actors and history. CLOSED is terminal. Original client contact and narrative remain in the restricted queue; officers see only docket, source categories and the deliberately written task brief. Existing assignment links are preserved. No automatic shared access, dispatch, reassignment, or privilege grants are implied; any later case-specific handoff is explicit and owner-confirmed.
 - All three lists default to empty. Provision verified user IDs through environment configuration; never grant rights based on an arbitrary applicant's self-selected role. The additive migration creates `intake_dispatch_events` and indexes without changing evidence or historical assignments.
 - TRACELAB_CONTACT_EMAIL: a genuine approved project/business contact address. If unset the website uses its contact form and makes no response-time or NDA guarantees. Automated email password reset requires a configured delivery provider; the site offers an explicit manual account access request instead.
 
@@ -297,20 +309,20 @@ Start the local app on port 8080 with those test-only environment variables, ins
 
 ## Role-specific workspaces
 
-New users select exactly four operational roles. Each has its own workspace and an explicit capability/limit panel. The role controls the personal workflow, not access to another person’s cases or privileged client intake. Lead Examiner is the senior case-review workflow; only separately approved lead or administrator accounts can dispatch client inquiries. The three officer roles are parallel specialties. Sign-in and sign-up lead to the corresponding desk:
+New users select exactly four operational roles. Each has its own workspace and an explicit capability/limit panel. The role controls the permitted workflow, not automatic access to another person’s cases or privileged client intake. Lead Examiner is the senior case-review workflow; only separately approved lead or administrator accounts can dispatch client inquiries. The three officer roles are parallel specialties. Sign-in and sign-up lead to the corresponding desk:
 
-- **Investigator:** existing ingestion, timeline, entity graph, detection and report workflow.
-- **Lead Examiner** (`/desk/examiner`): owned case review board, recorded reason and review status, evidence ledger. Each review is bound to the current manifest and analysis-run snapshot. New evidence or a rerun makes the previous review stale. A review is not a legal certification.
+- **Investigator:** create cases, ingest evidence, reconstruct timelines, run analysis, prepare drafts and submit owned cases for examiner review.
+- **Lead Examiner** (`/desk/examiner`): submitted/owned case review board, recorded reason and review status, evidence ledger, and exclusive final report approval. Each review is bound to the current manifest, analysis, assignments and specialist contribution snapshot. Any relevant change makes the previous review stale. A review is not a legal certification.
 - **Incident Responder** (`/desk/responder`): severity-filtered current findings, analyst disposition and notes tied to the finding ID. The desk records triage; it never executes containment or blocks network traffic. Reruns retain historical decisions but do not carry them onto new findings.
 - **Threat Intel Analyst** (`/desk/intel`): searchable entity catalog, graph pivots, persistent personal watchlist with reasons. An observed entity is not automatically a malicious IOC.
 
-New accounts start with no investigations. Choose New Investigation to create your first case; existing cases remain intact.
+New accounts start with no investigations. Investigators choose New Investigation or receive an intake docket. Other roles wait for explicit case handoff; existing cases remain intact.
 
-Legacy, read-only profiles (not offered during registration; all prior data and permissions preserved):
+Legacy, read-only profiles (not offered during registration; all prior user and evidence data preserved):
 
 - **Faculty Evaluator** (`/desk/faculty`): read-only case reports plus a bundled synthetic authentication exercise and three-question reasoning assessment. The exercise score is not an ML evaluation metric.
 - **Legal Auditor** (`/desk/auditor`): read-only case dossiers and SHA-256 digest comparison against owned evidence or a bundled synthetic practice file. A matching digest does not prove authenticity or admissibility.
 
-The new workflow records are additive and separate from evidence data. Revision histories are retained in `role_workflow_records`; the desks show the latest version. Unauthorized role actions, cross-case requests, stale examiner decisions, missing CSRF tokens, invalid input and review-only evidence writes are rejected server-side. Public role choices never grant access to the confidential intake desk. Faculty and auditor legacy accounts remain read-only and are not assignable to inbound investigation dockets. Registration rejects retired or unknown roles, including Administrator. Team sharing and verified external reviewer access are not enabled by this change; all case access remains owner-scoped. Exercise data is synthetic.
+The new workflow records are additive and separate from evidence data. Revision histories are retained in `role_workflow_records`; the desks show the latest version. Unauthorized role actions, cross-case requests, stale examiner decisions, missing CSRF tokens, invalid input and review-only evidence writes are rejected server-side. Public role choices never grant access to the confidential intake desk. Faculty and auditor legacy accounts remain read-only and are not assignable to inbound investigation dockets. Registration rejects retired or unknown roles, including Administrator. Case sharing requires an explicit, owner-confirmed assignment to a known registered account with matching stored role; there is no broad case-access grant. Exercise data is synthetic.
 
 Rehearse migrations using a disposable snapshot before deploying, configure isolated preview storage, and run the existing HTTP suites (SQLite and PostgreSQL) and Playwright suite. The migration checks for its own table separately from the existing analysis schema, preserving prior case and scoring rows.

@@ -4,7 +4,7 @@
 <div class="role-metrics"><div><span>Owned dossiers</span><strong><?= count($investigations) ?></strong></div><div><span>Stored digests</span><strong><?= (int)$totalFiles ?></strong></div><div><span>Review leads</span><strong><?= (int)$totalFindings ?></strong></div><div><span>Access</span><strong class="fs-5">Read-only</strong></div></div>
 <div class="role-split">
 <section class="role-panel"><header><h2>Case dossiers</h2></header>
-<?php foreach($investigations as $c): ?><article class="role-case"><h3><?= $e($c['title']) ?></h3><p class="small text-secondary"><?= (int)$c['file_count'] ?> files · <?= (int)$c['event_count'] ?> events</p><a class="btn btn-sm btn-outline-secondary" href="/investigations/<?= (int)$c['id'] ?>/report/json">Export JSON</a> <a class="btn btn-sm btn-primary" href="/investigations/<?= (int)$c['id'] ?>/report">Read report</a></article><?php endforeach; ?>
+<?php foreach($investigations as $c): ?><article class="role-case"><h3><?= $e($c['title']) ?></h3><p class="small text-secondary"><?= (int)$c['file_count'] ?> files · <?= (int)$c['event_count'] ?> events</p><a class="btn btn-sm btn-primary" href="/investigations/<?= (int)$c['id'] ?>/report">Read report</a></article><?php endforeach; ?>
 <?php if (!$investigations): ?><p class="text-secondary">No owned dossiers.</p><?php endif; ?>
 </section>
 <section class="role-panel" id="digest-check"><header><h2>Independent digest comparison</h2><i class="bi bi-fingerprint"></i></header>

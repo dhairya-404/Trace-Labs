@@ -42,6 +42,8 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
     </div>
 </div>
 
+<?php require __DIR__."/_handoff.php"; ?>
+
 <!-- Compact SIEM Summary Strip -->
 <div class="row g-2 mb-3 tl-stagger">
     <div class="col-6 col-xl-3">
@@ -151,7 +153,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
             <div class="tl-splunk-scroll">
                 <?php if (empty($events)): ?>
                     <div class="p-4 text-center text-secondary small">
-                        No events ingested yet. <a href="/investigations/<?= (int)$investigation['id'] ?>/import">Ingest logs</a>.
+                        No events ingested yet. <a href="/investigations/<?= (int)$investigation['id'] ?>/import"><?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'View manifest':'Ingest logs' ?></a>.
                     </div>
                 <?php else: ?>
                     <table class="table table-minimal" id="splunkEventsTable">
@@ -310,7 +312,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
 <div class="tl-splunk-panel mb-4">
     <div class="tl-splunk-header">
         <span>Ingested Evidence Manifest &amp; SHA-256 Chain of Custody</span>
-        <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-xs btn-primary">+ Ingest File</a>
+        <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-xs btn-primary"><?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'View manifest':'+ Ingest File' ?></a>
     </div>
     <div class="table-responsive">
         <?php if (empty($files)): ?>

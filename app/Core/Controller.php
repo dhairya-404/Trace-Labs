@@ -29,21 +29,29 @@ abstract class Controller
             return null;
         }
 
-        return (int)$_SESSION['user_id'];
+        $user = User::findPublicById((int)$_SESSION['user_id']);
+        if (!$user) {
+            unset($_SESSION['user_id'], $_SESSION['user_role'], $_SESSION['user_name']);
+            if ($asJson) $this->json(['error'=>'Authentication required'],401);
+            else $this->redirect('/login');
+            return null;
+        }
+        $_SESSION['user_role'] = $user['role'];
+        return (int)$user['id'];
     }
 
     /**
-     * Load an investigation strictly owned by the currently authenticated user.
-     * Returns 401 when unauthenticated, 404 when missing, and 403 when owned by another user.
+     * Load an investigation owned by or explicitly assigned to the currently authenticated user.
+     * Returns 401 when unauthenticated, 404 when missing, and 403 when inaccessible.
      */
-    protected function requireOwnedInvestigation(int $investigationId, bool $asJson = false): ?array
+    protected function requireAccessibleInvestigation(int $investigationId, bool $asJson = false): ?array
     {
         $userId = $this->requireAuth($asJson);
         if ($userId === null) {
             return null;
         }
 
-        $investigation = Investigation::findByIdForUser($investigationId, $userId);
+        $investigation = Investigation::findAccessibleById($investigationId, $userId);
         if ($investigation) {
             return $investigation;
         }
@@ -68,13 +76,13 @@ abstract class Controller
         return null;
     }
 
-    /** Review-only roles cannot alter an owned case's evidence or analysis. */
+    /** Only Investigators can create cases, append evidence or rerun analysis. */
     protected function requireCaseWriter(): bool
     {
         $user = User::findPublicById((int)($_SESSION['user_id'] ?? 0));
         if (!$user || \Tracelabs\Services\RoleProfile::isReadOnly($user['role'])) {
             http_response_code(403);
-            $this->view('errors/403', ['pageTitle' => 'Review-only workspace', 'message' => 'This role can review evidence and reports, but cannot create or edit investigations.']);
+            $this->view('errors/403', ['pageTitle' => 'Review-only workspace', 'message' => 'Only Investigators can create cases, upload evidence or run analysis. Your specialist role can work on cases assigned to you.']);
             return false;
         }
         return true;

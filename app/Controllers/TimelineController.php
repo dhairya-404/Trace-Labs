@@ -13,7 +13,7 @@ class TimelineController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -42,7 +42,7 @@ class TimelineController extends Controller
     public function data(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id, true);
+        $investigation = $this->requireAccessibleInvestigation($id, true);
         if (!$investigation) {
             return;
         }
@@ -76,7 +76,7 @@ class TimelineController extends Controller
     public function eventDetails(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id, true);
+        $investigation = $this->requireAccessibleInvestigation($id, true);
         if (!$investigation) {
             return;
         }

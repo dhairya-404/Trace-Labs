@@ -66,7 +66,7 @@ test('client signs back in, creates a case, imports server logs and exports the 
   await page.waitForURL('**/detections?analyzed=1');
   await page.goto(base+'/report');
   const ready=page.waitForEvent('download');
-  await page.locator('a[href$="/report/json"]').first().click();
+  await page.locator('a[href$="/report/draft/json"]').first().click();
   const report=JSON.parse(await readFile(await (await ready).path(),'utf8'));
   expect(report.full_event_timeline).toHaveLength(files.length);
   expect(report.evidence_files).toHaveLength(files.length);

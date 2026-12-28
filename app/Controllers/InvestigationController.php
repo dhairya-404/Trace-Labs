@@ -10,6 +10,8 @@ use Tracelabs\Models\Investigation;
 use Tracelabs\Models\Event;
 use Tracelabs\Models\Entity;
 use Tracelabs\Models\User;
+use Tracelabs\Services\CaseAccess;
+use Tracelabs\Services\RoleWorkflow;
 
 class InvestigationController extends Controller
 {
@@ -87,7 +89,7 @@ class InvestigationController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -97,7 +99,13 @@ class InvestigationController extends Controller
         $entities = Entity::getByInvestigation($id);
         $events = Event::getByInvestigation($id);
 
+        $canManage = CaseAccess::canManage($investigation,(int)$_SESSION['user_id']);
         $this->view('investigations/show', [
+            'canManage' => $canManage,
+            'members' => $canManage ? CaseAccess::members($id) : [],
+            'caseReviews' => RoleWorkflow::caseReviews($id),
+            'contributions' => RoleWorkflow::caseContributions($id),
+            'caseReady' => RoleWorkflow::caseReady($id),
             'pageTitle' => "Workspace: {$investigation['title']} — TraceLab",
             'investigation' => $investigation,
             'files' => $files,
@@ -114,7 +122,7 @@ class InvestigationController extends Controller
     public function analyticsData(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id, true);
+        $investigation = $this->requireAccessibleInvestigation($id, true);
         if (!$investigation) {
             return;
         }

@@ -128,6 +128,13 @@ test.describe('mentor demo regression', () => {
     await page.locator('form[action="/register"] button[type=submit]').click();
     await page.waitForURL('**/investigations');
     await expect(page.getByRole('heading',{name:'No Investigations Yet'})).toBeVisible();
+    await page.click('#startOnboardingBtn');
+    await expect(page.locator('#onboardingPopover')).toBeVisible();
+    await expect(page.locator('#onboardingProgress')).toContainText('Step 1 of 7');
+    await page.click('#onboardingNextBtn');
+    await expect(page.locator('#onboardingProgress')).toContainText('Step 2 of 7');
+    await page.click('#onboardingSkipBtn');
+    await expect(page.locator('#onboardingPopover')).toBeHidden();
     await page.getByRole('link',{name:'Create First Investigation'}).click();
     await page.fill('#title','Synthetic evidence review');
     await page.locator('form[action="/investigations"] button[type=submit]').click();
@@ -136,7 +143,7 @@ test.describe('mentor demo regression', () => {
     expect(id).toBeGreaterThan(0);
     await page.locator('#log_file').setInputFiles({name:'qa.csv',mimeType:'text/csv',buffer:Buffer.from(valid)});
     await page.waitForURL('**/timeline?imported=*');
-    const report=await page.request.get('/investigations/'+id+'/report/json');
+    const report=await page.request.get('/investigations/'+id+'/report/draft/json');
     expect(report.status()).toBe(200);
     const data=await report.json();
     expect(data.summary_metrics.total_events_normalized).toBe(1);
@@ -181,7 +188,7 @@ test.describe('mentor demo regression', () => {
     await page.locator('#log_file').setInputFiles('sample_data/scenario_1_brute_force.csv');
     await page.waitForURL('**/timeline?imported=*');
     const base='/investigations/'+id;
-    const report=await (await page.request.get(base+'/report/json')).json();
+    const report=await (await page.request.get(base+'/report/draft/json')).json();
     expect(report.summary_metrics.total_events_normalized).toBe(17);
     expect(report.summary_metrics.unique_entities_identified).toBe(15);
     expect(report.evidence_files[0].sha256_hash).toBe('d16f7c6fbb515ccff1e24e1192cb6a7d4a9dc9347bc69ce17dabba3edfffc2a1');

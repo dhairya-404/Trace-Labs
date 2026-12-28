@@ -1,7 +1,7 @@
 <div class="border-bottom pb-4 mb-4">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
-            <span class="tl-badge mb-2">TraceLab // Investigation report</span>
+            <span class="tl-badge mb-2">TraceLab // <?= $approval?'FINAL — EXAMINER REVIEWED':'DRAFT — NOT FINAL' ?></span>
             <h1 class="h3 fw-bold mb-1"><?= \Tracelabs\Core\View::escape($investigation['title']) ?></h1>
             <p class="font-mono small text-secondary mb-0">
                 Case #<?= (int)$investigation['id'] ?> &bull; Lead Investigator: <strong class="text-light"><?= \Tracelabs\Core\View::escape($investigation['lead_analyst']) ?></strong> &bull; Generated <?= \Tracelabs\Core\View::escape($generatedAt) ?>
@@ -12,6 +12,19 @@
         </span>
     </div>
 </div>
+
+<section class="mb-4 border-bottom pb-3" aria-label="Report review status">
+<?php if ($approval): ?>
+    <h2 class="h5">Final report — examiner reviewed</h2>
+    <p class="small">Lead Examiner: <strong><?= \Tracelabs\Core\View::escape($approval['name']) ?></strong> · revision <?= (int)$approval['revision'] ?> · <?= \Tracelabs\Core\View::escape($approval['created_at']) ?> UTC</p>
+    <p class="small text-break">Review reason: <?= \Tracelabs\Core\View::escape($approval['note']) ?></p>
+    <p class="small text-break">Reviewed version <code><?= \Tracelabs\Core\View::escape($approval['snapshot']) ?></code></p>
+<?php else: ?>
+    <h2 class="h5">Draft report — awaiting current examiner approval</h2>
+    <p class="small">An Investigator prepares the evidence and analysis. A Lead Examiner must review the current version before a final report can be exported.</p>
+<?php endif; ?>
+<p class="small text-secondary mb-0">Internal review status is not evidence authentication, a legal certification, or an assertion of guilt.</p>
+</section>
 
 <!-- 1. Executive Summary -->
 <section class="mb-5">
@@ -122,9 +135,19 @@
     </div>
 </section>
 
-<!-- 4. Scope & Roadmap -->
 <section class="mb-4">
-    <h2 class="h6 fw-semibold border-bottom pb-2 mb-3">4. Operational Scope &amp; Architectural Roadmap</h2>
+    <h2 class="h6 fw-semibold border-bottom pb-2 mb-3">4. Current specialist contributions</h2>
+    <?php if (!$contributions): ?><p class="small text-secondary">No current specialist decisions.</p><?php endif; ?>
+    <?php foreach ($contributions as $c): ?>
+    <article class="card p-3 mb-2"><strong><?= \Tracelabs\Core\View::escape($c['name']) ?> · <?= $c['kind']==='responder'?'Incident Responder':'Threat Intel Analyst' ?></strong>
+        <p class="small text-break mb-1"><?= \Tracelabs\Core\View::escape($c['subject']) ?> · <?= \Tracelabs\Core\View::escape(\Tracelabs\Services\RoleWorkflow::OPTIONS[$c['kind']][$c['state']] ?? $c['state']) ?></p>
+        <p class="small text-break mb-0"><?= \Tracelabs\Core\View::escape($c['note']) ?> · revision <?= (int)$c['revision'] ?></p></article>
+    <?php endforeach; ?>
+</section>
+
+<!-- 5. Scope & Roadmap -->
+<section class="mb-4">
+    <h2 class="h6 fw-semibold border-bottom pb-2 mb-3">5. Operational Scope &amp; Architectural Roadmap</h2>
     <div class="row g-3">
         <div class="col-md-6">
             <div class="tl-surface-subtle p-3 h-100">
@@ -152,12 +175,12 @@
 <!-- Sign-off -->
 <div class="border-top pt-3 mt-4 d-flex justify-content-between align-items-center flex-wrap gap-3 font-mono small text-muted">
     <div>
-        <div>Official Incident Forensic Review: <strong class="text-secondary">TraceLab Incident Investigation Desk</strong></div>
+        <div>TraceLab review record: <strong class="text-secondary">TraceLab Incident Investigation Desk</strong></div>
         <div>PHP 8.3 MVC &middot; vis-timeline &middot; Cytoscape.js &middot; FastAPI / scikit-learn</div>
     </div>
     <div class="text-end">
         <div class="border-top pt-1" style="width: 210px;">
-            Lead Forensic Examiner Signature
+            <?= $approval?'Examiner review recorded':'Examiner review pending' ?>
         </div>
     </div>
 </div>

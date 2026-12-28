@@ -122,7 +122,7 @@ $old = $old ?? [];
 
         <div class="tl-callout tl-callout-info mb-3 py-2 px-3 align-items-center" style="font-size: 0.78rem;">
             <i class="bi bi-shield-plus text-info flex-shrink-0" aria-hidden="true"></i>
-            <span class="text-secondary">Create your account. Start a private investigation when you’re ready.</span>
+            <span class="text-secondary">Create your account. Investigators start cases; specialists work on assigned cases.</span>
         </div>
 
         <form action="/register" method="POST" autocomplete="off">

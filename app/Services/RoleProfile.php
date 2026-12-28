@@ -16,32 +16,32 @@ class RoleProfile
     /** User-facing workflow guidance. Internal access provisioning is not advertised. */
     public static function operationalScope(string $role): array
     {
-        $shared = 'Import evidence, explore your case and export a report.';
-        $private = 'Access another person’s private case.';
+        $shared = 'Read evidence, timeline, entities and dossier for cases you own or receive.';
+        $private = 'Access another person’s case without an explicit assignment.';
         return [
             'Investigator' => [
                 'rank'=>'Evidence specialist', 'heading'=>'Reconstruct the evidence',
                 'summary'=>'Organize logs, reconstruct events and report findings.',
-                'can'=>[$shared, 'Inspect timelines, entity links and evidence fingerprints.'],
-                'cannot'=>['Record examiner reviews, triage decisions or intelligence watchlist entries.', $private],
+                'can'=>['Create cases, append evidence and run analysis.', 'Prepare/export draft dossiers and submit an owned case to a Lead Examiner.'],
+                'cannot'=>['Finalize a report, record examiner reviews, triage decisions or intelligence watchlist entries.', $private],
             ],
             'Lead Examiner' => [
                 'rank'=>'Senior reviewer', 'heading'=>'Review case readiness',
                 'summary'=>'Review evidence quality, analysis and case readiness.',
-                'can'=>[$shared, 'Review owned cases and record or revise evidence-readiness decisions.'],
-                'cannot'=>['Certify legal admissibility or record another specialist’s decisions.', $private],
+                'can'=>[$shared, 'Request revisions or approve and export a current final dossier.'],
+                'cannot'=>['Create cases, upload evidence, rerun analysis or decide another specialist’s findings.', $private],
             ],
             'Incident Responder' => [
                 'rank'=>'Response specialist', 'heading'=>'Triage active findings',
                 'summary'=>'Prioritize alerts and record investigation decisions.',
                 'can'=>[$shared, 'Filter findings by severity and record escalated, benign, reviewed or open decisions.'],
-                'cannot'=>['Automatically block traffic or contain devices; record examiner reviews or watchlist entries.', $private],
+                'cannot'=>['Create cases, upload evidence, rerun analysis, finalize reports or automatically contain devices.', $private],
             ],
             'Threat Intel Analyst' => [
                 'rank'=>'Intelligence specialist', 'heading'=>'Correlate entities',
                 'summary'=>'Explore accounts, IPs and devices; maintain a watchlist.',
                 'can'=>[$shared, 'Search entities, pivot to relationships and record watch, investigate or cleared decisions.'],
-                'cannot'=>['Automatically classify or block identifiers; record examiner reviews or triage decisions.', $private],
+                'cannot'=>['Create cases, upload evidence, rerun analysis, finalize reports or automatically block identifiers.', $private],
             ],
         ][$role] ?? [];
     }
@@ -60,7 +60,7 @@ class RoleProfile
 
     public static function isReadOnly(?string $role): bool
     {
-        return !self::isPublicRole((string)$role);
+        return $role !== 'Investigator';
     }
 
     /**
@@ -79,10 +79,10 @@ class RoleProfile
                 'accent_rgb' => '56, 189, 248',
                 'gradient' => 'linear-gradient(90deg, #38bdf8 0%, #0284c7 50%, #2563eb 100%)',
                 'bs_color' => 'info',
-                'mission' => 'Monitor personal case readiness, compare evidence fingerprints and record review decisions.',
+                'mission' => 'Review explicitly submitted case dossiers, compare evidence fingerprints and request revisions or record completion.',
                 'primary_step' => 'import',
-                'primary_label' => 'Evidence Intake & Hash',
-                'primary_icon' => 'bi-file-earmark-arrow-up',
+                'primary_label' => 'Evidence Manifest & Hash',
+                'primary_icon' => 'bi-fingerprint',
                 'secondary_step' => 'report',
                 'secondary_label' => 'Executive Dossier',
                 'secondary_icon' => 'bi-file-earmark-text',
@@ -127,7 +127,7 @@ class RoleProfile
                 'accent_rgb' => '16, 185, 129',
                 'gradient' => 'linear-gradient(90deg, #10b981 0%, #059669 50%, #14b8a6 100%)',
                 'bs_color' => 'success',
-                'mission' => 'Compare SHA-256 fingerprints, review scoring methods, and export audit reports.',
+                'mission' => 'Compare SHA-256 fingerprints, review scoring methods and read audit reports.',
                 'primary_step' => 'report',
                 'primary_label' => 'Audit & Final Report',
                 'primary_icon' => 'bi-file-earmark-check',
@@ -143,7 +143,7 @@ class RoleProfile
                 'accent_rgb' => '16, 185, 129',
                 'gradient' => 'linear-gradient(90deg, #10b981 0%, #059669 50%, #14b8a6 100%)',
                 'bs_color' => 'success',
-                'mission' => 'Verify cryptographic provenance, review plain-English anomaly explanations, and export review-ready JSON/PDF dossiers.',
+                'mission' => 'Verify cryptographic provenance, review plain-English anomaly explanations, and read evidence-linked dossiers.',
                 'primary_step' => 'report',
                 'primary_label' => 'Compliance Dossier',
                 'primary_icon' => 'bi-file-earmark-check',
@@ -164,7 +164,7 @@ class RoleProfile
             'mission' => 'Ingest raw logs, reconstruct chronological timelines, correlate entities, and surface explainable anomalies.',
             'primary_step' => 'import',
             'primary_label' => 'Ingest Evidence',
-            'primary_icon' => 'bi-file-earmark-arrow-up',
+            'primary_icon' => 'bi-fingerprint',
             'secondary_step' => 'timeline',
             'secondary_label' => 'View Timeline',
             'secondary_icon' => 'bi-clock-history',

@@ -13,7 +13,7 @@ final class MLServiceClient
         'privilege_escalation', 'data_export', 'shadow_copy_delete', 'service_restart', 'file_download_bulk'
     ];
 
-    public static function scoreInvestigation(int $investigationId): array
+    public static function scoreInvestigation(int $investigationId, ?int $actorId = null): array
     {
         $events = Database::fetchAll(
             'SELECT id, timestamp, account, ip_address, action, status FROM events
@@ -60,7 +60,7 @@ final class MLServiceClient
                 ];
             }
         }
-        AnalysisRun::publish($investigationId, $engine, $reason, $events, $findings);
+        AnalysisRun::publish($investigationId, $engine, $reason, $events, $findings, $actorId);
         return [
             'status' => in_array($engine, self::MODEL_ENGINES, true) ? 'success' : 'fallback',
             'engine' => $engine,

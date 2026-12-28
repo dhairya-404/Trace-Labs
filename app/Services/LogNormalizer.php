@@ -33,7 +33,7 @@ class LogNormalizer
      * Process an uploaded file, calculate SHA-256 hash, normalize records,
      * populate events, and extract entity relationships.
      */
-    public static function process(int $investigationId, string $filePath, string $originalFilename): array
+    public static function process(int $investigationId, string $filePath, string $originalFilename, ?int $actorId = null): array
     {
         if (!file_exists($filePath)) {
             throw new \RuntimeException('Uploaded file is unavailable.');
@@ -134,6 +134,7 @@ class LogNormalizer
         $db->beginTransaction();
         try {
             Database::lockInvestigation($investigationId);
+            if ($actorId !== null) CaseAccess::assertWriter($investigationId, $actorId);
             if (Database::fetch('SELECT id FROM raw_files WHERE investigation_id = ? AND sha256_hash = ? LIMIT 1', [$investigationId, $sha256])) {
                 throw new \RuntimeException('Identical evidence already exists in this investigation. No duplicate events added.');
             }

@@ -11,7 +11,7 @@
     <label class="form-check mb-2"><input type="checkbox" name="watch" value="1" class="form-check-input" <?= $watch?'checked':'' ?>> Watchlist only</label>
     <button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-secondary" href="/desk/intel">Reset</a>
 </form>
-<p class="small text-secondary">Up to 100 matching entities in owned cases, sorted by observed events.</p>
+<p class="small text-secondary">Up to 100 matching entities in accessible cases, sorted by observed events.</p>
 <div class="role-entity-grid">
 <?php foreach($entities as $en): $caseId=(int)$en['investigation_id']; $subjectId=(int)$en['id']; $record=$records[$subjectId]??null; ?>
 <article class="role-entity">
@@ -23,7 +23,7 @@
 </article>
 <?php endforeach; ?>
 </div><?php if (!$entities): ?><div class="role-empty"><i class="bi bi-diagram-3"></i>
-<?php if (!$investigations): ?><p>No investigations yet. Create a case and import evidence to explore entities.</p><a class="btn btn-primary" href="/investigations/create">Create first investigation</a>
-<?php else: ?><p>No matching entities. Import a log into an owned case or change your filters.</p><?php endif; ?>
+<?php if (!$investigations): ?><p>No assigned cases yet. Ask the case owner to assign your account for intelligence analysis.</p><a class="btn btn-outline-secondary" href="/investigations">Open my cases</a>
+<?php else: ?><p>No matching entities. Ask the assigned Investigator to add evidence, or change your filters.</p><?php endif; ?>
 </div><?php endif; ?>
 </section></div>

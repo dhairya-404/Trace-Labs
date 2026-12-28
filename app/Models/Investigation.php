@@ -4,19 +4,20 @@ declare(strict_types=1);
 namespace Tracelabs\Models;
 
 use Tracelabs\Core\Database;
+use Tracelabs\Services\CaseAccess;
 
 class Investigation
 {
     public static function getAll(?int $userId = null): array
     {
-        $where = $userId !== null ? "WHERE i.user_id = :user_id" : "";
+        $where = $userId !== null ? "WHERE " . CaseAccess::predicate() : "";
         $sql = "SELECT i.*, 
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,
                 (SELECT COUNT(*) FROM entities WHERE investigation_id = i.id) as entity_count,
                 (SELECT COUNT(*) FROM active_findings WHERE investigation_id = i.id) as finding_count
                 FROM investigations i {$where} ORDER BY i.created_at DESC";
-        return $userId !== null ? Database::fetchAll($sql, ['user_id' => $userId]) : Database::fetchAll($sql);
+        return $userId !== null ? Database::fetchAll($sql, [$userId,$userId]) : Database::fetchAll($sql);
     }
 
     public static function findById(int $id): ?array
@@ -30,15 +31,15 @@ class Investigation
         return Database::fetch($sql, ['id' => $id]);
     }
 
-    public static function findByIdForUser(int $id, int $userId): ?array
+    public static function findAccessibleById(int $id, int $userId): ?array
     {
         $sql = "SELECT i.*, 
                 (SELECT COUNT(*) FROM raw_files WHERE investigation_id = i.id) as file_count,
                 (SELECT COUNT(*) FROM events WHERE investigation_id = i.id) as event_count,
                 (SELECT COUNT(*) FROM entities WHERE investigation_id = i.id) as entity_count,
                 (SELECT COUNT(*) FROM active_findings WHERE investigation_id = i.id) as finding_count
-                FROM investigations i WHERE i.id = :id AND i.user_id = :user_id";
-        return Database::fetch($sql, ['id' => $id, 'user_id' => $userId]);
+                FROM investigations i WHERE i.id = ? AND " . CaseAccess::predicate();
+        return Database::fetch($sql, [$id,$userId,$userId]);
     }
 
     public static function create(array $data): int

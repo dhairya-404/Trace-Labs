@@ -10,6 +10,7 @@ use Tracelabs\Models\Inquiry;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Models\User;
 use Tracelabs\Services\RoleProfile;
+use Tracelabs\Services\CaseAccess;
 use Tracelabs\Services\RoleWorkflow;
 
 final class RoleDeskController extends Controller
@@ -41,8 +42,8 @@ final class RoleDeskController extends Controller
     {
         return Database::fetchAll(
             'SELECT rf.*, i.title AS investigation_title FROM raw_files rf
-             JOIN investigations i ON rf.investigation_id=i.id WHERE i.user_id=?
-             ORDER BY rf.uploaded_at DESC, rf.id DESC LIMIT 100', [$uid]);
+             JOIN investigations i ON rf.investigation_id=i.id WHERE '.CaseAccess::predicate().'
+             ORDER BY rf.uploaded_at DESC, rf.id DESC LIMIT 100', [$uid,$uid]);
     }
 
     public function examiner(Request $request): void
@@ -56,6 +57,7 @@ final class RoleDeskController extends Controller
             $case['review'] = $record;
             $case['snapshot'] = RoleWorkflow::caseSnapshot((int)$case['id']);
             $case['stale'] = $record && $record['snapshot'] !== $case['snapshot'];
+            $case['ready'] = RoleWorkflow::caseReady((int)$case['id']);
         }
         unset($case);
         $this->view('desks/examiner', [
@@ -75,12 +77,12 @@ final class RoleDeskController extends Controller
             $this->deny('Unsupported severity filter.', 422);
             return;
         }
-        $counts = Database::fetchAll('SELECT f.severity, COUNT(*) AS total FROM active_findings f JOIN investigations i ON i.id=f.investigation_id WHERE i.user_id=? GROUP BY f.severity', [$uid]);
+        $counts = Database::fetchAll('SELECT f.severity, COUNT(*) AS total FROM active_findings f JOIN investigations i ON i.id=f.investigation_id WHERE '.CaseAccess::predicate().' GROUP BY f.severity', [$uid,$uid]);
         $counts = array_column($counts, 'total', 'severity');
         $sql = "SELECT f.*, e.timestamp, e.account, e.ip_address, e.action, i.title AS investigation_title
              FROM active_findings f JOIN events e ON f.event_id=e.id AND f.investigation_id=e.investigation_id
-             JOIN investigations i ON f.investigation_id=i.id WHERE i.user_id=?";
-        $params = [$uid];
+             JOIN investigations i ON f.investigation_id=i.id WHERE " . CaseAccess::predicate();
+        $params = [$uid,$uid];
         if ($filter !== 'ALL') { $sql .= ' AND f.severity=?'; $params[] = $filter; }
         $alerts = Database::fetchAll($sql . " ORDER BY CASE f.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, e.timestamp DESC, f.id DESC LIMIT 100", $params);
         $this->view('desks/responder', [
@@ -103,15 +105,16 @@ final class RoleDeskController extends Controller
             $this->deny('Unsupported entity filter.', 422);
             return;
         }
-        $counts = Database::fetchAll('SELECT en.type,COUNT(*) AS total FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE i.user_id=? GROUP BY en.type', [$uid]);
+        $counts = Database::fetchAll('SELECT en.type,COUNT(*) AS total FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE '.CaseAccess::predicate().' GROUP BY en.type', [$uid,$uid]);
         $counts = array_column($counts, 'total', 'type');
         $records = RoleWorkflow::latest($uid, 'intel');
-        $sql = 'SELECT en.*, i.title AS investigation_title FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE i.user_id=?';
-        $params = [$uid];
+        $sql = 'SELECT en.*, i.title AS investigation_title FROM entities en JOIN investigations i ON i.id=en.investigation_id WHERE '.CaseAccess::predicate();
+        $params = [$uid,$uid];
         if ($type !== 'ALL') { $sql .= ' AND en.type=?'; $params[]=$type; }
         if ($query !== '') { $sql .= ' AND LOWER(en.value) LIKE ?'; $params[] = '%' . mb_strtolower($query) . '%'; }
         if ($watch) {
-            $sql .= " AND EXISTS (SELECT 1 FROM role_workflow_records w WHERE w.user_id=i.user_id AND w.investigation_id=i.id AND w.kind='intel' AND w.subject_id=en.id AND w.state IN ('WATCH','INVESTIGATE') AND NOT EXISTS (SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision))";
+            $sql .= " AND EXISTS (SELECT 1 FROM role_workflow_records w WHERE w.user_id=? AND w.investigation_id=i.id AND w.kind='intel' AND w.subject_id=en.id AND w.state IN ('WATCH','INVESTIGATE') AND NOT EXISTS (SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision))";
+            $params[]=$uid;
         }
         $entities = Database::fetchAll($sql . ' ORDER BY en.event_count DESC, en.id LIMIT 100', $params);
         $this->view('desks/intel', [
@@ -221,20 +224,20 @@ final class RoleDeskController extends Controller
         if (!$case || !$subject || !isset(RoleWorkflow::OPTIONS[$kind][$state]) || $note === '' || mb_strlen($note)>1000) {
             $this->deny('Select a valid decision and write a reason (1–1,000 characters).',422); return;
         }
-        $owned=Investigation::findByIdForUser($case,$uid);
+        $owned=Investigation::findAccessibleById($case,$uid);
         if (!$owned) { $this->deny('Investigation unavailable.'); return; }
         $db=Database::getConnection(); $db->beginTransaction();
         try {
             Database::lockInvestigation($case);
-            $owned=Investigation::findByIdForUser($case,$uid);
-            $valid=$owned && match($kind) {
+            $owned=Investigation::findAccessibleById($case,$uid);
+            $valid=$owned && RoleProfile::home(User::findPublicById($uid)['role'] ?? null) === '/desk/'.$kind && match($kind) {
                 'examiner' => $case===$subject,
                 'responder' => (bool)Database::fetch('SELECT id FROM active_findings WHERE id=? AND investigation_id=?',[$subject,$case]),
                 'intel' => (bool)Database::fetch('SELECT id FROM entities WHERE id=? AND investigation_id=?',[$subject,$case]),
             };
             if (!$valid) { $db->rollBack(); $this->deny('Selected item unavailable or no longer current.'); return; }
-            if ($kind==='examiner' && $state==='REVIEWED' && (int)$owned['file_count']===0) {
-                $db->rollBack(); $this->deny('An empty case cannot be marked reviewed.',422); return;
+            if ($kind==='examiner' && $state==='REVIEWED' && !RoleWorkflow::caseReady($case)) {
+                $db->rollBack(); $this->deny('The case must contain evidence and complete, current rule and scoring analyses before final approval.',422); return;
             }
             $snapshot=$kind==='examiner' ? RoleWorkflow::caseSnapshot($case) : '';
             if ($kind==='examiner' && !hash_equals($snapshot,(string)$request->post('snapshot',''))) {

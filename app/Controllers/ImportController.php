@@ -7,6 +7,7 @@ use Tracelabs\Core\Controller;
 use Tracelabs\Core\Request;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Services\LogNormalizer;
+use Tracelabs\Services\CaseAccessDenied;
 use Tracelabs\Services\RuleEngine;
 use Tracelabs\Services\MLServiceClient;
 
@@ -31,7 +32,7 @@ class ImportController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -51,7 +52,7 @@ class ImportController extends Controller
     public function upload(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -106,9 +107,11 @@ class ImportController extends Controller
                 continue;
             }
             try {
-                $importResult = LogNormalizer::process($id, $tempPath, $filename);
+                $importResult = LogNormalizer::process($id, $tempPath, $filename, (int)$_SESSION['user_id']);
                 $lastSha256 = (string)($importResult['sha256_hash'] ?? '');
                 $processed++;
+            } catch (CaseAccessDenied $e) {
+                $this->accessLost(); return;
             } catch (\Throwable $e) {
                 if (get_class($e) === \RuntimeException::class) {
                     $errors[] = "{$filename}: " . $e->getMessage();
@@ -131,8 +134,10 @@ class ImportController extends Controller
 
         // Run detection rules and ML scoring once after all files in the batch are ingested
         try {
-            RuleEngine::analyze($id);
-            MLServiceClient::scoreInvestigation($id);
+            RuleEngine::analyze($id, (int)$_SESSION['user_id']);
+            MLServiceClient::scoreInvestigation($id, (int)$_SESSION['user_id']);
+        } catch (CaseAccessDenied $e) {
+            $this->accessLost(); return;
         } catch (\Throwable $e) {
             error_log('TraceLab post-import analysis interrupted (' . get_class($e) . ')');
             $this->renderError($id, $investigation, 'Evidence saved. Analysis did not finish. Re-run it from Detections without re-uploading the files.', 503);
@@ -181,6 +186,12 @@ class ImportController extends Controller
         }
 
         return $items;
+    }
+
+    private function accessLost(): void
+    {
+        http_response_code(403);
+        $this->view('errors/403', ['pageTitle'=>'Access denied','message'=>'Investigation access is no longer available.']);
     }
 
     private function renderError(int $id, array $investigation, string $message, int $status = 422): void

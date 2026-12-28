@@ -153,12 +153,12 @@ class InquiryController extends Controller
         $target = filter_var($request->post('assigned_user_id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>2147483647]]);
         $brief = trim((string)$request->post('brief', ''));
         if (!$target || $brief === '' || mb_strlen($brief) > 1000) {
-            $this->json(['error' => 'Select an eligible officer and supply a task brief (1–1,000 characters).'], 422);
+            $this->json(['error' => 'Select an eligible Investigator and supply a task brief (1–1,000 characters).'], 422);
             return;
         }
         $result = Inquiry::dispatch($inquiryId, $actor, (int)$target, $brief);
         if ($result !== 200) {
-            $this->json(['error' => 'Docket unavailable, already assigned, or recipient is not an approved compatible officer. Refresh the command center.'], $result);
+            $this->json(['error' => 'Docket unavailable, already assigned, or recipient is not an approved Investigator. Refresh the command center.'], $result);
             return;
         }
 

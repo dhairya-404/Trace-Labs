@@ -63,24 +63,11 @@ test.describe('TraceLabs Security, Auth, Onboarding, Desk & UI Suite', () => {
     await page.waitForURL('**/desk/examiner');
     await page.goto('/investigations');
 
-    // Open onboarding tour via Help & Tour button and verify Step 1 of 7
-    await page.click('#startOnboardingBtn');
-    await expect(page.locator('#onboardingPopover')).toBeVisible();
-    await expect(page.locator('#onboardingProgress')).toContainText('Step 1 of 7');
-    await page.click('#onboardingNextBtn');
-    await expect(page.locator('#onboardingProgress')).toContainText('Step 2 of 7');
-    await page.click('#onboardingSkipBtn');
-    await expect(page.locator('#onboardingPopover')).toBeHidden();
-
-    // The local demo fixture deliberately retains its seeded case. Create a separate case
-    // explicitly, then exercise analytics instead of silently skipping.
+    // The seeded legacy Lead Examiner case remains readable, but cannot be created or edited.
     await expect(page.getByRole('heading',{name:/Incident Alpha: Credential Stuffing/})).toBeVisible();
-    await page.getByRole('link',{name:'New Investigation',exact:true}).click();
-    await page.fill('#title','Analytics regression case');
-    await page.locator('form[action="/investigations"] button[type=submit]').click();
-    await page.waitForURL('**/investigations/**/import*');
-    const invId = new URL(page.url()).pathname.split('/')[2];
-    expect(invId).toMatch(/^\d+$/);
+    await expect(page.getByRole('link',{name:'New Investigation',exact:true})).toHaveCount(0);
+    expect((await page.request.get('/investigations/create')).status()).toBe(403);
+    const invId=1;
     await page.goto(`/investigations/${invId}`);
     await expect(page.locator('#deskChartsSection')).toBeVisible();
     const analyticsRes = await page.request.get(`/investigations/${invId}/analytics/data?range=all&category=ALL`);

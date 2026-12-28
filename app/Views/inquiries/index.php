@@ -11,21 +11,21 @@ $labels = ['NEW'=>'New','IN_REVIEW'=>'In review','ASSIGNED'=>'Assigned','CLOSED'
   <div>
     <span class="tl-eyebrow"><i class="bi bi-shield-check"></i> Restricted operations · <?= $esc($authority) ?></span>
     <h1 class="tl-page-title">Inquiry Command Center</h1>
-    <p class="tl-page-subtitle">Triage incoming client requests, dispatch to approved officers, track ownership and status.</p>
+    <p class="tl-page-subtitle">Triage incoming client requests, dispatch to approved Investigators, track ownership and status.</p>
   </div>
   <a href="/investigations" class="btn btn-outline-secondary">My workspaces</a>
 </div>
-<?php if ($updated || $dispatched): ?><div class="tl-callout tl-callout-success mb-3" role="status"><?= $dispatched ? 'Docket dispatched. The officer’s private workspace and audit entry are ready.' : 'Docket status updated.' ?></div><?php endif; ?>
+<?php if ($updated || $dispatched): ?><div class="tl-callout tl-callout-success mb-3" role="status"><?= $dispatched ? 'Docket dispatched. The Investigator’s private workspace and audit entry are ready.' : 'Docket status updated.' ?></div><?php endif; ?>
 <div class="row g-3 mb-4">
   <?php foreach (['ALL'=>'Total inquiries','NEW'=>'New requests','IN_REVIEW'=>'In review','ASSIGNED'=>'Active assignments','CLOSED'=>'Closed'] as $key=>$label): ?>
   <div class="col-6 col-md"><a class="metric-tile text-decoration-none d-block" href="<?= $esc($link(['status'=>$key,'page'=>1])) ?>"><div class="metric-label"><?= $esc($label) ?></div><div class="metric-value"><?= (int)$counts[$key] ?></div></a></div>
   <?php endforeach; ?>
 </div>
-<section class="card mb-4" aria-label="Approved officer roster">
+<section class="card mb-4" aria-label="Approved Investigator roster">
   <div class="card-body">
-    <h2 class="h6">Approved dispatch roster <span class="tl-badge tl-badge-info"><?= count($officers) ?> officers</span></h2>
-    <p class="small text-secondary mb-3">Role compatibility is enforced on the server; within each role, fewer active assignments rank first. Public accounts are not automatically eligible.</p>
-    <?php if (!$officers): ?><p class="tl-callout tl-callout-info mb-0">No approved officers are configured. An operator must provision trusted officer IDs before dispatch.</p>
+    <h2 class="h6">Approved Investigator roster <span class="tl-badge tl-badge-info"><?= count($officers) ?> Investigators</span></h2>
+    <p class="small text-secondary mb-3">New dockets are assigned to Investigators only. Fewer active assignments rank first. The case owner can later assign specialists and submit the dossier for examiner review.</p>
+    <?php if (!$officers): ?><p class="tl-callout tl-callout-info mb-0">No eligible Investigators are available for dispatch.</p>
     <?php else: ?><div class="row g-2">
     <?php foreach ($officers as $officer): ?><div class="col-12 col-md-4"><div class="border rounded p-2"><strong><?= $esc($officer['name']) ?></strong><div class="small text-secondary"><?= $esc($officer['role']) ?> · #<?= (int)$officer['id'] ?> · <?= (int)$officer['active_dockets'] ?> active</div></div></div><?php endforeach; ?>
     </div><?php endif; ?>
@@ -59,14 +59,14 @@ $labels = ['NEW'=>'New','IN_REVIEW'=>'In review','ASSIGNED'=>'Assigned','CLOSED'
       <?php if ($open): ?>
         <form method="post" action="/inquiries/<?= $id ?>/dispatch" class="border rounded p-3 mb-2">
           <?= Security::csrfField() ?>
-          <div class="small mb-2"><strong>Recommended role:</strong> <?= $esc($inq['preferred']) ?> · <?= count($inq['eligible']) ?> compatible officers</div>
+          <div class="small mb-2"><strong>Primary role:</strong> <?= $esc($inq['preferred']) ?> · <?= count($inq['eligible']) ?> eligible Investigators</div>
           <?php if ($inq['eligible']): ?>
           <div class="row g-2 align-items-end">
-            <div class="col-12 col-md-5"><label class="form-label" for="officer-<?= $id ?>">Allocate officer</label><select name="assigned_user_id" id="officer-<?= $id ?>" class="form-select" required><option value="">Choose eligible officer</option><?php foreach ($inq['eligible'] as $u): ?><option value="<?= (int)$u['id'] ?>"><?= $esc($u['name']) ?> · <?= $esc($u['role']) ?> · <?= (int)$u['active_dockets'] ?> active</option><?php endforeach; ?></select></div>
-            <div class="col-12 col-md-5"><label class="form-label" for="brief-<?= $id ?>">Officer task brief</label><textarea id="brief-<?= $id ?>" name="brief" class="form-control" maxlength="1000" rows="2" required placeholder="What should the officer investigate?"></textarea><div class="form-text">Only this brief and the docket scope are shared. Do not copy confidential contact details.</div></div>
+            <div class="col-12 col-md-5"><label class="form-label" for="officer-<?= $id ?>">Allocate Investigator</label><select name="assigned_user_id" id="officer-<?= $id ?>" class="form-select" required><option value="">Choose eligible Investigator</option><?php foreach ($inq['eligible'] as $u): ?><option value="<?= (int)$u['id'] ?>"><?= $esc($u['name']) ?> · <?= $esc($u['role']) ?> · <?= (int)$u['active_dockets'] ?> active</option><?php endforeach; ?></select></div>
+            <div class="col-12 col-md-5"><label class="form-label" for="brief-<?= $id ?>">Investigator task brief</label><textarea id="brief-<?= $id ?>" name="brief" class="form-control" maxlength="1000" rows="2" required placeholder="What should the Investigator examine?"></textarea><div class="form-text">Only this brief and the docket scope are shared. Do not copy confidential contact details.</div></div>
             <div class="col-12 col-md-2"><button type="submit" class="btn btn-primary w-100">Dispatch</button></div>
           </div>
-          <?php else: ?><p class="small text-warning mb-0">No approved officer matches this inquiry. Leave it in review until an eligible officer is provisioned.</p><?php endif; ?>
+          <?php else: ?><p class="small text-warning mb-0">No eligible Investigator is available. Leave the docket in review.</p><?php endif; ?>
         </form>
       <?php elseif ($inq['assigned_user_id'] !== null): ?>
         <div class="tl-callout tl-callout-info mb-2"><strong>Assigned to <?= $esc($inq['assigned_to'] ?: 'Officer') ?></strong> · User #<?= (int)$inq['assigned_user_id'] ?><?php if ($inq['dispatched_by']): ?> · By <?= $esc($inq['dispatched_by']) ?> at <?= $esc($inq['dispatched_at']) ?> UTC<?php endif; ?><div class="small">Linked workspace #<?= (int)$inq['investigation_id'] ?> (private to assignee)</div></div>

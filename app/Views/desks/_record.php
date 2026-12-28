@@ -13,7 +13,7 @@ $e = static fn($value): string => \Tracelabs\Core\View::escape((string)$value);
         <label class="form-label small">Disposition
             <select name="state" class="form-select form-select-sm mt-1" required>
                 <?php foreach ($opts as $value=>$label): ?>
-                    <option value="<?= $e($value) ?>" <?= ($record['state'] ?? '')===$value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                    <option value="<?= $e($value) ?>" <?= ($record['state'] ?? '')===$value ? 'selected' : '' ?>><?= $e($kind==='examiner' && $value==='REVIEWED'?'Approve final report (Reviewed)':$label) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>

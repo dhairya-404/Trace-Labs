@@ -63,6 +63,7 @@ use Tracelabs\Core\Request;
 use Tracelabs\Core\Security;
 use Tracelabs\Controllers\AuthController;
 use Tracelabs\Controllers\InvestigationController;
+use Tracelabs\Controllers\CaseAccessController;
 use Tracelabs\Controllers\ImportController;
 use Tracelabs\Controllers\TimelineController;
 use Tracelabs\Controllers\GraphController;
@@ -140,6 +141,9 @@ $router->get('/investigations/create', [InvestigationController::class, 'create'
 $router->post('/investigations', [InvestigationController::class, 'store']);
 $router->get('/investigations/{id}', [InvestigationController::class, 'show']);
 $router->get('/investigations/{id}/analytics/data', [InvestigationController::class, 'analyticsData']);
+$router->post('/investigations/{id}/access/preview', [CaseAccessController::class, 'preview']);
+$router->post('/investigations/{id}/access/grant', [CaseAccessController::class, 'grant']);
+$router->post('/investigations/{id}/access/revoke', [CaseAccessController::class, 'revoke']);
 
 // Step 1: Ingestion & SHA-256 Fingerprint
 $router->get('/investigations/{id}/import', [ImportController::class, 'show']);
@@ -161,6 +165,8 @@ $router->post('/investigations/{id}/detections/rerun', [DetectionController::cla
 // Step 5: Official Report & Provenance Export (PDF / JSON)
 $router->get('/investigations/{id}/report', [ReportController::class, 'show']);
 $router->get('/investigations/{id}/report/json', [ReportController::class, 'exportJson']);
+$router->get('/investigations/{id}/report/draft/json', [ReportController::class, 'exportDraft']);
+$router->get('/investigations/{id}/report/final-status', [ReportController::class, 'finalStatus']);
 
 // Dispatch HTTP request
 $router->dispatch($request);

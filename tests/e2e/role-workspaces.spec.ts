@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {randomUUID,createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 
 const roles = [
   ['Lead Examiner','examiner','Case command'],
@@ -64,30 +65,63 @@ for (const [role,desk,heading] of roles) {
       await expect(page.getByRole('status')).toContainText('Digest mismatch');
     } else {
       if (desk==='examiner') {
-        await expect(page.locator('.role-metrics > div').first()).toHaveText(/Owned cases0/);
-        await page.locator('.role-hero-actions a[href="/investigations/create"]').click();
+        await expect(page.locator('.role-metrics > div').first()).toHaveText(/Available cases0/);
       } else {
-        await expect(page.getByText(/No investigations yet/)).toBeVisible();
-        await page.getByRole('link',{name:'Create first investigation'}).click();
+        await expect(page.getByText(/No assigned cases yet/)).toBeVisible();
       }
-      await expect(page).toHaveURL(/\/investigations\/create$/);
-      await page.fill('#title','Synthetic role review');
-      await page.locator('form[action="/investigations"] button[type=submit]').click();
-      await page.waitForURL('**/investigations/**/import*');
-      await page.locator('#log_file').setInputFiles({name:'role-synthetic.csv',mimeType:'text/csv',buffer:sample});
-      await page.waitForURL('**/timeline?imported=*');
-      await page.goto('/desk/'+desk);
-      const panel=page.locator('.role-decision').first();
-      await panel.locator('summary').click();
-      await panel.locator('[name=state]').selectOption(desk==='examiner'?'REVIEWED':desk==='responder'?'ESCALATED':'WATCH');
-      await panel.locator('[name=note]').fill('Browser-tested decision');
-      await panel.getByRole('button',{name:'Save decision'}).click();
-      await expect(page.getByRole('status')).toContainText('saved');
-      await expect(page.getByText('Browser-tested decision',{exact:false}).first()).toBeVisible();
-      if(desk==='intel') {
-        await page.getByRole('link',{name:'My watchlist'}).click();
-        await expect(page.locator('.role-entity')).toHaveCount(1);
-      }
+      await expect(page.locator('a[href="/investigations/create"]')).toHaveCount(0);
+      expect((await page.request.get('/investigations/create')).status()).toBe(403);
+      // A synthetic Investigator is provisioned in this disposable DB only, without consuming
+      // the user-facing sign-up rate allowance. Actual creation and handoff are browser actions.
+      if(process.env.APP_ENV!=='test'||process.env.DATABASE_URL||process.env.POSTGRES_URL||process.env.VERCEL||process.env.VERCEL_URL||!process.env.TRACELAB_SQLITE_PATH?.startsWith('/tmp/')) throw Error('Isolated SQLite test database required');
+      const writerEmail=randomUUID()+'@example.test', writerPassword='QA-'+randomUUID();
+      execFileSync('php',['-r',"require 'tests/bootstrap.php'; \\Tracelabs\\Models\\User::create(json_decode(stream_get_contents(STDIN),true));"],{input:JSON.stringify({name:'Synthetic writer',email:writerEmail,role:'Investigator',password:writerPassword})});
+      const context=await page.context().browser()!.newContext({baseURL:process.env.TRACELAB_TEST_BASE_URL || 'http://127.0.0.1:8080'});
+      try {
+        const writer=await context.newPage();
+        await writer.goto('/login');
+        await writer.fill('#email',writerEmail);await writer.fill('#password',writerPassword);
+        await writer.locator('form[action="/login"] button[type=submit]').click();
+        await writer.waitForURL('**/investigations');
+        await writer.getByRole('link',{name:'Create First Investigation'}).click();
+        await writer.fill('#title','Synthetic role review');
+        await writer.locator('form[action="/investigations"] button[type=submit]').click();
+        await writer.waitForURL('**/investigations/**/import*');
+        const caseId=new URL(writer.url()).pathname.split('/')[2];
+        await writer.locator('#log_file').setInputFiles({name:'role-synthetic.csv',mimeType:'text/csv',buffer:sample});
+        await writer.waitForURL('**/timeline?imported=*');
+        await writer.goto('/investigations/'+caseId);
+        await writer.fill('#handoffEmail',email);
+        await writer.selectOption('#handoffRole',role);
+        await writer.getByRole('button',{name:'Review assignment'}).click();
+        await expect(writer.getByRole('heading',{name:'Confirm case assignment'})).toBeVisible();
+        await writer.locator('input[name=confirm]').check();
+        await writer.getByRole('button',{name:desk==='examiner'?'Submit for review':'Confirm assignment'}).click();
+        await expect(writer.getByRole('status')).toContainText('Assignment saved');
+        await page.goto('/investigations/'+caseId+'/import');
+        await expect(page.locator('#log_file')).toHaveCount(0);
+        await page.goto('/desk/'+desk);
+        const panel=page.locator('.role-decision').first();
+        await panel.locator('summary').click();
+        await panel.locator('[name=state]').selectOption(desk==='examiner'?'REVIEWED':desk==='responder'?'ESCALATED':'WATCH');
+        await panel.locator('[name=note]').fill('Browser-tested decision');
+        await panel.getByRole('button',{name:'Save decision'}).click();
+        await expect(page.getByRole('status')).toContainText('saved');
+        await expect(page.getByText('Browser-tested decision',{exact:false}).first()).toBeVisible();
+        if(desk==='examiner') {
+          await page.goto('/investigations/'+caseId+'/report');
+          await expect(page.getByRole('heading',{name:'Final report — examiner reviewed'})).toBeVisible();
+          await expect(page.getByRole('link',{name:'Export final JSON'})).toBeVisible();
+          expect((await page.request.get('/investigations/'+caseId+'/report/json')).status()).toBe(200);
+          await writer.goto('/investigations/'+caseId+'/report');
+          await expect(writer.getByRole('link',{name:'Export final JSON'})).toHaveCount(0);
+          expect((await writer.request.get('/investigations/'+caseId+'/report/json')).status()).toBe(403);
+        }
+        if(desk==='intel') {
+          await page.getByRole('link',{name:'My watchlist'}).click();
+          await expect(page.locator('.role-entity')).toHaveCount(1);
+        }
+      } finally {await context.close();}
       await page.goto('/desk/'+desk);
     }
     await page.setViewportSize({width:390,height:844});

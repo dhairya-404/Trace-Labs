@@ -162,8 +162,8 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
     <div class="card-body p-0">
         <?php if (empty($events)): ?>
             <div class="text-center" style="padding: var(--sp-12); color: var(--ink-secondary);">
-                <p style="margin-bottom: var(--sp-3);">No events ingested. Ingest a log file to begin.</p>
-                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to ingestion</a>
+                <p style="margin-bottom: var(--sp-3);">No events ingested. <?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'Ask the assigned Investigator to add evidence.':'Ingest a log file to begin.' ?></p>
+                <a href="/investigations/<?= $investigation['id'] ?>/import" class="btn btn-sm btn-primary"><?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'View evidence manifest':'Go to ingestion' ?></a>
             </div>
         <?php else: ?>
             <div class="table-responsive">

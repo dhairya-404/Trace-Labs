@@ -72,10 +72,10 @@ $roleHomeLabel = match ($roleHome) {
                         ['href' => "/investigations/{$navInvId}/report", 'label' => 'Report', 'icon' => 'bi-file-earmark-text', 'active' => str_contains($currentUri, '/report')],
                     ];
                     $order = match ($roleHome) {
-                        '/desk/responder' => ['Detections','Timeline','Overview','Entities','Ingest','Report'],
-                        '/desk/intel' => ['Entities','Timeline','Overview','Detections','Ingest','Report'],
+                        '/desk/responder' => ['Detections','Timeline','Overview','Entities','Manifest','Report'],
+                        '/desk/intel' => ['Entities','Timeline','Overview','Detections','Manifest','Report'],
                         '/desk/faculty', '/desk/auditor' => ['Report','Manifest','Detections','Timeline','Entities','Overview'],
-                        default => ['Overview','Ingest','Timeline','Entities','Detections','Report'],
+                        default => ['Overview',$roleReadOnly?'Manifest':'Ingest','Timeline','Entities','Detections','Report'],
                     };
                     usort($navItems, static fn($a,$b) => array_search($a['label'],$order) <=> array_search($b['label'],$order));
                 ?>

@@ -7,6 +7,7 @@ use Tracelabs\Core\Controller;
 use Tracelabs\Core\Request;
 use Tracelabs\Models\Investigation;
 use Tracelabs\Services\RuleEngine;
+use Tracelabs\Services\CaseAccessDenied;
 use Tracelabs\Services\MLServiceClient;
 use Tracelabs\Services\AnalysisRun;
 
@@ -15,7 +16,7 @@ class DetectionController extends Controller
     public function show(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -42,7 +43,7 @@ class DetectionController extends Controller
     public function rerun(Request $request, array $params): void
     {
         $id = (int)$params['id'];
-        $investigation = $this->requireOwnedInvestigation($id);
+        $investigation = $this->requireAccessibleInvestigation($id);
         if (!$investigation) {
             return;
         }
@@ -53,8 +54,14 @@ class DetectionController extends Controller
             return;
         }
 
-        RuleEngine::analyze($id);
-        MLServiceClient::scoreInvestigation($id);
+        try {
+            RuleEngine::analyze($id, (int)$_SESSION['user_id']);
+            MLServiceClient::scoreInvestigation($id, (int)$_SESSION['user_id']);
+        } catch (CaseAccessDenied $e) {
+            http_response_code(403);
+            $this->view('errors/403',['pageTitle'=>'Access denied','message'=>'Investigation access is no longer available.']);
+            return;
+        }
         $this->redirect("/investigations/{$id}/detections?analyzed=1");
     }
 }

@@ -51,7 +51,7 @@ class User
     public static function isDispatchOfficer(array $user): bool
     {
         return self::listed((int)$user['id'], 'TRACELAB_INTAKE_OFFICER_USER_IDS')
-            && in_array($user['role'], ['Investigator', 'Incident Responder', 'Threat Intel Analyst'], true)
+            && $user['role'] === 'Investigator'
             && !self::canAccessIntake((int)$user['id'])
             && (self::demoAccountsEnabled() || !self::isDemoIdentity((string)$user['email']));
     }

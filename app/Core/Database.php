@@ -18,6 +18,7 @@ final class Database
             self::migrate($db);
             self::migrateRoleWorkspaces($db);
             self::migrateIntakeDispatch($db);
+            self::migrateCaseMembers($db);
             self::$instance = $db;
         }
         return self::$instance;
@@ -177,6 +178,24 @@ final class Database
         try {
             if ($pg) $db->query('SELECT pg_advisory_xact_lock(86745293)');
             self::applyScript($db, 'intake-dispatch.sql');
+            $db->commit();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Add case-specific access grants without granting any historical case automatically. */
+    private static function migrateCaseMembers(PDO $db): void
+    {
+        $pg = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $ready = $pg ? "SELECT to_regclass('public.case_members')"
+            : "SELECT 1 FROM sqlite_master WHERE type='table' AND name='case_members'";
+        if ($db->query($ready)->fetchColumn()) return;
+        $db->beginTransaction();
+        try {
+            if ($pg) $db->query('SELECT pg_advisory_xact_lock(86745294)');
+            self::applyScript($db, 'case-members.sql');
             $db->commit();
         } catch (\Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();

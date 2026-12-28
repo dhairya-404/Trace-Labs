@@ -8,7 +8,7 @@ use Tracelabs\Core\Database;
 final class AnalysisRun
 {
     /** Publish a complete snapshot, including zero findings, without destroying history. */
-    public static function publish(int $id, string $engine, string $reason, array $events, array $findings): array
+    public static function publish(int $id, string $engine, string $reason, array $events, array $findings, ?int $actorId = null): array
     {
         $db = Database::getConnection();
         $family = $engine === 'RULE_BASED' ? 'rules' : 'score';
@@ -18,6 +18,7 @@ final class AnalysisRun
         try {
             // Never hold this lock while the remote model is executing.
             Database::lockInvestigation($id);
+            if ($actorId !== null) CaseAccess::assertWriter($id, $actorId);
             $snapshot = Database::fetch('SELECT COUNT(*) AS n, MAX(id) AS last_id FROM events WHERE investigation_id = ?', [$id]);
             if ((int)$snapshot['n'] !== count($events) || (int)$snapshot['last_id'] !== (int)$latest) {
                 throw new \RuntimeException('Evidence changed during analysis. Rerun with the latest records.');

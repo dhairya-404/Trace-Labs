@@ -32,12 +32,13 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm theme-toggle" id="themeToggleBtn" title="Toggle Light / Dark Mode" aria-label="Toggle light or dark theme">
                     <i class="bi bi-moon-stars" id="themeToggleIcon" aria-hidden="true"></i>
                 </button>
-                <a href="/investigations/<?= $investigation['id'] ?? '' ?>/report/json" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-filetype-json" aria-hidden="true"></i> Export JSON
-                </a>
-                <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
-                    <i class="bi bi-printer" aria-hidden="true"></i> Print / Save PDF
-                </button>
+                <?php if ($canExportFinal): ?>
+                <a href="/investigations/<?= (int)$investigation['id'] ?>/report/json" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-json" aria-hidden="true"></i> Export final JSON</a>
+                <button id="printFinal" type="button" class="btn btn-primary btn-sm"><i class="bi bi-printer" aria-hidden="true"></i> Print final / Save PDF</button>
+                <?php elseif ($canExportDraft): ?>
+                <a href="/investigations/<?= (int)$investigation['id'] ?>/report/draft/json" class="btn btn-outline-secondary btn-sm">Export draft JSON</a>
+                <a href="/investigations/<?= (int)$investigation['id'] ?>#case-handoff" class="btn btn-primary btn-sm">Submit for examiner review</a>
+                <?php else: ?><span class="tl-badge">Dossier preview · no final export</span><?php endif; ?>
             </div>
         </div>
 
@@ -45,6 +46,20 @@
             <?= $content ?>
         </main>
     </div>
+    <?php if ($canExportFinal): ?>
+    <script>
+    document.getElementById('printFinal').addEventListener('click',async function(){
+        try {
+            const result=await fetch('/investigations/<?= (int)$investigation['id'] ?>/report/final-status',{cache:'no-store'});
+            const current=await result.json();
+            if (!result.ok || current.snapshot!==<?= json_encode($ownApproval['snapshot']) ?> || current.revision!==<?= (int)$ownApproval['revision'] ?>) {
+                alert('Review or access changed. Reopen the report before printing.'); return;
+            }
+            window.print();
+        } catch(e) { alert('Could not confirm final review status. Retry before printing.'); }
+    });
+    </script>
+    <?php endif; ?>
     <script src="/assets/js/theme.js?v=4"></script>
 </body>
 </html>

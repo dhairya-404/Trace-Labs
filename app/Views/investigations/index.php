@@ -97,7 +97,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         <i class="bi bi-folder2 fs-1 text-muted d-block mb-3" aria-hidden="true"></i>
         <h2 class="h5 fw-semibold mb-2">No Investigations Yet</h2>
         <p class="text-secondary small mx-auto mb-4" style="max-width: 440px;">
-            <?= $readOnly ? 'No case dossiers are available in your workspace.' : 'Create your first investigation to import evidence, reconstruct timelines, and review findings.' ?>
+            <?= $readOnly ? 'No cases have been assigned to you. Ask the case owner to assign your existing account.' : 'Create your first investigation to import evidence, reconstruct timelines, and review findings.' ?>
         </p>
         <?php if (!$readOnly): ?><a href="/investigations/create" class="btn btn-primary">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Create First Investigation
@@ -119,7 +119,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
                                 </h2>
                             </div>
                             <span class="tl-badge tl-badge-info">
-                                <?= strtoupper(\Tracelabs\Core\View::escape($inv['status'] ?: 'ACTIVE')) ?>
+                                <?= (int)$inv['user_id'] === (int)$_SESSION['user_id'] ? 'OWNED' : 'ASSIGNED' ?> · <?= strtoupper(\Tracelabs\Core\View::escape($inv['status'] ?: 'ACTIVE')) ?>
                             </span>
                         </div>
 
@@ -191,7 +191,7 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         ['Timeline','Inspect UTC-normalized event times and use search or swimlanes.'],
         ['Entity graph','Look at relationships between accounts, IP addresses and devices.'],
         ['Detection','Review rule flags and anomaly scores as indicators, not proof.'],
-        ['Report','Inspect and export the report, including source provenance.'],
+        ['Draft and handoff','Inspect the draft dossier and submit the case to a Lead Examiner for final review.'],
         ['Safety and sign out','Use only authorized data; sign out after completing your session.']
     ];
     const dialog=document.getElementById('onboardingPopover');

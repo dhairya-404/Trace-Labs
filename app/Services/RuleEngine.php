@@ -10,7 +10,7 @@ class RuleEngine
     /**
      * Run all explainable detection rules on an investigation's events
      */
-    public static function analyze(int $investigationId): array
+    public static function analyze(int $investigationId, ?int $actorId = null): array
     {
         $events = Database::fetchAll(
             "SELECT id, timestamp, account, ip_address, device_id, action, status, details FROM events WHERE investigation_id = :inv_id ORDER BY timestamp, id",
@@ -28,7 +28,7 @@ class RuleEngine
         // Run Rule 3: Destructive Persistence & Anti-Forensics
         $findings = array_merge($findings, self::checkDestructiveActivity($events));
 
-        return AnalysisRun::publish($investigationId, 'RULE_BASED', 'rules_v2', $events, $findings);
+        return AnalysisRun::publish($investigationId, 'RULE_BASED', 'rules_v2', $events, $findings, $actorId);
     }
 
     /** Three or more failed authentications in the two minutes before a successful login. */

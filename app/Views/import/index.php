@@ -1,5 +1,5 @@
 <?php if (\Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role'] ?? null)): ?>
-<div class="tl-page-header"><div><span class="tl-eyebrow">Read-only evidence review</span><h1 class="tl-page-title">Evidence manifest</h1><p class="tl-page-subtitle">Stored fingerprints for this owned case. Evidence ingestion is not permitted for this role.</p></div></div>
+<div class="tl-page-header"><div><span class="tl-eyebrow">Read-only evidence review</span><h1 class="tl-page-title">Evidence manifest</h1><p class="tl-page-subtitle">Stored fingerprints for this accessible case. Evidence ingestion is not permitted for this role.</p></div></div>
 <div class="role-panel">
 <?php foreach ($files as $f): ?><article class="role-ledger"><strong><?= \Tracelabs\Core\View::escape($f['filename']) ?></strong><p class="small text-secondary"><?= (int)$f['raw_event_count'] ?> records · <?= \Tracelabs\Core\View::escape($f['uploaded_at']) ?></p><code class="d-block text-break"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></article><?php endforeach; ?>
 <?php if (!$files): ?><p class="text-secondary">No evidence artifacts in this case.</p><?php endif; ?>
@@ -12,7 +12,7 @@
             <div>
                 <div class="fw-semibold">Welcome to your isolated Detective's Desk</div>
                 <div class="small text-secondary font-mono">
-                    Your workspace is private to your account. Drop or select one or more log files below to begin.
+                    Your workspace is private unless you explicitly assign access. Drop or select one or more log files below to begin.
                 </div>
             </div>
         </div>

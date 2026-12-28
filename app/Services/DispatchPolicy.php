@@ -7,16 +7,10 @@ use Tracelabs\Models\User;
 
 final class DispatchPolicy
 {
-    /** First role is preferred; general investigators are a safe alternative. */
+    /** Every new docket goes to a primary Investigator. Specialists join that case later. */
     public static function compatibleRoles(string $urgency): array
     {
-        return match ($urgency) {
-            'critical', 'support' => ['Incident Responder', 'Investigator'],
-            'insider' => ['Threat Intel Analyst', 'Investigator'],
-            'enterprise' => ['Investigator', 'Threat Intel Analyst'],
-            'audit' => ['Investigator'],
-            default => [],
-        };
+        return in_array($urgency,['critical','support','insider','enterprise','audit'],true) ? ['Investigator'] : [];
     }
 
     public static function permits(string $urgency, array $officer): bool

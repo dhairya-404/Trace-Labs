@@ -10,7 +10,7 @@
 <header><h2>Priority queue</h2><a class="btn btn-sm <?= $filter==='ALL'?'btn-primary':'btn-outline-secondary' ?>" href="/desk/responder">All severities</a></header>
 <p class="small text-secondary">Showing up to 100 current <?= $e($filter==='ALL'?'findings':strtolower($filter).' findings') ?>. Re-running the pipeline produces new finding IDs; old review decisions are not carried over automatically.</p>
 <?php if (!$alerts): ?><div class="role-empty"><i class="bi bi-shield-check"></i>
-<?php if (!$investigations): ?><p>No investigations yet. Create a case and import evidence to begin triage.</p><a class="btn btn-primary" href="/investigations/create">Create first investigation</a>
+<?php if (!$investigations): ?><p>No assigned cases yet. Ask the case owner to assign your account for triage.</p><a class="btn btn-outline-secondary" href="/investigations">Open my cases</a>
 <?php else: ?><p>No matching current findings. A clear queue does not prove the absence of threats.</p><?php endif; ?>
 </div><?php endif; ?>
 <div class="role-alert-grid">

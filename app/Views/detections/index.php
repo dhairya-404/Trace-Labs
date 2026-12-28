@@ -83,7 +83,7 @@
                 <i class="bi bi-check2-circle fs-1 text-success d-block mb-2" aria-hidden="true"></i>
                 <h3 class="h6 fw-semibold mb-1">No Anomalies Detected</h3>
                 <p class="small text-secondary mb-3">No review indicators crossed the configured thresholds, or no log files have been ingested yet. Absence of flags does not establish normal or safe behavior.</p>
-                <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-sm btn-primary">Go to Ingestion Desk</a>
+                <a href="/investigations/<?= (int)$investigation['id'] ?>/import" class="btn btn-sm btn-primary"><?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'View evidence manifest':'Go to Ingestion Desk' ?></a>
             </div>
         <?php else: ?>
             <div>
