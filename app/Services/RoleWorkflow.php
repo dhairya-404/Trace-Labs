@@ -13,13 +13,39 @@ final class RoleWorkflow
         'intel' => ['WATCH' => 'Watchlist', 'INVESTIGATE' => 'Investigate', 'CLEARED' => 'Cleared from watchlist'],
     ];
 
+    /** Identify the current grant era without overwriting historic specialist decisions. */
+    public static function specialistEpoch(int $case, int $uid): ?string
+    {
+        if (!StaffAccess::active($uid)) return null;
+        $row=Database::fetch('SELECT i.user_id,cm.grant_version FROM investigations i
+            LEFT JOIN case_members cm ON cm.investigation_id=i.id AND cm.user_id=?
+                AND cm.revoked_at IS NULL AND cm.role=(SELECT role FROM users WHERE id=?)
+            WHERE i.id=?',[$uid,$uid,$case]);
+        if (!$row) return null;
+        if ((int)$row['user_id']===$uid) return 'OWNER';
+        return $row['grant_version']!==null ? 'GRANT:'.(int)$row['grant_version'] : null;
+    }
+
+    /** Trusted SQL aliases only. Blank legacy decisions remain current only for owners or first grants.
+     * Regranting cannot revive them when provenance is uncertain. New rows carry exact grant epochs.
+     */
+    public static function specialistRecordPredicate(string $case='i',string $record='w'): string
+    {
+        return "(({$case}.user_id={$record}.user_id AND {$record}.snapshot IN ('','OWNER')) OR EXISTS(
+            SELECT 1 FROM case_members epoch_cm JOIN users epoch_user ON epoch_user.id=epoch_cm.user_id AND epoch_user.role=epoch_cm.role
+            WHERE epoch_cm.investigation_id={$case}.id AND epoch_cm.user_id={$record}.user_id AND epoch_cm.revoked_at IS NULL
+            AND ({$record}.snapshot=('GRANT:' || CAST(epoch_cm.grant_version AS TEXT))
+                OR ({$record}.snapshot='' AND epoch_cm.grant_version=1))))";
+    }
+
     public static function latest(int $uid, string $kind): array
     {
+        $epoch=in_array($kind,['responder','intel'],true) ? ' AND '.self::specialistRecordPredicate() : '';
         $rows = Database::fetchAll(
             'SELECT w.* FROM role_workflow_records w
               WHERE w.user_id = ? AND w.kind = ?
                 AND (w.investigation_id IS NULL OR EXISTS
-                  (SELECT 1 FROM investigations i WHERE i.id=w.investigation_id AND '.CaseAccess::predicate().'))
+                  (SELECT 1 FROM investigations i WHERE i.id=w.investigation_id AND '.CaseAccess::predicate().$epoch.'))
                 AND NOT EXISTS (SELECT 1 FROM role_workflow_records n
                   WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision)',
             [$uid, $kind, $uid, $uid]
@@ -56,6 +82,7 @@ final class RoleWorkflow
                 OR (w.kind='intel' AND u.role='Threat Intel Analyst' AND en.id IS NOT NULL))
             AND (i.user_id=w.user_id OR EXISTS(SELECT 1 FROM case_members cm
                 WHERE cm.investigation_id=i.id AND cm.user_id=w.user_id AND cm.revoked_at IS NULL AND cm.role=u.role))
+            AND ".self::specialistRecordPredicate()."
             AND NOT EXISTS(SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind
                 AND n.subject_id=w.subject_id AND n.revision>w.revision)
             ORDER BY w.kind,w.subject_id,w.user_id",[$id]),static fn(array $r): bool => StaffAccess::active((int)$r['user_id'])));
@@ -99,6 +126,9 @@ final class RoleWorkflow
     /** Caller holds the owned case lock (or the account lock for synthetic assessment). */
     public static function append(int $uid, ?int $case, string $kind, int $subject, string $state, string $note, string $snapshot = ''): void
     {
+        if ($case!==null && in_array($kind,['responder','intel'],true)) {
+            $snapshot=self::specialistEpoch($case,$uid) ?? throw new CaseAccessDenied('Specialist grant is no longer active.');
+        }
         $last = Database::fetch('SELECT MAX(revision) AS revision FROM role_workflow_records WHERE user_id=? AND kind=? AND subject_id=?', [$uid, $kind, $subject]);
         Database::query('INSERT INTO role_workflow_records(user_id, investigation_id, kind, subject_id, revision, state, note, snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$uid, $case, $kind, $subject, ((int)($last['revision'] ?? 0)) + 1, $state, $note, $snapshot]);

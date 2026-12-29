@@ -8,7 +8,7 @@ $role=(string)($_SESSION['user_role']??'');
     <?php if ($canManage): ?>
     <?php if (($_GET['handoff']??'')==='assigned'): ?><p role="status" class="alert alert-success">Assignment saved. The recipient can open this case from their desk.</p><?php endif; ?>
     <?php if (($_GET['handoff']??'')==='revoked'): ?><p role="status" class="alert alert-success">Assignment revoked. The recipient no longer has access through that assignment.</p><?php endif; ?>
-    <p class="small text-secondary">Assign only this case to a colleague. Enter their exact registered email and role; verify the registered account on the next screen. For final review, select Lead Examiner to submit the dossier. One lead reviewer per case; revoke the previous lead before assigning another. No role receives access automatically.</p>
+    <p class="small text-secondary">Assign only this case to a colleague. Enter their exact registered email and role; verify the registered account on the next screen. For final review, select Lead Examiner to submit the dossier. One lead reviewer per case; revoke the previous lead before assigning another. No role receives access automatically. Inactive assignments are retained for your review and may be explicitly revoked.</p>
     <?php if ($role!=='Investigator'): ?><div class="alert alert-info small">Assign an Investigator to upload evidence and run analysis in this case. Your own role keeps its specialist tasks.</div><?php endif; ?>
     <form method="post" action="/investigations/<?= $caseId ?>/access/preview" class="row g-2 align-items-end mb-3">
         <?= \Tracelabs\Core\Security::csrfField() ?>
@@ -18,7 +18,9 @@ $role=(string)($_SESSION['user_role']??'');
     </form>
     <?php foreach ($members as $m): ?>
     <article class="role-ledger d-flex align-items-start justify-content-between gap-2 flex-wrap">
-        <div class="text-break"><strong><?= $e($m['name']) ?> · <?= $e($m['role']) ?></strong><p class="small text-secondary mb-0"><?= $e($m['email']) ?> · <?= $m['role']==='Investigator'?'Evidence writer':'Specialist access' ?></p></div>
+        <div class="text-break"><strong><?= $e($m['name']) ?> · <?= $e($m['role']) ?></strong>
+            <?php if (!$m['active']): ?><span class="tl-badge tl-badge-warning">Inactive assignment</span><?php endif; ?>
+            <p class="small text-secondary mb-0"><?= $e($m['email']) ?> · <?= $m['active']?($m['role']==='Investigator'?'Evidence writer':'Specialist access'):'No current case access; revoke this old assignment if no longer needed.' ?></p></div>
         <form method="post" action="/investigations/<?= $caseId ?>/access/revoke">
             <?= \Tracelabs\Core\Security::csrfField() ?><input type="hidden" name="member_id" value="<?= (int)$m['user_id'] ?>"><button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
         </form>

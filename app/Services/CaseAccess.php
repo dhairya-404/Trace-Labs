@@ -49,12 +49,20 @@ final class CaseAccess
         return $user;
     }
 
-    /** Owner-only access management and active-member metadata. */
+    /** Owner-only access-management metadata. Dormant grants remain visible so their
+     * owner can revoke them; this listing never grants the recipient actual access.
+     */
     public static function members(int $case): array
     {
-        return array_values(array_filter(Database::fetchAll('SELECT cm.user_id,cm.role,cm.granted_at,u.name,u.email
-            FROM case_members cm JOIN users u ON u.id=cm.user_id AND u.role=cm.role
-            WHERE cm.investigation_id=? AND cm.revoked_at IS NULL ORDER BY cm.role,u.name,cm.user_id',[$case]),static fn(array $row): bool => StaffAccess::active((int)$row['user_id'])));
+        $rows=Database::fetchAll('SELECT cm.user_id,cm.role,cm.granted_at,u.name,u.email,u.role AS current_role
+            FROM case_members cm JOIN users u ON u.id=cm.user_id
+            WHERE cm.investigation_id=? AND cm.revoked_at IS NULL ORDER BY cm.role,u.name,cm.user_id',[$case]);
+        foreach ($rows as &$row) {
+            $row['active']=$row['role']===$row['current_role'] && StaffAccess::active((int)$row['user_id']);
+            unset($row['current_role']);
+        }
+        unset($row);
+        return $rows;
     }
 
     /** Caller holds the case lock, so only one active lead can be assigned at a time. */

@@ -37,16 +37,22 @@ class TestStaff(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             env.update(TRACELAB_STAFF_MODE="0",TRACELAB_ENABLE_DEMO_ACCOUNTS="0",
                 TRACELAB_SQLITE_PATH=str(Path(tmp)/"staff.sqlite"),APP_SECRET=secrets.token_hex(32),
-                TRACELAB_ML_URL="")
+                TRACELAB_ML_URL=os.environ.get("TRACELAB_ML_URL",""))
             def php(code, data=None, extra=None):
                 return subprocess.run(["php","-r","require 'tests/bootstrap.php'; "+code],cwd=ROOT,
                     env=env | (extra or {}),input=json.dumps(data),text=True,capture_output=True,check=True).stdout.strip()
             creator=r"$v=json_decode(stream_get_contents(STDIN),true); echo \Tracelabs\Models\User::create($v);"
-            emails=["owner@example.test","admin@example.test","pending@example.test","lead@example.test","other@example.test"]
+            emails=["owner@example.test","admin@example.test","pending@example.test","lead@example.test","other@example.test","dormant-lead@example.test"]
             ids=[]
-            for email,role in zip(emails,[ROLE,ROLE,ROLE,"Lead Examiner",ROLE]):
+            for email,role in zip(emails,[ROLE,ROLE,ROLE,"Lead Examiner",ROLE,"Lead Examiner"]):
                 ids.append(int(php(creator,dict(name=email,email=email,role=role,password=PW))))
             case=int(php(r"$v=json_decode(stream_get_contents(STDIN),true);echo \Tracelabs\Models\Investigation::create($v);",dict(user_id=ids[2],title="Preserve existing case",description="Synthetic")))
+            # Pre-activation legacy case with a grant to an account that remains pending after activation.
+            self.assertEqual(php(r"""$v=json_decode(stream_get_contents(STDIN),true);
+                $db=\Tracelabs\Core\Database::getConnection();$db->beginTransaction();
+                \Tracelabs\Core\Database::lockInvestigation($v['case']);
+                $ok=\Tracelabs\Services\CaseAccess::grant($v['case'],$v['owner'],\Tracelabs\Models\User::findPublicById($v['recipient']));
+                $db->commit();echo $ok?'granted':'denied';""",dict(case=case,owner=ids[2],recipient=ids[5])),"granted")
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1",0)); address=f"127.0.0.1:{sock.getsockname()[1]}"
             base="http://"+address
@@ -131,6 +137,16 @@ class TestStaff(unittest.TestCase):
                 self.assertEqual(lead.get("/inquiries").status_code,200)
                 self.assertEqual(lead.get("/staff").status_code,403)
                 self.assertEqual(lead.get(f"/investigations/{case}").status_code,403)
+                # The old unrevoked but inactive lead occupies the slot. Its owner must be able to see and revoke it.
+                legacy_case=pending.get(f"/investigations/{case}").text
+                self.assertNotIn(emails[5],admin.get(f"/investigations/{case}").text)
+                self.assertTrue(emails[5] in legacy_case and "Inactive assignment" in legacy_case,
+                    "Hidden dormant legacy lead blocks the active lead handoff")
+                blocked=dict(email=emails[3],role="Lead Examiner",recipient_id=ids[3],confirm="1",csrf_token=token(pending,f"/investigations/{case}"))
+                self.assertEqual(pending.post(f"/investigations/{case}/access/grant",data=blocked).status_code,409)
+                self.assertEqual(login(client(),emails[5]).status_code,403)
+                self.assertEqual(pending.post(f"/investigations/{case}/access/revoke",data={"csrf_token":token(pending,f"/investigations/{case}"),"member_id":ids[5]}).status_code,302)
+                self.assertNotIn(emails[5],pending.get(f"/investigations/{case}").text)
                 g=dict(email=emails[3],role="Lead Examiner",csrf_token=token(pending,f"/investigations/{case}"))
                 self.assertEqual(pending.post(f"/investigations/{case}/access/preview",data=g).status_code,200)
                 self.assertEqual(pending.post(f"/investigations/{case}/access/grant",data=g | dict(recipient_id=ids[3],confirm="1")).status_code,302)
@@ -159,17 +175,144 @@ class TestStaff(unittest.TestCase):
                 # Active staff only: no pending grant or dispatch recipients.
                 grant_data=dict(email=emails[4],role=ROLE,csrf_token=token(pending,f"/investigations/{case}"))
                 self.assertEqual(pending.post(f"/investigations/{case}/access/preview",data=grant_data).status_code,422)
-                inquiry=anonymous.post("/inquiries",json=dict(company="Synthetic",contact_email="client@example.test",urgency="audit",details="",sources=[],csrf_token=token(anonymous,"/inquire")))
+                inquiry=anonymous.post("/inquiries",json=dict(company="Synthetic",contact_email="client@example.test",urgency="insider",details="Synthetic private original incident narrative",sources=["windows"],csrf_token=token(anonymous,"/inquire")))
                 self.assertEqual(inquiry.status_code,201)
                 qid=inquiry.json()["id"]
                 self.assertEqual(lead.post(f"/inquiries/{qid}/dispatch",data=dict(assigned_user_id=ids[4],brief="Synthetic test",csrf_token=token(lead,"/inquiries"))).status_code,422)
                 self.assertEqual(lead.post(f"/inquiries/{qid}/dispatch",data=dict(assigned_user_id=ids[2],brief="Synthetic test",csrf_token=token(lead,"/inquiries"))).status_code,302)
 
+                # Same case end to end in staff mode, beginning with the actual public docket.
+                docket=inquiry.json()["docket_code"]
+                workspace=pending.get("/investigations").text
+                cid=re.search(re.escape(docket)+r'.*?href="/investigations/(\d+)"',workspace,re.S).group(1)
+                path="/investigations/"+cid
+                self.assertNotIn("client@example.test",workspace)
+                self.assertNotIn("Synthetic private original incident narrative",workspace)
+                self.assertEqual(owner.get(path).status_code,403)
+                self.assertEqual(admin.get(path).status_code,403)
+                self.assertEqual(lead.get(path).status_code,403)
+                sample=(ROOT/"sample_data/scenario_1_brute_force.csv").read_bytes()
+                self.assertEqual(pending.post(path+"/import",data={"csrf_token":token(pending,path)},files={"log_file":("corporate-synthetic.csv",sample,"text/csv")}).status_code,302)
+                self.assertIn("DRAFT",pending.get(path+"/report/draft/json").json()["report_status"])
+                self.assertEqual(pending.get(path+"/report/json").status_code,403)
+
+                intel_code=invite(admin,"intel-staff@example.test","Threat Intel Analyst")
+                intel=client()
+                self.assertEqual(redeem(intel,"intel-staff@example.test",intel_code).headers.get("location"),"/desk/intel")
+                def share(email,role):
+                    data=dict(email=email,role=role,csrf_token=token(pending,path))
+                    preview=pending.post(path+"/access/preview",data=data)
+                    self.assertEqual(preview.status_code,200,preview.text[:200])
+                    uid=re.search(r'name="recipient_id" value="(\d+)"',preview.text).group(1)
+                    self.assertEqual(pending.post(path+"/access/grant",data=data | dict(recipient_id=uid,confirm="1")).status_code,302)
+                    return int(uid)
+                lead_id=share(emails[3],"Lead Examiner")
+                resp_id=share("new@example.test","Incident Responder")
+                intel_id=share("intel-staff@example.test","Threat Intel Analyst")
+                for specialist in (lead,invited,intel):
+                    for suffix in ("","/import","/timeline/data","/graph/data","/report"):
+                        self.assertEqual(specialist.get(path+suffix).status_code,200,suffix)
+                    self.assertEqual(specialist.get(path+"/report/json").status_code,403)
+                    self.assertEqual(specialist.get(path+"/report/draft/json").status_code,403)
+                    self.assertEqual(specialist.post(path+"/import",data={"csrf_token":token(specialist,path)},
+                        files={"log_file":("denied.csv",sample,"text/csv")}).status_code,403)
+                    self.assertEqual(specialist.post(path+"/detections/rerun",data={"csrf_token":token(specialist,path)}).status_code,403)
+                    self.assertEqual(specialist.post(path+"/access/revoke",data={"csrf_token":token(specialist,path),"member_id":resp_id}).status_code,403)
+                def subject(c,desk):
+                    return re.search(r'name="investigation_id" value="'+cid+r'".*?name="subject_id" value="(\d+)"',c.get("/desk/"+desk).text,re.S).group(1)
+                def record(c,desk,subject,state,note):
+                    data=dict(csrf_token=token(c,"/desk/"+desk),investigation_id=cid,subject_id=subject,state=state,note=note)
+                    if desk in ("responder","intel"):
+                        data["access_epoch"]=re.search(r'name="investigation_id" value="'+cid+r'".*?name="subject_id" value="'+str(subject)+r'".*?name="access_epoch" value="([^"]+)"',c.get("/desk/"+desk).text,re.S).group(1)
+                    return data
+                triage=record(invited,"responder",subject(invited,"responder"),"ESCALATED","Staff mode synthetic triage")
+                watch=record(intel,"intel",subject(intel,"intel"),"WATCH","Staff mode synthetic intel")
+                self.assertEqual(invited.post("/desk/responder/record",data=triage).status_code,302)
+                php(r"\Tracelabs\Core\Database::query('UPDATE role_workflow_records SET snapshot=? WHERE note=?',['','Staff mode synthetic triage']);",extra={"TRACELAB_STAFF_MODE":"1"})
+                self.assertIn("Staff mode synthetic triage",invited.get("/desk/responder").text) # historical first-grant rows remain visible
+
+                self.assertEqual(intel.post("/desk/intel/record",data=watch).status_code,302)
+                self.assertEqual(invited.post("/desk/intel/record",data=watch | {"csrf_token":token(invited,"/desk/responder")}).status_code,403)
+                def approval():
+                    snapshot=re.search(r'name="subject_id" value="'+cid+r'".*?name="snapshot" value="([a-f0-9]{64})"',lead.get("/desk/examiner").text,re.S).group(1)
+                    return record(lead,"examiner",cid,"REVIEWED","Staff mode final review") | {"snapshot":snapshot}
+                old=approval()
+                self.assertEqual(lead.post("/desk/examiner/record",data=old | {"state":"REVISIONS"}).status_code,302)
+                self.assertIn("Revisions requested",pending.get(path).text)
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                self.assertEqual(lead.post("/desk/examiner/record",data=old).status_code,302)
+                final=lead.get(path+"/report/json")
+                self.assertEqual(final.status_code,200)
+                self.assertIn("FINAL",final.json()["report_status"])
+                self.assertEqual(len(final.json()["specialist_contributions"]),2)
+                self.assertNotIn("client@example.test",final.text)
+                self.assertNotIn("Synthetic private original incident narrative",final.text)
+                self.assertEqual(pending.get(path+"/report/json").status_code,403)
+                self.assertEqual(invited.get(path+"/report/final-status").status_code,403)
+                self.assertEqual(intel.post("/desk/intel/record",data=watch | {"note":"Updated intelligence"}).status_code,302)
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                self.assertEqual(lead.post("/desk/examiner/record",data=old).status_code,409)
+                self.assertEqual(lead.post("/desk/examiner/record",data=approval()).status_code,302)
+                self.assertEqual(lead.get(path+"/report/json").status_code,200)
+                # A revoked specialist grant must not resurrect an obsolete disposition after regrant.
+                self.assertEqual(pending.post(path+"/access/revoke",data={"csrf_token":token(pending,path),"member_id":resp_id}).status_code,302)
+                self.assertNotIn("Staff mode synthetic triage",lead.get(path+"/report").text)
+                share("new@example.test","Incident Responder")
+                self.assertNotIn("Staff mode synthetic triage",lead.get(path+"/report").text,
+                    "Revoked specialist contribution resurfaced after regrant")
+                self.assertNotIn("Staff mode synthetic triage",invited.get("/desk/responder").text)
+                self.assertEqual(invited.post("/desk/responder/record",data=triage | {"note":"Stale open form"}).status_code,409)
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                fresh_triage=record(invited,"responder",triage["subject_id"],"ESCALATED","Fresh triage after regrant")
+                self.assertEqual(invited.post("/desk/responder/record",data=fresh_triage).status_code,302)
+                self.assertEqual(lead.post("/desk/examiner/record",data=approval()).status_code,302)
+                self.assertIn("Fresh triage after regrant",lead.get(path+"/report/json").text)
+                self.assertEqual(pending.post(path+"/access/revoke",data={"csrf_token":token(pending,path),"member_id":intel_id}).status_code,302)
+                share("intel-staff@example.test","Threat Intel Analyst")
+                self.assertNotIn("Updated intelligence",intel.get("/desk/intel").text)
+                self.assertNotIn("Updated intelligence",intel.get("/desk/intel?watch=1").text)
+                self.assertIn("No matching entities",intel.get("/desk/intel?watch=1").text)
+                self.assertNotIn("Updated intelligence",lead.get(path+"/report").text)
+                self.assertEqual(intel.post("/desk/intel/record",data=watch | {"note":"Stale watch form"}).status_code,409)
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                fresh_watch=record(intel,"intel",watch["subject_id"],"WATCH","Fresh watch after regrant")
+                self.assertEqual(intel.post("/desk/intel/record",data=fresh_watch).status_code,302)
+                self.assertIn("Fresh watch after regrant",intel.get("/desk/intel?watch=1").text)
+                self.assertEqual(lead.post("/desk/examiner/record",data=approval()).status_code,302)
+                self.assertIn("Fresh watch after regrant",lead.get(path+"/report/json").text)
+                # Old rows remain in the database for provenance, but are never counted as current.
+                self.assertEqual(php(r"echo \Tracelabs\Core\Database::fetch('SELECT COUNT(*) AS n FROM role_workflow_records WHERE note=?',['Staff mode synthetic triage'])['n'];",extra={"TRACELAB_STAFF_MODE":"1"}),"1")
+                print("PASS staff same-case inquiry → lead dispatch → evidence → specialist contributions → final review/export → stale review rejected")
+
+                # Concurrent redemption at the real transaction boundary: exactly one worker wins.
+                concurrent_code=invite(admin,"race-staff@example.test","Investigator")
+                se=env | dict(TRACELAB_STAFF_MODE="1",TRACELAB_SUPER_ADMIN_EMAIL=emails[0],
+                    TRACELAB_SUPER_ADMIN_USER_ID=str(ids[0]),TRACELAB_SUPER_ADMIN_CREATED_BEFORE=cutoff)
+                rcode=r"""require 'tests/bootstrap.php';
+                    $v=json_decode(stream_get_contents(STDIN),true);
+                    $r=\Tracelabs\Services\StaffAccess::redeem($v['token'],$v['email'],'Race Staff',$v['password']);
+                    echo $r?'redeemed':'denied';"""
+                workers=[subprocess.Popen(["php","-r",rcode],cwd=ROOT,env=se,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) for _ in range(2)]
+                # Send both inputs before waiting to force an overlapping attempt.
+                payload=json.dumps(dict(token=concurrent_code,email="race-staff@example.test",password=PW))
+                for w in workers:
+                    w.stdin.write(payload);w.stdin.close();w.stdin=None
+                outcomes=[w.communicate(timeout=15) for w in workers]
+                self.assertTrue(all(w.returncode==0 for w in workers),outcomes)
+                self.assertEqual(sorted(o[0] for o in outcomes),["denied","redeemed"],outcomes)
+                print("PASS concurrent invitation redemption: exactly one winner")
+
                 self.assertEqual(change(admin,emails[3],"SUSPEND","Lead Examiner").status_code,302)
                 self.assertEqual(lead.get(f"/investigations/{case}").status_code,302)
+                self.assertEqual(lead.get(path+"/report/json").status_code,401)
                 self.assertEqual(change(admin,emails[3],"APPROVE","Lead Examiner").status_code,302)
                 self.assertEqual(login(lead,emails[3]).status_code,302)
                 self.assertEqual(lead.get(f"/investigations/{case}").status_code,403) # old grant stays revoked
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                share(emails[3],"Lead Examiner")
+                self.assertEqual(lead.get(path+"/report/json").status_code,403) # old final cannot revive
+                self.assertEqual(lead.post("/desk/examiner/record",data=approval()).status_code,302)
+                self.assertEqual(lead.get(path+"/report/json").status_code,200)
                 self.assertEqual(change(admin,emails[2],"SUSPEND").status_code,302)
                 self.assertEqual(pending.get("/account").status_code,302)
                 self.assertEqual(login(pending,emails[2]).status_code,403)
@@ -177,6 +320,30 @@ class TestStaff(unittest.TestCase):
                 self.assertEqual(pending.get("/account").status_code,302) # stale session cannot resume
                 self.assertEqual(login(pending,emails[2]).status_code,302)
                 self.assertIn("Preserve existing case",pending.get("/investigations").text)
+
+                # Independent concurrent case assignment and docket dispatch in active staff mode.
+                self.assertEqual(change(admin,emails[5],"APPROVE","Lead Examiner").status_code,302)
+                self.assertEqual(pending.post(path+"/access/revoke",data={"csrf_token":token(pending,path),"member_id":lead_id}).status_code,302)
+                grant_code=r"""require 'tests/bootstrap.php';
+                    $db=\Tracelabs\Core\Database::getConnection();$db->beginTransaction();
+                    \Tracelabs\Core\Database::lockInvestigation((int)$argv[1]);
+                    $ok=\Tracelabs\Services\CaseAccess::grant((int)$argv[1],(int)$argv[2],\Tracelabs\Models\User::findPublicById((int)$argv[3]));
+                    usleep(120000);$db->commit();echo $ok?'granted':'denied';"""
+                workers=[subprocess.Popen(["php","-r",grant_code,cid,str(ids[2]),str(uid)],cwd=ROOT,env=se,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) for uid in (ids[3],ids[5])]
+                outcomes=[w.communicate(timeout=15) for w in workers]
+                self.assertTrue(all(w.returncode==0 for w in workers),outcomes)
+                self.assertEqual(sorted(o[0] for o in outcomes),["denied","granted"],outcomes)
+                self.assertEqual(lead.get(path+"/report/json").status_code,403)
+                print("PASS concurrent lead handoff: exactly one active lead grant")
+                race_docket=anonymous.post("/inquiries",json=dict(company="Concurrent synthetic",contact_email="concurrent@example.test",urgency="audit",details="",sources=[],csrf_token=token(anonymous,"/inquire")))
+                self.assertEqual(race_docket.status_code,201)
+                fresh_qid=str(race_docket.json()["id"])
+                dispatch_code=r"""require 'tests/bootstrap.php';echo \Tracelabs\Models\Inquiry::dispatch((int)$argv[1],(int)$argv[2],(int)$argv[3],'Concurrent synthetic dispatch');"""
+                workers=[subprocess.Popen(["php","-r",dispatch_code,fresh_qid,str(uid),str(ids[2])],cwd=ROOT,env=se,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) for uid in (ids[3],ids[5])]
+                outcomes=[w.communicate(timeout=15) for w in workers]
+                self.assertTrue(all(w.returncode==0 for w in workers),outcomes)
+                self.assertEqual(sorted(o[0] for o in outcomes),["200","409"],outcomes)
+                print("PASS concurrent docket allocation: one dispatch, one conflict")
 
                 code=invite(admin,"issuer@example.test",ROLE)
                 self.assertEqual(change(owner,emails[1],"REVOKE_ADMIN").status_code,302)

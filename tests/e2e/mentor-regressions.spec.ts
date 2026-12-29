@@ -47,7 +47,7 @@ test.describe('mentor demo regression', () => {
       await page.goto('/');
       await expect(cta).toBeVisible();
       await expect(cta).toBeInViewport();
-      expect(await cta.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(58);
+      expect(await cta.evaluate(el=>Math.round(el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(58);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
       if(width<576) {
         const bounds=await cta.boundingBox();

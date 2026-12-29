@@ -74,7 +74,7 @@ final class CaseAccessController extends Controller
                 $db->rollBack(); $this->deny('That account and role combination is unavailable. Verify the exact registered email and role.',422); return;
             }
             if (!CaseAccess::grant($id,$uid,$recipient)) {
-                $db->rollBack(); $this->deny('This case already has a Lead Examiner. Revoke the previous lead assignment before submitting to a different examiner.',409); return;
+                $db->rollBack(); $this->deny('This case already has a recorded Lead Examiner assignment, which may be inactive. Revoke that assignment in Case handoff before submitting to a different examiner.',409); return;
             }
             $db->commit();
         } catch (\Throwable $e) {

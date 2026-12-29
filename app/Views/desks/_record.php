@@ -9,7 +9,10 @@ $e = static fn($value): string => \Tracelabs\Core\View::escape((string)$value);
         <?= \Tracelabs\Core\Security::csrfField() ?>
         <input type="hidden" name="investigation_id" value="<?= (int)$caseId ?>">
         <input type="hidden" name="subject_id" value="<?= (int)$subjectId ?>">
-        <?php if ($kind==='examiner'): ?><input type="hidden" name="snapshot" value="<?= $e($snapshot) ?>"><?php endif; ?>
+        <?php if ($kind==='examiner'): ?><input type="hidden" name="snapshot" value="<?= $e($snapshot) ?>">
+        <?php elseif (in_array($kind,['responder','intel'],true)):
+            $specialistEpochs[$caseId] ??= \Tracelabs\Services\RoleWorkflow::specialistEpoch((int)$caseId,(int)$_SESSION['user_id']);
+        ?><input type="hidden" name="access_epoch" value="<?= $e($specialistEpochs[$caseId]??'') ?>"><?php endif; ?>
         <label class="form-label small">Disposition
             <select name="state" class="form-select form-select-sm mt-1" required>
                 <?php foreach ($opts as $value=>$label): ?>

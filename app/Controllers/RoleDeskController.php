@@ -113,7 +113,7 @@ final class RoleDeskController extends Controller
         if ($type !== 'ALL') { $sql .= ' AND en.type=?'; $params[]=$type; }
         if ($query !== '') { $sql .= ' AND LOWER(en.value) LIKE ?'; $params[] = '%' . mb_strtolower($query) . '%'; }
         if ($watch) {
-            $sql .= " AND EXISTS (SELECT 1 FROM role_workflow_records w WHERE w.user_id=? AND w.investigation_id=i.id AND w.kind='intel' AND w.subject_id=en.id AND w.state IN ('WATCH','INVESTIGATE') AND NOT EXISTS (SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision))";
+            $sql .= " AND EXISTS (SELECT 1 FROM role_workflow_records w WHERE w.user_id=? AND w.investigation_id=i.id AND w.kind='intel' AND w.subject_id=en.id AND w.state IN ('WATCH','INVESTIGATE') AND ".RoleWorkflow::specialistRecordPredicate('i','w')." AND NOT EXISTS (SELECT 1 FROM role_workflow_records n WHERE n.user_id=w.user_id AND n.kind=w.kind AND n.subject_id=w.subject_id AND n.revision>w.revision))";
             $params[]=$uid;
         }
         $entities = Database::fetchAll($sql . ' ORDER BY en.event_count DESC, en.id LIMIT 100', $params);
@@ -242,6 +242,14 @@ final class RoleDeskController extends Controller
             $snapshot=$kind==='examiner' ? RoleWorkflow::caseSnapshot($case) : '';
             if ($kind==='examiner' && !hash_equals($snapshot,(string)$request->post('snapshot',''))) {
                 $db->rollBack(); $this->deny('Evidence or analysis changed; reopen the desk and review the current version.',409); return;
+            }
+            if (in_array($kind,['responder','intel'],true)) {
+                $epoch=RoleWorkflow::specialistEpoch($case,$uid);
+                $posted=(string)$request->post('access_epoch','');
+                // Previously open legacy forms have no epoch; only owners or an unchanged first grant can safely accept them.
+                if ($epoch===null || ($posted!=='' ? !hash_equals($epoch,$posted) : !in_array($epoch,['OWNER','GRANT:1'],true))) {
+                    $db->rollBack(); $this->deny('Case assignment changed; reopen your desk and record a fresh decision.',409); return;
+                }
             }
             RoleWorkflow::append($uid,$case,$kind,$subject,$state,$note,$snapshot);
             $db->commit();

@@ -92,3 +92,5 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test --workers=1 --timeout=120000
+      - name: Test complete staff-mode customer-to-report browser workflow
+        run: bash tests/run_staff_browser.sh
