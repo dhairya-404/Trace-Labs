@@ -1,5 +1,5 @@
 <?php use Tracelabs\Core\View; use Tracelabs\Core\Security; use Tracelabs\Services\RoleProfile; use Tracelabs\Models\User; ?>
-<section class="container py-2">
+<section class="container py-2 tl-staff-management">
     <div class="mb-4">
         <span class="tl-eyebrow">RESTRICTED STAFF ADMINISTRATION</span>
         <h1 class="h2 fw-bold mt-2">Staff management</h1>
@@ -58,9 +58,9 @@
     <div class="card p-4">
         <h2 class="h5 fw-bold">Existing staff accounts</h2>
         <p class="small text-secondary">Verify the employee owns their existing account before approval. Existing roles and evidence remain intact. Approval or suspension revokes old delegated case access; owners keep their case records but cannot access them while suspended. Appointing or revoking an Admin requires Super Admin authority and a fresh sign in.</p>
-        <div class="table-responsive"><table class="table align-middle">
-            <thead><tr><th>Identity</th><th>Role</th><th>Access status</th><th>Action</th></tr></thead>
-            <tbody>
+        <div class="table-responsive"><table class="table align-middle tl-mobile-stack" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">Identity</th><th role="columnheader">Role</th><th role="columnheader">Access status</th><th role="columnheader">Action</th></tr></thead>
+            <tbody role="rowgroup">
             <?php foreach($staffRows as $member):
                 if (User::isDemoIdentity($member['email'])) continue;
                 $isSelf=(int)$member['id']===(int)$_SESSION['user_id'];
@@ -74,9 +74,9 @@
                     } elseif ($authority==='ADMIN' && $staffAuthority==='SUPER_ADMIN') $actions['REVOKE_ADMIN']='Revoke Admin authority';
                 }
             ?>
-            <tr><td><span class="fw-semibold"><?= View::escape($member['name']) ?></span><br><span class="small text-secondary text-break"><?= View::escape($member['email']) ?></span></td>
-                <td><?= View::escape($member['role']) ?></td><td><?= View::escape($state) ?><?= $authority!=='STAFF'?' · '.View::escape($authority==='SUPER_ADMIN'?'Super Admin':'Admin'):'' ?></td>
-                <td><?php if ($actions): ?><form action="/staff/change" method="post">
+            <tr role="row"><td role="cell" data-label="Identity" data-wide><span class="fw-semibold"><?= View::escape($member['name']) ?></span><br><span class="small text-secondary text-break"><?= View::escape($member['email']) ?></span></td>
+                <td role="cell" data-label="Role"><?= View::escape($member['role']) ?></td><td role="cell" data-label="Access status"><?= View::escape($state) ?><?= $authority!=='STAFF'?' · '.View::escape($authority==='SUPER_ADMIN'?'Super Admin':'Admin'):'' ?></td>
+                <td role="cell" data-wide><?php if ($actions): ?><form action="/staff/change" method="post">
                     <?= Security::csrfField() ?><input type="hidden" name="email" value="<?= View::escape($member['email']) ?>"><input type="hidden" name="role" value="<?= View::escape($member['role']) ?>">
                     <label class="visually-hidden" for="action-<?= (int)$member['id'] ?>">Account action</label>
                     <select id="action-<?= (int)$member['id'] ?>" class="form-select form-select-sm mb-1" name="action" required><option value="">Choose action</option><?php foreach($actions as $value=>$label): ?><option value="<?= View::escape($value) ?>"><?= View::escape($label) ?></option><?php endforeach; ?></select>

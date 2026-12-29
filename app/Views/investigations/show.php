@@ -95,8 +95,8 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <div class="input-group input-group-sm" style="width: 260px;">
                     <span class="input-group-text font-mono">SPL&gt;</span>
-                    <input type="text" id="splunkSearchInput" class="form-control font-mono" placeholder="Filter IP, account, action..." autocomplete="off">
-                    <button type="button" id="splunkClearBtn" class="btn btn-outline-secondary d-none" title="Clear filter"><i class="bi bi-x-lg"></i></button>
+                    <input type="text" id="splunkSearchInput" class="form-control font-mono" placeholder="Filter IP, account, action..." aria-label="Filter case events" autocomplete="off">
+                    <button type="button" id="splunkClearBtn" class="btn btn-outline-secondary d-none" title="Clear filter" aria-label="Clear case event filter"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
                 <select id="chartRangeFilter" class="form-select form-select-sm font-mono" style="width: auto;" aria-label="Time Range">
                     <option value="all">All Time</option>
@@ -150,7 +150,7 @@ $topIps = array_slice(array_values($ipStats), 0, 12);
                 <span>1. Events Table (<span id="splunkMatchCount"><?= count($events) ?></span>)</span>
                 <span class="text-muted fw-normal text-lowercase">Click any row to inspect details &rarr;</span>
             </div>
-            <div class="tl-splunk-scroll">
+            <div class="tl-splunk-scroll" tabindex="0" role="region" aria-label="Events table, scroll for more columns">
                 <?php if (empty($events)): ?>
                     <div class="p-4 text-center text-secondary small">
                         No events ingested yet. <a href="/investigations/<?= (int)$investigation['id'] ?>/import"><?= \Tracelabs\Services\RoleProfile::isReadOnly($_SESSION['user_role']??null)?'View manifest':'Ingest logs' ?></a>.

@@ -223,7 +223,7 @@
                     <div class="d-flex flex-column gap-3 pe-1" style="max-height: 490px; overflow-y: auto;">
                         <?php foreach ($files as $f): ?>
                             <div class="tl-surface-subtle p-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1 tl-evidence-file-heading">
                                     <strong class="font-mono small">
                                         <i class="bi bi-file-earmark-binary text-info me-1" aria-hidden="true"></i>
                                         <?= \Tracelabs\Core\View::escape($f['filename']) ?>

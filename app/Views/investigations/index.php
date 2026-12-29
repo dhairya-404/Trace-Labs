@@ -34,18 +34,18 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-minimal align-middle">
-                    <thead>
-                        <tr>
-                            <th>Docket</th>
-                            <th>Assigned work</th>
-                            <th>Urgency</th>
-                            <th>Status</th>
-                            <th>Scope</th>
-                            <th class="text-end">Action</th>
+                <table class="table table-minimal align-middle tl-mobile-stack" role="table">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader">Docket</th>
+                            <th role="columnheader">Assigned work</th>
+                            <th role="columnheader">Urgency</th>
+                            <th role="columnheader">Status</th>
+                            <th role="columnheader">Scope</th>
+                            <th role="columnheader" class="text-end">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         <?php foreach ($assignedInquiries as $inq):
                             $urg = strtolower((string)($inq['urgency'] ?? 'audit'));
                             $urgBadge = match ($urg) {
@@ -62,18 +62,18 @@ $roleProfile = \Tracelabs\Services\RoleProfile::forRole($_SESSION['user_role'] ?
                                 default     => 'tl-badge-info',
                             };
                         ?>
-                            <tr>
-                                <td class="font-mono small fw-semibold text-info"><?= \Tracelabs\Core\View::escape($inq['docket_code']) ?></td>
-                                <td>
+                            <tr role="row">
+                                <td role="cell" class="font-mono small fw-semibold text-info" data-label="Docket" data-wide><?= \Tracelabs\Core\View::escape($inq['docket_code']) ?></td>
+                                <td role="cell" data-label="Assigned work" data-wide>
                                     <div class="fw-semibold small">Assigned investigation</div>
                                     <div class="font-mono small text-muted">Client contact held by intake</div>
                                 </td>
-                                <td><span class="tl-badge <?= $urgBadge ?>"><?= strtoupper(\Tracelabs\Core\View::escape($urg)) ?></span></td>
-                                <td><span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span></td>
-                                <td class="small text-secondary text-truncate" style="max-width: 260px;" title="<?= \Tracelabs\Core\View::escape($inq['task_brief']) ?>">
+                                <td role="cell" data-label="Urgency"><span class="tl-badge <?= $urgBadge ?>"><?= strtoupper(\Tracelabs\Core\View::escape($urg)) ?></span></td>
+                                <td role="cell" data-label="Status"><span class="tl-badge <?= $stBadge ?>"><?= \Tracelabs\Core\View::escape($st) ?></span></td>
+                                <td role="cell" class="small text-secondary text-truncate" data-label="Scope" data-wide style="max-width: 260px;" title="<?= \Tracelabs\Core\View::escape($inq['task_brief']) ?>">
                                     <?= \Tracelabs\Core\View::escape($inq['task_brief'] ?: ($inq['sources'] ?: 'Dispatched inquiry')) ?>
                                 </td>
-                                <td class="text-end">
+                                <td role="cell" class="text-end" data-wide>
                                     <?php if (!empty($inq['investigation_id'])): ?>
                                         <a href="/investigations/<?= (int)$inq['investigation_id'] ?>" class="btn btn-xs btn-primary tl-arrow-link">
                                             Open Workspace <i class="bi bi-arrow-right" aria-hidden="true"></i>

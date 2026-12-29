@@ -55,11 +55,12 @@
         </div>
         <div class="col-6 col-md-3">
             <div class="metric-tile">
-                <div class="metric-label">Anomalies Flagged</div>
+                <div class="metric-label">Review Findings</div>
                 <div class="metric-value <?= count($findings) > 0 ? 'text-danger' : 'text-success' ?>"><?= count($findings) ?></div>
             </div>
         </div>
     </div>
+    <p class="small text-secondary mt-3 mb-0"><?= count(array_unique(array_column($findings,'event_id'))) ?> distinct event(s) flagged. An event may produce multiple review findings from rules and scoring.</p>
 </section>
 
 <!-- 2. Evidence Ingestion & Provenance -->
@@ -69,24 +70,24 @@
         Every ingested file receives a calculated SHA-256 fingerprint at intake:
     </p>
     <div class="table-responsive">
-        <table class="table table-minimal">
-            <thead>
-                <tr>
-                    <th>Filename</th>
-                    <th>Format</th>
-                    <th>Size</th>
-                    <th>Records</th>
-                    <th>SHA-256 Hash</th>
+        <table class="table table-minimal tl-report-evidence-table tl-mobile-stack" role="table">
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th role="columnheader">Filename</th>
+                    <th role="columnheader">Format</th>
+                    <th role="columnheader">Size</th>
+                    <th role="columnheader">Records</th>
+                    <th role="columnheader">SHA-256 Hash</th>
                 </tr>
             </thead>
-            <tbody class="font-mono small">
+            <tbody role="rowgroup" class="font-mono small">
                 <?php foreach ($files as $f): ?>
-                    <tr>
-                        <td class="fw-semibold"><?= \Tracelabs\Core\View::escape($f['filename']) ?></td>
-                        <td class="text-secondary"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></td>
-                        <td class="text-secondary"><?= number_format((int)$f['file_size'] / 1024, 1) ?> KB</td>
-                        <td><?= (int)$f['raw_event_count'] ?></td>
-                        <td><code class="text-info text-break"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></td>
+                    <tr role="row">
+                        <td role="cell" class="fw-semibold" data-label="Filename" data-wide><?= \Tracelabs\Core\View::escape($f['filename']) ?></td>
+                        <td role="cell" class="text-secondary" data-label="Format"><?= \Tracelabs\Core\View::escape($f['file_format']) ?></td>
+                        <td role="cell" class="text-secondary" data-label="Size"><?= number_format((int)$f['file_size'] / 1024, 1) ?> KB</td>
+                        <td role="cell" data-label="Records"><?= (int)$f['raw_event_count'] ?></td>
+                        <td role="cell" data-label="SHA-256 Hash" data-wide><code class="text-info text-break"><?= \Tracelabs\Core\View::escape($f['sha256_hash']) ?></code></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -126,7 +127,7 @@
                     <div class="font-serif small"><?= \Tracelabs\Core\View::escape($f['plain_english_reason']) ?></div>
                 </div>
 
-                <div class="d-flex justify-content-between flex-wrap gap-2 font-mono small text-muted pt-2 border-top">
+                <div class="d-flex justify-content-between flex-wrap gap-2 font-mono small text-muted pt-2 border-top tl-provenance-text">
                     <span><?= \Tracelabs\Core\View::escape($f['filename']) ?> (<?= in_array($f['file_format'], ['JSON', 'XML'], true) ? 'Record' : 'Line' ?> #<?= (int)$f['raw_line_number'] ?>)</span>
                     <span><?= \Tracelabs\Core\View::escape($f['account']) ?> @ <?= \Tracelabs\Core\View::escape($f['ip_address']) ?> &bull; <?= \Tracelabs\Core\View::escape($f['timestamp']) ?></span>
                 </div>

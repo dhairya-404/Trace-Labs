@@ -23,7 +23,7 @@ $labels = ['NEW'=>'New','IN_REVIEW'=>'In review','ASSIGNED'=>'Assigned','CLOSED'
 </div>
 <section class="card mb-4" aria-label="Approved Investigator roster">
   <div class="card-body">
-    <h2 class="h6">Approved Investigator roster <span class="tl-badge tl-badge-info"><?= count($officers) ?> Investigators</span></h2>
+    <h2 class="h6">Approved Investigator roster <span class="tl-badge tl-badge-info"><?= count($officers) ?> <?= count($officers)===1?'Investigator':'Investigators' ?></span></h2>
     <p class="small text-secondary mb-3">New dockets are assigned to Investigators only. Fewer active assignments rank first. The case owner can later assign specialists and submit the dossier for examiner review.</p>
     <?php if (!$officers): ?><p class="tl-callout tl-callout-info mb-0">No eligible Investigators are available for dispatch.</p>
     <?php else: ?><div class="row g-2">

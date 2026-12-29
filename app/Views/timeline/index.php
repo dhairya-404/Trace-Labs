@@ -1,5 +1,20 @@
 <?php
 $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])));
+// Offer only shortcuts grounded in the current case, never demo identifiers.
+$quickValues=[];
+foreach (['account','ip_address','action'] as $field) {
+    $counts=[];
+    foreach ($events as $event) {
+        $value=trim((string)($event[$field]??''));
+        if ($value==='' || strlen($value)>48 || in_array(strtolower($value),['unknown','n/a','-','(unknown)'],true)) continue;
+        $counts[$value]=($counts[$value]??0)+1;
+    }
+    arsort($counts);
+    if ($counts) {
+        $value=(string)array_key_first($counts);
+        if (!in_array($value,$quickValues,true)) $quickValues[]=$value;
+    }
+}
 ?>
 
 <?php if (!empty($importedSha256)): ?>
@@ -70,19 +85,19 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <div class="btn-group btn-group-sm">
                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="showTodaysAlerts()" title="Jump to flagged events">
-                    <i class="bi bi-exclamation-triangle me-1"></i>Alerts (<?= $flaggedCount ?>)
+                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Alerts (<?= $flaggedCount ?>)
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="focusAttackWindow()" title="Focus incident window">Window</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="zoomPreset(1)">1h</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="zoomPreset(24)">24h</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineFit()"><i class="bi bi-arrows-angle-expand"></i> Fit</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineFit()" aria-label="Fit all events"><i class="bi bi-arrows-angle-expand" aria-hidden="true"></i> Fit</button>
             </div>
 
             <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(-0.3)" title="Pan left"><i class="bi bi-chevron-left"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(0.5)" title="Zoom in"><i class="bi bi-zoom-in"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(-0.5)" title="Zoom out"><i class="bi bi-zoom-out"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(0.3)" title="Pan right"><i class="bi bi-chevron-right"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(-0.3)" title="Pan left" aria-label="Pan left"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(0.5)" title="Zoom in" aria-label="Zoom in"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineZoom(-0.5)" title="Zoom out" aria-label="Zoom out"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="timelineMove(0.3)" title="Pan right" aria-label="Pan right"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
             </div>
 
         </div>
@@ -126,10 +141,10 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
                 <input type="text"
                        id="liveSearchInput"
                        class="form-control"
-                       placeholder="Search by user, IP, or action..."
+                       placeholder="Search by user, IP, or action..." aria-label="Search timeline events"
                        autocomplete="off">
-                <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" onclick="clearLiveSearch()" style="display: none;" title="Clear search (Esc)">
-                    <i class="bi bi-x-lg"></i>
+                <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" onclick="clearLiveSearch()" style="display: none;" title="Clear search (Esc)" aria-label="Clear timeline search">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -137,10 +152,9 @@ $flaggedCount = count(array_filter($events, fn($e) => !empty($e['is_flagged'])))
         <div class="col-lg-6 d-flex align-items-center justify-content-lg-end gap-1 flex-wrap">
             <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-muted);" class="d-none d-md-inline me-1">Quick:</span>
             <button type="button" class="btn btn-sm btn-outline-danger" id="flaggedOnlyBtn" aria-pressed="false" onclick="toggleFlaggedOnly()">Alerts (<?= $flaggedCount ?>)</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('alice')">alice</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('admin.finance')">admin.finance</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('198.51')">198.51.x</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setQuickSearch('login_failed')">failed_logins</button>
+            <?php foreach ($quickValues as $quick): ?>
+                <button type="button" class="btn btn-sm btn-outline-secondary tl-quick-search" data-quick-search="<?= \Tracelabs\Core\View::escape($quick) ?>" onclick="setQuickSearch(this.dataset.quickSearch)"><?= \Tracelabs\Core\View::escape($quick) ?></button>
+            <?php endforeach; ?>
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearLiveSearch()">Reset</button>
         </div>
     </div>

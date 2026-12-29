@@ -19,7 +19,7 @@
         </form>
         <?php endif; ?>
         <a href="/investigations/<?= (int)$investigation['id'] ?>/report" class="btn btn-primary btn-sm font-mono">
-            <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Final Report
+            <i class="bi bi-file-earmark-text" aria-hidden="true"></i> View Dossier
         </a>
     </div>
 </div>
@@ -119,7 +119,7 @@
                             <div class="small"><?= \Tracelabs\Core\View::escape($f['plain_english_reason']) ?></div>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-secondary font-mono">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-secondary font-mono tl-provenance-text">
                             <div>
                                 <i class="bi bi-file-earmark-text text-info me-1" aria-hidden="true"></i>
                                 <strong class="text-light"><?= \Tracelabs\Core\View::escape($f['filename']) ?></strong>

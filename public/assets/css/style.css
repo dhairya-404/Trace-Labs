@@ -2000,3 +2000,82 @@ a:hover {
 .role-scope-box { border: 1px solid var(--glass-border); border-radius: 10px; background: var(--glass-bg-subtle); }
 .role-scope-box li:last-child { margin-bottom: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .auth-role-chevron { transition: none; } }
+
+
+/* Keep case actions and complete provenance readable on narrow screens. */
+.tl-evidence-file-heading > strong,
+.tl-provenance-text > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.tl-evidence-file-heading > .tl-badge { flex-shrink: 0; }
+.tl-report-evidence-table td { overflow-wrap: anywhere; }
+.tl-quick-search { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+
+@media screen and (max-width: 767.98px) {
+    .tl-mobile-stack { display: block; width: 100%; margin-bottom: 0; }
+    .tl-mobile-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .tl-mobile-stack tbody { display: block; width: 100%; }
+    .tl-mobile-stack tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .8rem;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .tl-mobile-stack tbody tr:last-child { border-bottom: 0; }
+    .tl-mobile-stack td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+    .tl-mobile-stack td[data-wide] { grid-column: 1 / -1; }
+    .tl-mobile-stack td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        font: 600 .68rem var(--font-mono);
+        letter-spacing: .05em;
+        margin-bottom: .25rem;
+    }
+    .tl-mobile-stack td.text-truncate {
+        max-width: none !important;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+    }
+    .tl-mobile-stack td .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        width: 100%;
+        min-height: 44px;
+    }
+    .tl-staff-management .form-control,
+    .tl-staff-management .form-select,
+    .tl-staff-auth-card .form-control {
+        min-height: 44px;
+        font-size: 16px;
+    }
+}
+@media print {
+    .tl-report-evidence-table { table-layout: fixed; width: 100%; }
+    .tl-report-sheet .table-responsive { overflow: visible !important; }
+    .tl-report-sheet h2, .tl-report-sheet h3 { break-after: avoid; page-break-after: avoid; }
+    .tl-report-sheet .card, .tl-report-evidence-table tr { break-inside: avoid; page-break-inside: avoid; }
+}

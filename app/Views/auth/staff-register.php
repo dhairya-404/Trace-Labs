@@ -1,5 +1,5 @@
 <?php use Tracelabs\Core\View; use Tracelabs\Core\Security; ?>
-<div class="tl-auth-card">
+<div class="tl-auth-card tl-staff-auth-card">
     <div class="text-center mb-4">
         <span class="tl-eyebrow">TRACELAB / STAFF ENROLLMENT</span>
         <h1 class="h3 fw-bold mt-2">Accept your invitation</h1>
